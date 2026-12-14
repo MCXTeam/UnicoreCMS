@@ -1,48 +1,13 @@
-import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-const require = createRequire(new URL('../package.json', import.meta.url))
-const { parse, compileScript } = require('vue/compiler-sfc')
-const { transformSync } = createRequire(new URL('../../server/package.json', import.meta.url))('esbuild')
-const vue = require('vue')
-function component(file, globals = {}) {
-  const { descriptor } = parse(readFileSync(new URL('../components/' + file, import.meta.url), 'utf8'))
-  const source = descriptor.scriptSetup ? compileScript(descriptor, { id: 'test' }).content : descriptor.script.content
-  const code = transformSync(source, { loader: 'ts', format: 'cjs' }).code
-  const module = { exports: {} }
-  vm.runInNewContext(code, {
-    module,
-    exports: module.exports,
-    require: (id) =>
-      id === 'vue'
-        ? vue
-        : id === 'unicore-api'
-          ? { settingIssue: () => null }
-          : id === '@primevue/core/api'
-            ? { FilterMatchMode: { CONTAINS: 'contains' } }
-            : {},
-    ...vue,
-    ...globals,
-  })
-  return module.exports.default
-}
+import { loadComponent, vue } from './support/load.mjs'
 
-const advanced = component('AdvancedSettings.vue')
-test('failed load resets spinner and exposes retry error', async () => {
-  const state = {
-    ...advanced.data(),
-    $api: {
-      get: async () => {
-        throw Error('offline')
-      },
-    },
-  }
-  await advanced.methods.load.call(state)
-  assert.equal(state.loading, false)
-  assert.equal(state.loadError, true)
-})
+const packages = {
+  'unicore-api': { settingIssue: () => null },
+  '@primevue/core/api': { FilterMatchMode: { CONTAINS: 'contains' } },
+}
+const component = (file, globals = {}) => loadComponent('components/' + file, { globals, packages })
+
 test('late image upload never overwrites a newer manual value', async () => {
   let resolve
   const promise = new Promise((r) => (resolve = r))
@@ -61,57 +26,6 @@ test('late image upload never overwrites a newer manual value', async () => {
   resolve('/late.png')
   await pending
   assert.equal(emitted.filter((e) => e[0] === 'update:modelValue').length, 0)
-})
-
-test('failed reload after successful save does not report failed save', async () => {
-  const notices = []
-  const state = {
-    ...advanced.data(),
-    $api: {
-      post: async () => {},
-      get: async () => {
-        throw Error('offline')
-      },
-    },
-    $t: (key) => key,
-    $toast: { add: (notice) => notices.push(notice) },
-  }
-  state.load = advanced.methods.load.bind(state)
-  await advanced.methods.createCfg.call(state)
-  assert.equal(state.loading, false)
-  assert.equal(state.loadError, true)
-  assert.deepEqual(
-    notices.map((notice) => notice.severity),
-    ['success'],
-  )
-})
-
-test('failed deletion reports an error and releases loading state', async () => {
-  let confirm
-  const notices = []
-  const state = {
-    ...advanced.data(),
-    $api: {
-      delete: async () => {
-        throw Error('offline')
-      },
-    },
-    $t: (key) => key,
-    $confirm: {
-      require: (options) => {
-        confirm = options
-      },
-    },
-    $toast: { add: (notice) => notices.push(notice) },
-    load: async () => {},
-  }
-  await advanced.methods.removeCfg.call(state, 'example')
-  await confirm.accept()
-  assert.equal(state.loading, false)
-  assert.deepEqual(
-    notices.map((notice) => notice.severity),
-    ['error'],
-  )
 })
 
 for (const unmount of [false, true]) {

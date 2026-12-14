@@ -1,42 +1,84 @@
 <template>
-  <main class="admin-auth">
-    <div class="admin-auth__panel">
-      <div class="admin-auth__brand"><img src="/logo.png" alt="" width="40" height="40" />UnicoreCMS</div>
+  <main class="auth">
+    <div class="auth__panel">
+      <div class="auth__brand">
+        <img src="/logo.png" alt="" width="36" height="36" />
+        <span>
+          UnicoreCMS
+          <small>{{ t('admin.panel_caption') }}</small>
+        </span>
+      </div>
       <slot />
     </div>
   </main>
 </template>
 
+<script setup lang="ts">
+const { t } = useI18n()
+</script>
+
 <style scoped>
-.admin-auth {
+.auth {
   display: grid;
   place-items: center;
-  min-height: 100vh;
   min-height: 100dvh;
-  padding: var(--ui-space-4);
-  background: var(--surface-ground);
+  padding: 16px;
+  background: var(--u-shell);
 }
-.admin-auth__panel {
-  width: min(100%, 28rem);
+
+.auth__panel {
+  width: min(100%, 26rem);
   min-width: 0;
-  padding: clamp(var(--ui-space-4), 5vw, var(--ui-space-8));
-  background: var(--surface-card);
-  border: 1px solid var(--surface-border);
-  border-radius: var(--ui-radius-dialog);
+  padding: clamp(20px, 5vw, 32px);
+  background: var(--u-canvas);
+  border-radius: var(--u-r-frame);
+  box-shadow: var(--u-shadow-dialog);
+  animation: auth-in var(--u-dur-slow) var(--u-ease);
 }
-.admin-auth__brand {
+
+.auth__brand {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-2);
-  margin-bottom: var(--ui-space-6);
-  font-size: var(--ui-title-subsection);
-  font-weight: 700;
+  gap: 12px;
+  margin-bottom: 24px;
+  font-size: var(--u-t-lg);
+  font-weight: 650;
 }
-.admin-auth :deep(h1) {
-  margin: 0 0 var(--ui-space-1);
-  font-size: var(--ui-title-page);
+
+.auth__brand small {
+  display: block;
+  font-size: var(--u-t-xs);
+  font-weight: 400;
+  color: var(--u-ink-2);
 }
-.admin-auth :deep(button[type='submit']) {
-  min-height: var(--ui-control-lg);
+
+.auth :deep(h1) {
+  margin-bottom: 4px;
+  font-size: var(--u-t-xl);
+}
+
+.auth :deep(.field) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.auth :deep(label) {
+  font-size: var(--u-t-sm);
+  font-weight: 550;
+}
+
+.auth :deep(button[type='submit']) {
+  width: 100%;
+  min-height: var(--u-h-lg);
+  margin-top: 4px;
+}
+
+@keyframes auth-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
 }
 </style>

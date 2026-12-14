@@ -1,4 +1,5 @@
 import { assertServerPermission } from 'src/admin/roles/guards/permisson.guard';
+import { assertDonateWebPerms } from 'src/admin/roles/grant';
 import { assertFieldAccess } from 'src/admin/roles/field-permissions';
 import { assertServerEntitiesOrGlobal, assertServerListOrGlobal } from 'src/admin/roles/server-scope';
 import { NumberSortInput, debitUserBalance, MomentWrapper, remainingSeconds } from '@common';
@@ -394,6 +395,7 @@ export class DonatePermissionsService {
         });
         break;
       case PermissionType.Web:
+        await assertDonateWebPerms(input.web_perms, request);
         perm.web_perms = input.web_perms;
         perm.web_role = (await this.webRoles.resolveWebRole(input.web_role_id, request)) ?? null;
         break;
@@ -444,6 +446,8 @@ export class DonatePermissionsService {
       id: In(input.periods),
     });
 
+    const currentWebPerms = perm.web_perms || [];
+
     perm.perms = [];
     perm.servers = [];
     perm.web_perms = [];
@@ -460,6 +464,7 @@ export class DonatePermissionsService {
         });
         break;
       case PermissionType.Web:
+        await assertDonateWebPerms(input.web_perms, request, currentWebPerms);
         perm.web_perms = input.web_perms;
         break;
       case PermissionType.Kit:

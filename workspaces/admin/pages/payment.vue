@@ -1,328 +1,128 @@
 <template>
-  <div class="grid">
-    <div class="col-12">
-      <div class="card">
-        <DataTable :value="bonuses" :loading="loading" v-model:filters="filters" rowHover responsiveLayout="scroll" dataKey="id">
-          <template #header>
-            <AdminListHeader :title="$t('admin.payment_bonuses_title')">
-              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
-              <template #search>
-                <InputText v-model="filters['global'].value" :aria-label="$t('admin.search')" :placeholder="$t('admin.search')" />
-              </template>
-            </AdminListHeader>
-          </template>
-          <template #empty>{{ $t('common.no_results') }}</template>
-          <Column field="id" header="ID" sortable></Column>
-          <Column field="amount" :header="$t('admin.amount')" sortable>
-            <template #body="slotProps">
-              <div class="flex align-items-center">
-                <IconAvatar :path="slotProps.data.icon" />
-                <span class="ml-2">{{ $utils.formatCurrency('real', slotProps.data.amount) }}</span>
-              </div>
-            </template>
-          </Column>
-          <Column field="bonus" :header="$t('admin.payment_bonus')">
-            <template #body="slotProps"> {{ slotProps.data.bonus }}% </template>
-          </Column>
-          <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
-            <template #body="slotProps">
-              <div class="admin-actions justify-content-end">
-                <Button v-if="canUpdate" @click="openDialog(slotProps.data)" icon="pi pi-pencil" :aria-label="$t('admin.edit')" outlined />
-                <Button
-                  v-if="canUpdate"
-                  @click="openFileDialog(slotProps.data)"
-                  icon="pi pi-images"
-                  :aria-label="$t('admin.payment_bonus_icon')"
-                  severity="secondary"
-                  outlined
-                />
-                <Button
-                  v-if="canDelete"
-                  @click="removeBonus(slotProps.data.id)"
-                  icon="pi pi-trash"
-                  :aria-label="$t('admin.delete')"
-                  severity="danger"
-                  text
-                />
-              </div>
-            </template>
-          </Column>
-        </DataTable>
+  <div class="bonuses">
+    <UPageHeader :title="t('admin.payment_bonuses_title')" :count="rewards.loaded ? rewards.items.length : undefined">
+      <template #actions>
+        <UCan :perm="BONUS_PAYMENT_PERMISSIONS.create">
+          <Button :label="t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
+        </UCan>
+      </template>
+    </UPageHeader>
 
-        <Dialog
-          v-model:visible="fileDialog"
-          :style="{ width: '400px' }"
-          :modal="true"
-          :header="$t('admin.payment_bonus_icon')"
-          class="p-fluid"
-        >
-          <div class="flex align-items-center justify-content-center flex-wrap w-full">
-            <IconAvatar :path="bonus.icon" size="xlarge" />
-            <div class="field ml-6 mb-0">
-              <Button :label="$t('admin.upload')" icon="pi pi-upload" @click="$refs.fileInput.choose()" />
-              <Button :label="$t('admin.delete')" icon="pi pi-trash" class="p-button-secondary mt-2" @click="removeIcon()" />
-              <FileUpload
-                ref="fileInput"
-                :pt="{ root: { class: 'hidden' } }"
-                mode="basic"
-                name="file"
-                accept="image/*"
-                :auto="true"
-                :customUpload="true"
-                @uploader="uploadIcon"
-              />
-            </div>
-          </div>
-        </Dialog>
-
-        <VeeForm v-slot="{ meta }">
-          <Dialog
-            v-model:visible="bonusDialog"
-            :closable="false"
-            :style="{ width: '450px' }"
-            :modal="true"
-            :header="$t('admin.vote_dialog')"
-            class="p-fluid"
+    <UPanel flush>
+      <UToolbar>
+        <USearch v-model="rewards.search" />
+      </UToolbar>
+      <DataTable :value="rewards.rows" :loading="rewards.loading" dataKey="id">
+        <template #empty>
+          <UEmpty icon="pi pi-percentage" :title="t('common.no_results')" />
+        </template>
+        <Column field="id" header="ID" sortable>
+          <template #body="{ data }"
+            ><span class="u-num u-muted">{{ data.id }}</span></template
           >
-            <VeeField
-              v-model="bonus.amount"
-              name="amount"
-              :label="$t('admin.amount')"
-              rules="required|min:0"
-              v-slot="{ value, errorMessage, handleChange }"
-            >
-              <div class="field">
-                <label>{{ $t('admin.payment_amount_hint') }}<span class="p-error"> *</span></label>
-                <InputNumber
-                  :modelValue="value"
-                  @update:modelValue="handleChange"
-                  @input="handleChange($event.value)"
-                  mode="decimal"
-                  :minFractionDigits="runtimeConfig.realDecimals"
-                  :maxFractionDigits="runtimeConfig.realDecimals"
-                />
-                <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-              </div>
-            </VeeField>
-            <VeeField
-              v-model="bonus.bonus"
-              name="bonus"
-              :label="$t('admin.payment_bonus')"
-              rules="required|min:0"
-              v-slot="{ value, errorMessage, handleChange }"
-            >
-              <div class="field">
-                <label>{{ $t('admin.payment_bonus') }}<span class="p-error"> *</span></label>
-                <InputNumber :modelValue="value" @update:modelValue="handleChange" @input="handleChange($event.value)" suffix="%" />
-                <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-              </div>
-            </VeeField>
-            <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
-              <Button
-                :disabled="loading || !meta.valid"
-                :label="$t('common.save')"
-                icon="pi pi-check"
-                @click="updateMode ? updateBonus() : createBonus()"
-              />
-            </template>
-          </Dialog>
-        </VeeForm>
-      </div>
-    </div>
+        </Column>
+        <Column field="amount" :header="t('admin.amount')" sortable>
+          <template #body="{ data }">
+            <div class="bonuses__entity">
+              <IconAvatar :path="data.icon" />
+              <strong class="u-num">{{ money(data.amount, 'real') }}</strong>
+            </div>
+          </template>
+        </Column>
+        <Column field="bonus" :header="t('admin.payment_bonus')" sortable>
+          <template #body="{ data }"
+            ><span class="u-num">{{ data.bonus }}%</span></template
+          >
+        </Column>
+        <Column headerStyle="width: 1%">
+          <template #body="{ data }"><URowActions :actions="actionsFor(data)" :moreLabel="t('admin.more_actions')" /></template>
+        </Column>
+      </DataTable>
+    </UPanel>
+
+    <MoneyBonusDialog v-model:visible="dialog" :bonus="current" :saving="rewards.saving" @save="submit" />
+    <UIconDialog
+      v-model:visible="iconDialog"
+      :entity="current"
+      :endpoint="`${PAYMENT_BONUS_ENDPOINT}/icon`"
+      :header="t('admin.payment_bonus_icon')"
+      @changed="rewards.load"
+    />
   </div>
 </template>
-<script>
-import { FilterMatchMode } from '@primevue/core/api'
-import { Form, Field } from 'vee-validate'
 
-export default {
-  components: {
-    VeeForm: Form,
-    VeeField: Field,
-  },
-  setup() {
-    const { $t } = useNuxtApp()
+<script setup lang="ts">
+import type { RowAction } from '~/components/ui/RowActions.vue'
+import { BONUS_PAYMENT_PERMISSIONS, PAYMENT_BONUS_ENDPOINT } from '~/constants/money'
+import type { PaymentBonusDraft, PaymentBonusRow } from '~/types/money'
 
-    useHead({ title: computed(() => $t('admin.payment_bonuses_title')) })
-    const access = useAccess({
-      canCreate: 'panel.payment.bonuses.create',
-      canUpdate: 'panel.payment.bonuses.update',
-      canDelete: 'panel.payment.bonuses.delete',
-    })
+const { t } = useI18n()
+const { money } = useFormat()
 
-    return {
-      ...access,
-      runtimeConfig: useRuntimeConfig().public,
-    }
-  },
-  data() {
-    return {
-      bonuses: null,
-      loading: true,
-      updateMode: false,
-      fileDialog: false,
-      bonus: {
-        id: null,
-        bonus: null,
-        icon: null,
-        amount: null,
-      },
-      bonusDialog: false,
-      filters: {
-        global: { value: null, matchMode: FilterMatchMode.CONTAINS },
-      },
-    }
-  },
-  mounted() {
-    this.load()
-  },
-  methods: {
-    async load() {
-      this.loading = true
-      try {
-        this.bonuses = await this.$api.get('/payment/bonuses').then((res) => res.data)
+useHead({ title: computed(() => t('admin.payment_bonuses_title')) })
 
-        this.bonusDialog = false
-        this.fileDialog = false
-      } catch (error) {
-        if (error.response?.status !== 403) {
-          this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-        }
-      } finally {
-        this.loading = false
-      }
-    },
-    async openFileDialog(bonus) {
-      this.bonus = this.$_.pick(bonus, this.$_.deepKeys(this.bonus))
-      this.fileDialog = true
-    },
-    hideDialog() {
-      this.bonusDialog = false
-    },
-    openDialog(bonus = null) {
-      this.updateMode = !!bonus
-      if (bonus) {
-        this.bonus = this.$_.pick(bonus, this.$_.deepKeys(this.bonus))
-      } else {
-        this.bonus = {
-          id: null,
-          bonus: null,
-          icon: null,
-          amount: null,
-        }
-      }
-      this.bonusDialog = true
-    },
-    async createBonus() {
-      this.loading = true
-      try {
-        await this.$api.post('/payment/bonuses', this.bonus)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.vote_created'),
-          life: 3000,
-        })
-        this.bonusDialog = false
-        await this.load()
-      } catch (err) {
-        this.$toast.add({
-          severity: 'error',
-          detail: this.$t('admin.invalid_data'),
-          life: 3000,
-        })
-      }
-      this.loading = false
-    },
-    async updateBonus() {
-      this.loading = true
-      try {
-        await this.$api.patch('/payment/bonuses/' + this.bonus.id, this.$_.omit(this.bonus, 'id'))
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.vote_updated'),
-          life: 3000,
-        })
-        this.bonusDialog = false
-        await this.load()
-      } catch (err) {
-        this.loading = false
-        this.$toast.add({
-          severity: 'error',
-          detail: this.$t('admin.invalid_data'),
-          life: 3000,
-        })
-      }
-      this.loading = false
-    },
-    async removeBonus(id) {
-      this.loading = true
-      this.$confirm.require({
-        message: this.$t('admin.irreversible'),
-        header: this.$t('admin.confirm_delete'),
-        icon: 'pi pi-exclamation-triangle',
-        accept: async () => {
-          this.loading = true
-          try {
-            await this.$api.delete('/payment/bonuses/' + id)
-            this.$toast.add({
-              severity: 'success',
-              detail: this.$t('admin.vote_deleted'),
-              life: 3000,
-            })
-          } catch (error) {
-            if (error.response?.status !== 403) {
-              this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-            }
-          }
-          await this.load()
-        },
-      })
-      this.loading = false
-    },
-    async uploadIcon(event) {
-      this.loading = true
-      const formData = new FormData()
-      formData.append('file', event.files[0])
+const rewards = reactive(useMoneyRewards<PaymentBonusRow>(PAYMENT_BONUS_ENDPOINT, { searchFields: ['id', 'amount', 'bonus'] }))
+const current = ref<PaymentBonusRow | null>(null)
+const dialog = ref(false)
+const iconDialog = ref(false)
 
-      try {
-        await this.$api.patch(`/payment/bonuses/icon/` + this.bonus.id, formData, {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        })
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.image_updated'),
-          life: 3000,
-        })
-        await this.load()
-      } catch {
-        this.$toast.add({
-          severity: 'error',
-          detail: this.$t('admin.images_only'),
-          life: 3000,
-        })
-      }
-      this.loading = false
+function actionsFor(bonus: PaymentBonusRow): RowAction[] {
+  return [
+    {
+      key: 'edit',
+      inline: true,
+      label: t('admin.edit'),
+      icon: 'pi pi-pencil',
+      perm: BONUS_PAYMENT_PERMISSIONS.update,
+      command: () => openDialog(bonus),
     },
-    async removeIcon() {
-      this.loading = true
-      try {
-        await this.$api.delete(`/payment/bonuses/icon/` + this.bonus.id)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.image_deleted'),
-          life: 3000,
-        })
-        await this.load()
-      } catch (error) {
-        if (error.response?.status !== 403) {
-          this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-        }
-      }
-      this.loading = false
+    {
+      key: 'icon',
+      label: t('admin.payment_bonus_icon'),
+      icon: 'pi pi-images',
+      perm: BONUS_PAYMENT_PERMISSIONS.update,
+      command: () => openIconDialog(bonus),
     },
-  },
+    {
+      key: 'delete',
+      label: t('admin.delete'),
+      icon: 'pi pi-trash',
+      danger: true,
+      perm: BONUS_PAYMENT_PERMISSIONS.delete,
+      command: () => rewards.remove(bonus),
+    },
+  ]
 }
+
+function openDialog(bonus: PaymentBonusRow | null = null) {
+  current.value = bonus
+  dialog.value = true
+}
+
+function openIconDialog(bonus: PaymentBonusRow) {
+  current.value = bonus
+  iconDialog.value = true
+}
+
+async function submit(draft: PaymentBonusDraft) {
+  if (!(await rewards.save(draft))) return
+  dialog.value = false
+  await rewards.load()
+}
+
+onMounted(rewards.load)
 </script>
+
+<style scoped>
+.bonuses {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.bonuses__entity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+</style>

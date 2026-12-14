@@ -42,6 +42,6 @@ export function emailPreview(content: string, sitename: string): string {
 
   return document.replace(
     '<head>',
-    `<head><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">`,
+    `<head><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html{background:#f4f7f8}</style>`,
   )
 }

@@ -9,13 +9,15 @@ import { createRequire } from 'module'
 import { dirname, resolve } from 'path'
 import { fileURLToPath } from 'url'
 import { resolveLayers } from 'unicore-api/nuxt'
-import { presetFor } from './theme/preset'
+import { adminPreset } from './theme/preset'
 import { prepareLicenses, commercialExtension } from 'unicore-api/licensing'
 
 await prepareLicenses(dataRoot)
 const layers = resolveLayers({ side: 'admin', root: dataRoot })
 
 for (const problem of layers.problems) console.warn(`[unicore] ${problem}`)
+if (layers.themeLayer?.manifest.primevue)
+  console.warn(`[unicore] тема ${layers.themeLayer.id}: поле primevue для админки не используется, цвета задаются токенами primevueTokens`)
 
 const templateRoots = FRONTEND_TEMPLATE_ROOTS.map((entry) => resolve(dirname(fileURLToPath(import.meta.url)), entry))
 const primevueRoot = resolve(dirname(createRequire(import.meta.url).resolve('primevue/config')), '..')
@@ -53,13 +55,17 @@ export default defineNuxtConfig({
     'primeflex/primeflex.css',
     'boxicons/css/boxicons.min.css',
     'unicore-common/styles/role-badge.css',
-    'unicore-common/styles/toast.css',
-    '~/assets/fonts/main.scss',
-    '~/assets/styles/layout.scss',
-    'unicore-common/styles/interface.css',
+    '~/assets/fonts/fonts.css',
+    '~/assets/styles/index.css',
+  ],
+
+  components: [
+    { path: '~/components/ui', prefix: 'U' },
+    { path: '~/components', ignore: ['ui/**'] },
   ],
 
   app: {
+    pageTransition: { name: 'u-page', mode: 'out-in' },
     head: {
       title: 'Панель управления',
       htmlAttrs: { lang: 'ru' },
@@ -108,9 +114,9 @@ export default defineNuxtConfig({
     },
 
     options: {
-      ripple: true,
+      ripple: false,
       theme: {
-        preset: presetFor(layers.themeLayer?.manifest.primevue, layers.themeLayer?.manifest.primevueTokens),
+        preset: adminPreset(layers.themeLayer?.manifest.primevueTokens),
         options: {
           darkModeSelector: '.dark',
           cssLayer: false,

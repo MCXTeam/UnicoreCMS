@@ -1,0 +1,5 @@
+export const SERVER_PAGE_LIMIT = 100
+
+export const ROWS_PER_PAGE_OPTIONS = [20, 50, SERVER_PAGE_LIMIT]
+
+export const DEFAULT_ROWS = ROWS_PER_PAGE_OPTIONS[0]

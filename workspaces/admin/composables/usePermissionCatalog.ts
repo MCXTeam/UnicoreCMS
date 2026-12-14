@@ -1,5 +1,5 @@
 import type { PermissionCatalogEntry } from 'unicore-common/permissions'
-import { permissionGroupKey, permissionHintKey, permissionLabelKey } from 'unicore-common/permissions'
+import { PERMISSIONS, permissionGroupKey, permissionHintKey, permissionLabelKey, registerPermissions } from 'unicore-common/permissions'
 import { useMessages } from '~/composables/useLocale'
 
 export interface PermissionScopeOption {
@@ -33,6 +33,11 @@ export function usePermissionCatalog() {
       const { data } = await $api.get('/admin/permissions/catalog')
 
       permissions.value = data.permissions || []
+      registerPermissions(
+        Object.fromEntries(
+          permissions.value.filter((entry) => !(entry.key in PERMISSIONS)).map(({ key, grantable, ...meta }) => [key, meta]),
+        ),
+      )
       servers.value = data.servers || []
       punishments.value = data.punishments || []
       loaded.value = true

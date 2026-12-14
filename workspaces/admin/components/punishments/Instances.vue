@@ -1,40 +1,177 @@
 <template>
-  <p>{{ $t('punishments.instances_hint') }}</p>
-  <Message v-if="failure" severity="error" :closable="false">{{ failure }}</Message>
-  <div class="punishments-grid">
-    <article v-for="instance in state.options.value.instances" :key="instance.id" class="punishments-panel">
-      <h2>{{ instance.displayName || serverName(instance.serverId) }}</h2>
-      <p class="punishments-reason">{{ instance.instanceId }}</p>
-      <Tag v-if="instance.retired" severity="secondary" :value="$t('punishments.retired')" />
-      <div v-for="provider in state.options.value.providers.filter((row: any) => row.streamId === instance.id)" :key="provider.id">
-        <p><b>{{ provider.providerId }}</b> {{ provider.version }} · {{ $t(`punishments.mode_${provider.mode}`) }}</p>
-        <p>{{ $t('punishments.can_issue') }}: {{ provider.capabilities.issueKinds.map(kindLabel).join(', ') || $t('admin.no') }}</p>
-        <p>{{ $t('punishments.can_revoke') }}: {{ provider.capabilities.revokeKinds.map(kindLabel).join(', ') || $t('admin.no') }}</p>
+  <div class="instances">
+    <p class="instances__hint u-muted">{{ t('punishments.instances_hint') }}</p>
+
+    <TransitionGroup v-if="state.options.value.instances.length" name="u-list" tag="div" class="instances__grid">
+      <UPanel
+        v-for="instance in state.options.value.instances"
+        :key="instance.id"
+        :title="instance.displayName || state.serverName(instance.serverId)"
+      >
+        <template v-if="instance.canEdit" #actions>
+          <Button text size="small" severity="secondary" icon="pi pi-pencil" :label="t('admin.edit')" @click="edit(instance)" />
+        </template>
+        <div class="instances__card">
+          <div class="instances__ident">
+            <span class="instances__id u-mono u-muted">{{ instance.instanceId }}</span>
+            <UPill v-if="instance.retired" tone="off" :label="t('punishments.retired')" />
+          </div>
+          <div v-for="provider in providersOf(instance.id)" :key="provider.id" class="instances__provider">
+            <div class="instances__provider-head">
+              <span class="u-mono instances__provider-name">{{ provider.providerId }}</span>
+              <span class="u-muted">{{ provider.version }}</span>
+              <UPill tone="info" :label="t(`punishments.mode_${provider.mode}`)" />
+            </div>
+            <UKeyValue
+              :items="[
+                { label: t('punishments.can_issue'), value: kindsText(provider.capabilities.issueKinds) },
+                { label: t('punishments.can_revoke'), value: kindsText(provider.capabilities.revokeKinds) },
+              ]"
+            />
+          </div>
+        </div>
+      </UPanel>
+    </TransitionGroup>
+    <UPanel v-else>
+      <UEmpty icon="pi pi-server" :title="t('common.no_results')" />
+    </UPanel>
+
+    <Dialog class="u-dialog-sm" v-model:visible="visible" modal :closable="!busy" :header="t('punishments.instance_settings')">
+      <div class="instances__form">
+        <UField :label="t('admin.name')" v-slot="{ id }">
+          <InputText :id="id" v-model="form.displayName" maxlength="128" />
+        </UField>
+        <UField :label="t('punishments.server_address')" v-slot="{ id }">
+          <Select
+            v-model="form.serverInstanceId"
+            :inputId="id"
+            :options="addresses"
+            optionLabel="label"
+            optionValue="id"
+            showClear
+            appendTo="body"
+          />
+        </UField>
+        <Transition name="u-rise">
+          <UCallout v-if="failure" tone="danger">{{ failure }}</UCallout>
+        </Transition>
       </div>
-      <Button v-if="instance.canEdit" outlined :label="$t('admin.edit')" @click="selected = instance; form = { displayName: instance.displayName || '', serverInstanceId: instance.serverInstanceId || null }" />
-    </article>
+
+      <template #footer>
+        <Button :disabled="busy" :label="t('common.cancel')" severity="secondary" text @click="visible = false" />
+        <Button :loading="busy" :label="t('common.save')" icon="pi pi-check" @click="save" />
+      </template>
+    </Dialog>
   </div>
-  <Dialog class="punishments-dialog" :visible="Boolean(selected)" modal :header="$t('punishments.instance_settings')" :style="{ width: 'min(34rem, calc(100vw - 2rem))' }" :closable="!busy" @update:visible="selected = null">
-    <form id="punishment-instance" class="punishments-form" @submit.prevent="save">
-      <label class="punishments-field"><span>{{ $t('admin.name') }}</span><InputText v-model="form.displayName" maxlength="128" /></label>
-      <label class="punishments-field"><span>{{ $t('punishments.server_address') }}</span><Select v-model="form.serverInstanceId" :options="addresses" optionLabel="label" optionValue="id" showClear /></label>
-      <Message v-if="failure" severity="error" :closable="false">{{ failure }}</Message>
-    </form>
-    <template #footer><Button text :label="$t('common.cancel')" :disabled="busy" @click="selected = null" /><Button type="submit" form="punishment-instance" :label="$t('common.save')" :loading="busy" /></template>
-  </Dialog>
 </template>
 
 <script setup lang="ts">
-const { state } = defineProps<{ state: ReturnType<typeof usePunishmentAdmin> }>()
-const { $t } = useNuxtApp()
-const selected = ref<any>(null), form = ref<any>({}), busy = ref(false), failure = ref('')
-const kindLabel = (kind: string) => $t(`cabinet.punishment_kind_${kind}`)
-const serverName = (id: string) => state.options.value.servers.find((row: any) => row.id === id)?.name || id
-const addresses = computed(() => state.options.value.serverInstances.filter((row: any) => row.serverId === selected.value?.serverId).map((row: any) => ({ ...row, label: `${row.name || ''} ${row.host}:${row.port}`.trim() })))
+import type { PunishmentAdmin } from '~/composables/usePunishmentAdmin'
+import type { PunishmentInstance } from '~/types/punishments'
+
+const { state } = defineProps<{ state: PunishmentAdmin }>()
+
+const { t } = useI18n()
+
+const visible = ref(false)
+const selected = ref<PunishmentInstance | null>(null)
+const form = ref<{ displayName: string; serverInstanceId: string | null }>({ displayName: '', serverInstanceId: null })
+const busy = ref(false)
+const failure = ref('')
+
+const providersOf = (instanceId: string) => state.options.value.providers.filter((provider) => provider.streamId === instanceId)
+const kindsText = (kinds: string[]) => kinds.map(state.kindLabel).join(', ') || t('admin.no')
+
+const addresses = computed(() =>
+  state.options.value.serverInstances
+    .filter((row) => row.serverId === selected.value?.serverId)
+    .map((row) => ({ ...row, label: `${row.name || ''} ${row.host}:${row.port}`.trim() })),
+)
+
+function edit(instance: PunishmentInstance) {
+  selected.value = instance
+  form.value = { displayName: instance.displayName || '', serverInstanceId: instance.serverInstanceId || null }
+  failure.value = ''
+  visible.value = true
+}
+
 async function save() {
   if (busy.value || !selected.value) return
+
   busy.value = true
-  try { await state.action('patch', `/instances/${selected.value.id}`, form.value); selected.value = null }
-  catch { failure.value = state.error.value } finally { busy.value = false }
+  failure.value = ''
+
+  try {
+    await state.action('patch', `/instances/${selected.value.id}`, form.value)
+    visible.value = false
+  } catch {
+    failure.value = state.error.value
+  } finally {
+    busy.value = false
+  }
 }
 </script>
+
+<style scoped>
+.instances {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.instances__hint {
+  max-width: 80ch;
+}
+
+.instances__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 16px;
+}
+
+.instances__card,
+.instances__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.instances__ident {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.instances__id {
+  font-size: var(--u-t-xs);
+  overflow-wrap: anywhere;
+}
+
+.instances__provider {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--u-line);
+  border-radius: var(--u-r-control);
+  background: var(--u-panel-sunken);
+}
+
+.instances__provider-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--u-t-sm);
+}
+
+.instances__provider-name {
+  font-weight: 600;
+}
+
+.instances__form :deep(.p-select) {
+  width: 100%;
+}
+</style>

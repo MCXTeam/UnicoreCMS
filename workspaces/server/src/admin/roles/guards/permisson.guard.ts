@@ -39,11 +39,17 @@ export function sanctionLayers(roles: Role[] = []): string[][] {
   return (roles || []).filter(isSanction).map((role) => role.perms || []);
 }
 
-export function transformPermissions(userPart: Partial<User>, extra: string[] = []) {
+export function permissionLayers(userPart: Partial<User> | undefined, extra: string[] = [], donated: string[] = []): string[][] {
+  const roles = userPart?.roles || [];
+
+  return [extra, ...roleLayers(roles), userPart?.perms || [], donated, ...sanctionLayers(roles)];
+}
+
+export function transformPermissions(userPart: Partial<User>, extra: string[] = [], donated: string[] = []) {
   const user = { ...userPart };
   const roles = userPart.roles || [];
 
-  user.perms = resolvePermissionLayers([extra, ...roleLayers(roles), userPart.perms || [], ...sanctionLayers(roles)]);
+  user.perms = resolvePermissionLayers(permissionLayers(userPart, extra, donated));
   user.roles = roles.map((role) => _.omit(role, 'perms')) as Role[];
 
   if (user.superuser) user.perms = permissionUniverse();
@@ -51,8 +57,8 @@ export function transformPermissions(userPart: Partial<User>, extra: string[] = 
   return user;
 }
 
-export function effectivePermissions(userPart: Partial<User>): Partial<User> {
-  return transformPermissions(userPart, defaultGrantedPermissions());
+export function effectivePermissions(userPart: Partial<User>, donated: string[] = []): Partial<User> {
+  return transformPermissions(userPart, defaultGrantedPermissions(), donated);
 }
 
 export async function playerPermissions(request: any): Promise<string[]> {
@@ -83,13 +89,7 @@ export async function grantedPermissions(request: any): Promise<string[]> {
 
   if (request?.[GRANTED_PERMS_CACHE_KEY]) return request[GRANTED_PERMS_CACHE_KEY];
 
-  const granted = resolvePermissionLayers([
-    defaultGrantedPermissions(),
-    ...roleLayers(user?.roles),
-    user?.perms || [],
-    await playerPermissions(request),
-    ...sanctionLayers(user?.roles),
-  ]);
+  const granted = resolvePermissionLayers(permissionLayers(user, defaultGrantedPermissions(), await playerPermissions(request)));
 
   if (request) request[GRANTED_PERMS_CACHE_KEY] = granted;
 

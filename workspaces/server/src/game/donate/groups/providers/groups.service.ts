@@ -1,4 +1,5 @@
 import { assertServerPermission } from 'src/admin/roles/guards/permisson.guard';
+import { assertDonateWebPerms } from 'src/admin/roles/grant';
 import { assertFieldAccess } from 'src/admin/roles/field-permissions';
 import { assertServerEntities, assertServerList } from 'src/admin/roles/server-scope';
 import { assertUploadedFile, debitUserBalance, MomentWrapper, NumberSortInput, remainingSeconds, StorageManager } from '@common';
@@ -296,6 +297,7 @@ export class DonateGroupsService {
   async create(input: GroupInput, request?: any) {
     await assertFieldAccess('donate_group', input, null, request);
     await assertServerList(request, 'panel.donate.groups.create', input.servers);
+    await assertDonateWebPerms(input.web_perms, request);
     const group = new DonateGroup();
 
     group.name = input.name;
@@ -359,6 +361,8 @@ export class DonateGroupsService {
       input.servers,
       (group.servers || []).map((server) => server.id),
     );
+
+    await assertDonateWebPerms(input.web_perms, request, group.web_perms || []);
 
     group.name = input.name;
     group.description = input.description;

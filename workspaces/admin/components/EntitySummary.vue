@@ -1,6 +1,6 @@
 <template>
   <div class="entity-summary">
-    <Tag v-if="items.length" :value="items[0].name" />
+    <Tag v-if="items.length" :value="items[0].name" severity="secondary" />
     <span v-else class="text-color-secondary">—</span>
     <Button
       v-if="items.length > 1"

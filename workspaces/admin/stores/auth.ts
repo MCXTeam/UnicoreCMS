@@ -23,7 +23,9 @@ export const useAuthStore = defineStore('auth', {
   getters: {
     loggedIn: (state) => !!state.user,
     hasSession: (state) => Boolean(state.refreshToken) || state.cookieAuth,
-    isAdmin: (state) => !!state.user?.perms?.includes('panel.access') || !!state.user?.superuser,
+    isAdmin(): boolean {
+      return this.has('panel.access')
+    },
     has:
       (state) =>
       (permission: string): boolean => {
@@ -39,7 +41,11 @@ export const useAuthStore = defineStore('auth', {
         if (!access) return true
         if (access === SUPERUSER_ONLY) return false
 
-        return access.some((perm) => this.has(anyScope(perm)))
+        const granted = (perm: string) => this.has(anyScope(perm))
+
+        if (Array.isArray(access)) return access.some(granted)
+
+        return access.all.every(granted) && (!access.any?.length || access.any.some(granted))
       }
     },
   },

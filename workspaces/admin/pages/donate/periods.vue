@@ -1,294 +1,116 @@
 <template>
-  <div class="grid">
-    <div class="col-12">
-      <div class="card">
-        <DataTable
-          :value="periods"
-          :loading="loading"
-          :rows="50"
-          paginator
-          v-model:filters="filters"
-          rowHover
-          responsiveLayout="scroll"
-          dataKey="id"
-        >
-          <template #header>
-            <AdminListHeader :title="$t('admin.periods_title')">
-              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
-              <template #search>
-                <InputText v-model="filters['global'].value" :aria-label="$t('admin.search')" :placeholder="$t('admin.search')" />
-              </template>
-            </AdminListHeader>
-          </template>
-          <template #empty>{{ $t('common.no_results') }}</template>
-          <Column field="id" header="ID" sortable></Column>
-          <Column field="name" :header="$t('admin.name')" sortable></Column>
-          <Column field="expire" :header="$t('admin.time')">
-            <template #body="slotProps">
-              {{ slotProps.data.expire ? $utils.formatDuration(slotProps.data.expire, 'seconds') : $t('admin.forever') }}
-            </template>
-          </Column>
-          <Column field="multiplier" :header="$t('admin.multiplier')">
-            <template #body="slotProps"> x{{ slotProps.data.multiplier }} </template>
-          </Column>
-          <Column :style="{ width: '8rem' }" :bodyStyle="{ 'text-align': 'right' }">
-            <template #body="slotProps">
-              <div class="admin-actions justify-content-end">
-                <Button v-if="canUpdate" @click="openDialog(slotProps.data)" icon="pi pi-pencil" :aria-label="$t('admin.edit')" outlined />
-                <Button
-                  v-if="canDelete"
-                  @click="removePeriod(slotProps.data.id)"
-                  icon="pi pi-trash"
-                  :aria-label="$t('admin.delete')"
-                  severity="danger"
-                  text
-                />
-              </div>
-            </template>
-          </Column>
-        </DataTable>
+  <div class="donate-periods">
+    <UPageHeader :title="t('admin.menu_periods')" :count="loaded ? items.length : undefined">
+      <template #actions>
+        <UCan perm="panel.donate.periods.create">
+          <Button :label="t('admin.create')" icon="pi pi-plus" @click="editor?.open()" />
+        </UCan>
+      </template>
+    </UPageHeader>
 
-        <VeeForm v-slot="{ meta }">
-          <Dialog
-            v-model:visible="periodDialog"
-            :closable="false"
-            :style="{ width: '450px' }"
-            :modal="true"
-            :header="$t('admin.period_dialog')"
-            class="p-fluid"
+    <UPanel flush>
+      <UToolbar>
+        <USearch v-model="search" />
+      </UToolbar>
+      <DataTable
+        :value="rows"
+        :loading="loading"
+        paginator
+        :rows="DEFAULT_ROWS"
+        :rowsPerPageOptions="ROWS_PER_PAGE_OPTIONS"
+        :alwaysShowPaginator="false"
+        dataKey="id"
+      >
+        <template #empty>
+          <UEmpty icon="pi pi-clock" :title="t('common.no_results')" />
+        </template>
+        <Column field="id" header="ID" sortable>
+          <template #body="{ data }"
+            ><span class="u-num">{{ data.id }}</span></template
           >
-            <LocaleEditorBar
-              v-model="translations.locale"
-              :locales="translations.locales"
-              :status="translations.status"
-              :isDefault="translations.isDefault"
-              @copy="translations.copyFromDefault()"
-            />
-            <template v-if="translations.isDefault">
-              <VeeField
-                v-model="period.name"
-                name="name"
-                :label="$t('admin.name')"
-                rules="required"
-                v-slot="{ value, errorMessage, handleChange, handleBlur }"
-              >
-                <div class="field">
-                  <label>{{ $t('admin.name') }}<span class="p-error"> *</span></label>
-                  <InputText
-                    :modelValue="value"
-                    @update:modelValue="handleChange"
-                    @blur="handleBlur"
-                    :class="errorMessage && 'p-invalid'"
-                  />
-                  <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                </div>
-              </VeeField>
-              <VeeField
-                v-model="period.expire"
-                name="expire"
-                :label="$t('admin.period_seconds')"
-                rules="required|min:0"
-                v-slot="{ value, errorMessage, handleChange, handleBlur }"
-              >
-                <div class="field">
-                  <label>{{ $t('admin.period_seconds_hint') }}<span class="p-error"> *</span></label>
-                  <InputNumber
-                    :modelValue="value"
-                    @update:modelValue="handleChange"
-                    @input="handleChange($event.value)"
-                    @blur="handleBlur"
-                    :suffix="` ${$t('admin.seconds_suffix')}`"
-                    :class="errorMessage && 'p-invalid'"
-                  />
-                  <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                </div>
-              </VeeField>
-              <VeeField
-                v-model="period.multiplier"
-                name="multiplier"
-                :label="$t('admin.price_multiplier')"
-                rules="min:0"
-                v-slot="{ value, errorMessage, handleChange, handleBlur }"
-              >
-                <div class="field">
-                  <label>{{ $t('admin.price_multiplier') }}</label>
-                  <InputNumber
-                    :modelValue="value"
-                    @update:modelValue="handleChange"
-                    @input="handleChange($event.value)"
-                    @blur="handleBlur"
-                    mode="decimal"
-                    :min-fraction-digits="2"
-                    prefix="x"
-                    :class="errorMessage && 'p-invalid'"
-                  />
-                  <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                </div>
-              </VeeField>
-            </template>
-            <ContentTranslationFields v-else :translations="translations" />
-            <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
-              <Button
-                :disabled="loading || !meta.valid"
-                :label="$t('common.save')"
-                icon="pi pi-check"
-                @click="updateMode ? updatePeriod() : createPeriod()"
-              />
-            </template>
-          </Dialog>
-        </VeeForm>
-      </div>
-    </div>
+        </Column>
+        <Column field="name" :header="t('admin.name')" sortable>
+          <template #body="{ data }"
+            ><strong class="donate-periods__name">{{ data.name }}</strong></template
+          >
+        </Column>
+        <Column field="expire" :header="t('admin.time')" sortable>
+          <template #body="{ data }">{{ durationOf(data) }}</template>
+        </Column>
+        <Column field="multiplier" :header="t('admin.multiplier')" sortable>
+          <template #body="{ data }"
+            ><span class="u-num">x{{ data.multiplier }}</span></template
+          >
+        </Column>
+        <Column headerStyle="width: 1%">
+          <template #body="{ data }"><URowActions :actions="actionsFor(data)" :moreLabel="t('admin.more_actions')" /></template>
+        </Column>
+      </DataTable>
+    </UPanel>
+
+    <DonatePeriodDialog ref="editor" @saved="list.load" />
   </div>
 </template>
-<script>
-import { FilterMatchMode } from '@primevue/core/api'
-import { Form, Field } from 'vee-validate'
 
-export default {
-  components: {
-    VeeForm: Form,
-    VeeField: Field,
-  },
-  setup() {
-    const translations = useContentTranslations('period')
+<script setup lang="ts">
+import type { RowAction } from '~/components/ui/RowActions.vue'
+import { DONATE_URLS } from '~/constants/donate'
+import { DEFAULT_ROWS, ROWS_PER_PAGE_OPTIONS } from '~/constants/table'
+import type { DonatePeriodRow } from '~/types/donate'
 
-    const { $t } = useNuxtApp()
+const { t } = useI18n()
+const { $utils } = useNuxtApp()
 
-    useHead({ title: computed(() => $t('admin.menu_periods')) })
+useHead({ title: computed(() => t('admin.menu_periods')) })
 
-    const access = useAccess({
-      canCreate: 'panel.donate.periods.create',
-      canUpdate: 'panel.donate.periods.update',
-      canDelete: 'panel.donate.periods.delete',
-    })
+const list = useDonateList<DonatePeriodRow>({ url: DONATE_URLS.periods })
+const { items, rows, search, loading, loaded } = list
 
-    return {
-      ...access,
-      translations,
-    }
-  },
-  data() {
-    return {
-      periods: null,
-      loading: true,
-      updateMode: false,
-      period: {
-        id: null,
-        name: null,
-        expire: null,
-        multiplier: 1,
-      },
-      periodDialog: false,
-      filters: {
-        global: { value: null, matchMode: FilterMatchMode.CONTAINS },
-      },
-    }
-  },
-  mounted() {
-    this.load()
-  },
-  methods: {
-    async load() {
-      this.loading = true
-      try {
-        this.periods = await this.$api.get('/donates/periods').then((res) => res.data)
+const editor = ref<{ open: (row?: DonatePeriodRow | null) => Promise<void> }>()
 
-        this.periodDialog = false
-      } catch (error) {
-        if (error.response?.status !== 403) {
-          this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-        }
-      } finally {
-        this.loading = false
-      }
+const { remove } = useBulkRemoval<DonatePeriodRow>({
+  url: DONATE_URLS.periods,
+  selected: ref([]),
+  reload: list.load,
+  removedKey: 'admin.period_deleted',
+  removedManyKey: 'admin.period_deleted',
+})
+
+const durationOf = (period: DonatePeriodRow) => (period.expire ? $utils.formatDuration(period.expire, 'seconds') : t('admin.forever'))
+
+function actionsFor(period: DonatePeriodRow): RowAction[] {
+  return [
+    {
+      key: 'edit',
+      inline: true,
+      label: t('admin.edit'),
+      icon: 'pi pi-pencil',
+      perm: 'panel.donate.periods.update',
+      command: () => editor.value?.open(period),
     },
-    hideDialog() {
-      this.periodDialog = false
+    {
+      key: 'delete',
+      label: t('admin.delete'),
+      icon: 'pi pi-trash',
+      danger: true,
+      perm: 'panel.donate.periods.delete',
+      command: () => remove(period),
     },
-    async openDialog(period = null) {
-      this.updateMode = !!period
-      if (period) {
-        this.period = this.$_.pick(period, this.$_.deepKeys(this.period))
-      } else {
-        this.period = {
-          id: null,
-          name: null,
-          expire: null,
-          multiplier: 1,
-        }
-      }
-      this.translations.attach(this.period)
-      await this.translations.load(period ? period.id : null)
-      this.periodDialog = true
-    },
-    async createPeriod() {
-      this.loading = true
-      try {
-        const { data } = await this.$api.post('/donates/periods', this.period)
-
-        await this.translations.save(data.id)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.period_created'),
-          life: 3000,
-        })
-        this.periodDialog = false
-        await this.load()
-      } catch (err) {
-        this.$toast.add({
-          severity: 'error',
-          detail: this.$t('admin.invalid_data'),
-          life: 3000,
-        })
-      }
-    },
-    async updatePeriod() {
-      this.loading = true
-      try {
-        await this.$api.patch('/donates/periods/' + this.period.id, this.$_.omit(this.period, 'id'))
-
-        await this.translations.save(this.period.id)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.period_updated'),
-          life: 3000,
-        })
-        this.periodDialog = false
-        await this.load()
-      } catch (err) {
-        this.loading = false
-        this.$toast.add({
-          severity: 'error',
-          detail: this.$t('admin.invalid_data'),
-          life: 3000,
-        })
-      }
-    },
-    async removePeriod(id) {
-      this.$confirm.require({
-        message: this.$t('admin.irreversible'),
-        header: this.$t('admin.confirm_delete'),
-        icon: 'pi pi-exclamation-triangle',
-        accept: async () => {
-          this.loading = true
-          try {
-            await this.$api.delete('/donates/periods/' + id)
-            this.$toast.add({
-              severity: 'success',
-              detail: this.$t('admin.period_deleted'),
-              life: 3000,
-            })
-          } catch (error) {
-            if (error.response?.status !== 403) {
-              this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-            }
-          }
-          await this.load()
-        },
-      })
-    },
-  },
+  ]
 }
+
+onMounted(list.load)
 </script>
+
+<style scoped>
+.donate-periods {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.donate-periods__name {
+  color: var(--u-ink);
+  font-weight: 600;
+}
+</style>

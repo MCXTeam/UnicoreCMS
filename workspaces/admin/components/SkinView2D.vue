@@ -1,55 +1,31 @@
 <template>
-  <div ref="skinHead" :style="`max-width: ${width}px; max-height: ${height}px`" />
+  <div ref="host" :style="`max-width: ${width}px; max-height: ${height}px`" />
 </template>
 
-<script>
+<script setup lang="ts">
 import { SkinViewer2D } from '~/libs/skinview2d'
+import type { SkinAsset } from '~/types/users'
 
-export default {
-  setup() {
-    const rc = useRuntimeConfig()
-    return { rc: rc.public }
-  },
-  props: {
-    width: {
-      type: Number,
-      default: 64,
-    },
-    height: {
-      type: Number,
-      default: 64,
-    },
-    skin: Object,
-  },
+const props = withDefaults(defineProps<{ width?: number; height?: number; skin?: SkinAsset | null }>(), {
+  width: 64,
+  height: 64,
+  skin: null,
+})
 
-  watch: {
-    skin: {
-      handler: function () {
-        this.render()
-      },
-      deep: true,
-    },
-    width() {
-      this.render()
-    },
-    height() {
-      this.render()
-    },
-  },
+const apiBaseurl = useRuntimeConfig().public.apiBaseurl
+const host = ref<HTMLElement>()
 
-  mounted() {
-    this.render()
-  },
+function render() {
+  if (!host.value) return
 
-  methods: {
-    render() {
-      new SkinViewer2D({
-        domElement: this.$refs.skinHead,
-        skinUrl: this.skin && this.$_.get(this.skin, 'file') ? `${this.rc.apiBaseurl}/${this.$_.get(this.skin, 'file')}` : '/default.png',
-        width: this.width,
-        height: this.height,
-      })
-    },
-  },
+  new SkinViewer2D({
+    domElement: host.value,
+    skinUrl: skinAssetUrl(apiBaseurl, props.skin) as string,
+    width: props.width,
+    height: props.height,
+  })
 }
+
+onMounted(render)
+watch(() => [props.skin?.file, props.width, props.height], render)
 </script>

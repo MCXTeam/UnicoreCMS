@@ -3,6 +3,8 @@ export const CSRF_COOKIE = "unicore_csrf";
 export const CSRF_HEADER = "x-csrf-token";
 export const ACCESS_TOKEN_KEY = "access_token";
 export const REFRESH_TOKEN_KEY = "refresh_token";
+export const TOTP_DIGITS = 6;
+export const REQUIRE_2FA = "require2fa";
 
 const COOKIE_PAIR_SEPARATOR = ";";
 const COOKIE_VALUE_SEPARATOR = "=";

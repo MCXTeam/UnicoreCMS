@@ -1,256 +1,111 @@
 <template>
-  <div class="grid">
-    <div class="col-12">
-      <div class="card">
-        <Message v-if="loadError" severity="error" :closable="false" role="alert" class="mb-4">
-          {{ $t('settings.error.load') }}
-          <Button :label="$t('admin.refresh')" :disabled="loading" text @click="load" />
-        </Message>
-        <DataTable :value="config" :loading="loading" v-model:filters="filters" rowHover responsiveLayout="scroll" dataKey="key">
-          <template #header>
-            <div class="admin-heading">
-              <h2>{{ $t('settings.advanced_title') }}</h2>
-              <Button v-if="canUpdate" @click="openDialog()" :label="$t('admin.create')" icon="pi pi-plus" />
-            </div>
-          </template>
-          <template #empty>{{ $t('common.no_results') }}</template>
-          <Column sortable field="key" :header="$t('admin.key')">
-            <template #body="slotProps">
-              <div>{{ slotProps.data.key }}</div>
-              <small class="text-500">{{ $t(hint(slotProps.data.key).title) }}</small>
-            </template>
-          </Column>
-          <Column :header="$t('admin.description')">
-            <template #body="slotProps">
-              <small class="text-500">{{ $t(hint(slotProps.data.key).hint) }}</small>
-            </template>
-          </Column>
-          <Column sortable field="value" :header="$t('admin.value')"></Column>
-          <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
-            <template #body="slotProps">
-              <Button
-                v-if="canUpdate"
-                @click="openDialog(slotProps.data)"
-                icon="pi pi-pencil"
-                :aria-label="$t('admin.edit')"
-                outlined
-                class="mr-2"
-              />
-              <Button
-                v-if="canUpdate && !slotProps.data.important"
-                @click="removeCfg(slotProps.data.key)"
-                icon="pi pi-trash"
-                :aria-label="$t('admin.delete')"
-                severity="danger"
-                text
-              />
-            </template>
-          </Column>
-        </DataTable>
-
-        <VeeForm v-slot="{ meta }">
-          <Dialog
-            v-model:visible="cfgDialog"
-            :closable="false"
-            :style="{ width: '600px' }"
-            :modal="true"
-            :header="$t('admin.config_dialog')"
-            class="p-fluid"
-          >
-            <VeeField
-              v-model="cfgField.key"
-              name="key"
-              :label="$t('admin.config_key_hint')"
-              :rules="{ required: true, regex: /^[a-z_]+$/ }"
-              v-slot="{ value, errorMessage, handleChange }"
-            >
-              <div class="field">
-                <label>{{ $t('admin.key') }}<span class="p-error"> *</span></label>
-                <InputText :disabled="updateMode" :modelValue="value" @update:modelValue="handleChange" />
-                <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-              </div>
-            </VeeField>
-            <VeeField
-              v-model="cfgField.type"
-              name="type"
-              :label="$t('admin.type')"
-              rules="required"
-              v-slot="{ value, errorMessage, handleChange }"
-            >
-              <div class="field">
-                <label>{{ $t('admin.type') }}<span class="p-error"> *</span></label>
-                <Select
-                  :disabled="cfgField.important"
-                  :modelValue="value"
-                  @update:modelValue="handleChange"
-                  :options="types"
-                  optionLabel="name"
-                  optionValue="id"
-                  appendTo="body"
-                ></Select>
-                <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-              </div>
-            </VeeField>
-            <div class="field">
-              <label>{{ $t('admin.value') }}</label>
-              <InputText v-model="cfgField.value" />
-              <small v-if="hint(cfgField.key).hint" class="text-500">{{ $t(hint(cfgField.key).hint) }}</small>
-            </div>
-            <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
-              <Button
-                :disabled="loading || !meta.valid"
-                :label="$t('common.save')"
-                icon="pi pi-check"
-                @click="updateMode ? updateCfg() : createCfg()"
-              />
-            </template>
-          </Dialog>
-        </VeeForm>
-      </div>
+  <div class="advanced">
+    <Transition name="u-rise">
+      <UCallout v-if="failed" tone="danger">
+        <span>{{ t('settings.error.load') }}</span>
+        <Button :label="t('admin.refresh')" :disabled="loading" text size="small" @click="load" />
+      </UCallout>
+    </Transition>
+    <div v-if="canUpdate" class="advanced__bar">
+      <Button :label="t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
     </div>
+    <DataTable :value="entries" :loading="loading" dataKey="key">
+      <template #empty>
+        <UEmpty icon="pi pi-sliders-h" :title="t('common.no_results')" />
+      </template>
+      <Column sortable field="key" :header="t('admin.key')">
+        <template #body="{ data }">
+          <div class="advanced__key">
+            <span class="u-mono">{{ data.key }}</span>
+            <span v-if="configHint(data.key).title" class="u-muted">{{ t(configHint(data.key).title) }}</span>
+          </div>
+        </template>
+      </Column>
+      <Column :header="t('admin.description')">
+        <template #body="{ data }">
+          <span class="u-muted">{{ configHint(data.key).hint ? t(configHint(data.key).hint) : '' }}</span>
+        </template>
+      </Column>
+      <Column sortable field="value" :header="t('admin.value')">
+        <template #body="{ data }"
+          ><span class="u-mono advanced__value">{{ data.value }}</span></template
+        >
+      </Column>
+      <Column headerStyle="width: 1%">
+        <template #body="{ data }">
+          <URowActions :actions="actionsFor(data)" :moreLabel="t('admin.more_actions')" />
+        </template>
+      </Column>
+    </DataTable>
+
+    <SystemConfigDialog v-model:visible="dialog" :entry="editing" :creating="creating" :saving="saving" @save="submit" />
   </div>
 </template>
 
-<script>
-import { FilterMatchMode } from '@primevue/core/api'
-import { CONFIG_HINTS } from '~/constants'
-import { Form, Field } from 'vee-validate'
+<script setup lang="ts">
+import type { RowAction } from '~/components/ui/RowActions.vue'
+import { blankConfigEntry } from '~/constants/config'
+import { configHint } from '~/constants/config-hints'
+import type { ConfigEntry } from '~/types/system'
 
-export default {
-  components: {
-    VeeForm: Form,
-    VeeField: Field,
-  },
+const PERMISSION = 'panel.config.update'
 
-  setup() {
-    return useAccess({ canUpdate: 'panel.config.update' })
-  },
+const { t } = useI18n()
+const confirm = useConfirmAction()
+const { entries, loading, saving, failed, load, save, remove } = useConfigEntries()
+const { canUpdate } = useAccess({ canUpdate: PERMISSION })
 
-  data() {
-    return {
-      config: null,
-      loading: true,
-      loadError: false,
-      updateMode: false,
-      cfgField: {
-        key: null,
-        value: null,
-        type: null,
-        important: null,
-      },
-      cfgDialog: false,
-      filters: {
-        global: { value: null, matchMode: FilterMatchMode.CONTAINS },
-      },
-      types: [
-        { id: 0, name: 'Number' },
-        { id: 1, name: 'String' },
-        { id: 2, name: 'Boolean' },
-      ],
-    }
-  },
+const dialog = ref(false)
+const creating = ref(true)
+const editing = ref<ConfigEntry>(blankConfigEntry())
 
-  mounted() {
-    this.load()
-  },
-
-  methods: {
-    hint(key) {
-      return CONFIG_HINTS[key] || { title: '', hint: '' }
-    },
-    async load() {
-      this.loading = true
-      this.cfgDialog = false
-      this.loadError = false
-      try {
-        const [rows, catalog] = await Promise.all([this.$api.get('/config'), this.$api.get('/config/settings')])
-        const known = new Set(catalog.data.fields.map((field) => field.key))
-        this.config = rows.data.filter((row) => !known.has(row.key))
-      } catch {
-        this.loadError = true
-      } finally {
-        this.loading = false
-      }
-    },
-    hideDialog() {
-      this.cfgDialog = false
-    },
-    async openDialog(cfgField = null) {
-      this.updateMode = !!cfgField
-      if (cfgField) {
-        this.cfgField = this.$_.pick(cfgField, this.$_.deepKeys(this.cfgField))
-      } else {
-        this.cfgField = {
-          key: null,
-          value: null,
-          type: null,
-          important: null,
-        }
-      }
-      this.cfgDialog = true
-    },
-    async createCfg() {
-      this.loading = true
-      try {
-        await this.$api.post('/config', this.cfgField)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.config_created'),
-          life: 3000,
-        })
-        await this.load()
-      } catch (err) {
-        this.loading = false
-        this.$toast.add({
-          severity: 'error',
-          detail: this.$t('admin.invalid_data'),
-          life: 3000,
-        })
-      }
-    },
-    async updateCfg() {
-      this.loading = true
-      try {
-        await this.$api.patch('/config', this.cfgField)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.config_updated'),
-          life: 3000,
-        })
-        await this.load()
-      } catch (err) {
-        this.loading = false
-        this.$toast.add({
-          severity: 'error',
-          detail: this.$t('admin.invalid_data'),
-          life: 3000,
-        })
-      }
-    },
-    async removeCfg(key) {
-      this.$confirm.require({
-        message: this.$t('admin.irreversible'),
-        header: this.$t('admin.confirm_delete'),
-        icon: 'pi pi-exclamation-triangle',
-        accept: async () => {
-          this.loading = true
-          try {
-            await this.$api.delete('/config/' + key)
-            this.$toast.add({
-              severity: 'success',
-              detail: this.$t('admin.config_deleted'),
-              life: 3000,
-            })
-          } catch {
-            this.$toast.add({ severity: 'error', detail: this.$t('settings.error.delete'), life: 3000 })
-          } finally {
-            this.loading = false
-          }
-          await this.load()
-        },
-      })
-    },
-  },
+function openDialog(entry?: ConfigEntry) {
+  creating.value = !entry
+  editing.value = entry ? { key: entry.key, value: entry.value, type: entry.type, important: entry.important } : blankConfigEntry()
+  dialog.value = true
 }
+
+async function submit(entry: ConfigEntry) {
+  if (await save(entry, creating.value)) dialog.value = false
+}
+
+function actionsFor(entry: ConfigEntry & { key: string }): RowAction[] {
+  return [
+    { key: 'edit', inline: true, label: t('admin.edit'), icon: 'pi pi-pencil', perm: PERMISSION, command: () => openDialog(entry) },
+    {
+      key: 'delete',
+      label: t('admin.delete'),
+      icon: 'pi pi-trash',
+      danger: true,
+      perm: PERMISSION,
+      allowed: !entry.important,
+      command: () => confirm.remove({ accept: () => remove(entry.key) }),
+    },
+  ]
+}
+
+onMounted(load)
 </script>
+
+<style scoped>
+.advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.advanced__bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.advanced__key {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.advanced__value {
+  overflow-wrap: anywhere;
+}
+</style>

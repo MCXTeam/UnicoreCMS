@@ -34,7 +34,7 @@ const SRGB_LINEAR_THRESHOLD = 0.04045;
 const CONTRAST_LUMINANCE_THRESHOLD = 0.4;
 
 export interface RoleAppearance {
-  name?: string;
+  name?: string | null;
   color?: string | null;
   badge?: boolean;
   badge_color?: string | null;

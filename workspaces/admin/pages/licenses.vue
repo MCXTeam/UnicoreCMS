@@ -1,305 +1,192 @@
 <template>
-  <div class="card">
-    <div class="admin-heading">
-      <div>
-        <h1 class="m-0">{{ $t('licensing.title') }}</h1>
-        <p class="text-color-secondary mt-2 mb-0">{{ $t('licensing.hint') }}</p>
-      </div>
-      <div class="admin-actions">
-        <Button
-          v-if="canManage"
-          :label="$t('licensing.activate')"
-          icon="pi pi-key"
-          :disabled="loading || !configured"
-          @click="openActivation()"
-        />
-        <Button :label="$t('admin.refresh')" icon="pi pi-refresh" outlined :loading="loading" @click="load()" />
-        <Button
-          v-if="canManage"
-          :label="$t('licensing.check_now')"
-          icon="pi pi-sync"
-          text
-          :disabled="loading || !configured"
-          @click="checkNow()"
-        />
-      </div>
-    </div>
-    <Message v-if="!loading && !configured" severity="warn" :closable="false">{{ $t('licensing.not_configured') }}</Message>
-    <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
-    <Message v-if="saved" severity="info" :closable="false">{{ $t('licensing.restart_hint') }}</Message>
-    <ExtensionList :items="entries" itemKey="key" :loading="loading">
-      <template #empty
-        ><p class="text-color-secondary">{{ $t('licensing.empty') }}</p></template
-      >
-      <template #summary="{ item }">
-        <h3>{{ item.id }}</h3>
-        <small>{{ $t(item.kind === 'module' ? 'licensing.kind_module' : 'licensing.kind_theme') }} · {{ item.productId }}</small>
-        <p v-if="item.releaseId">{{ $t('licensing.release') }}: {{ item.releaseId }}</p>
+  <div class="licenses">
+    <UPageHeader :title="t('licensing.title')" :subtitle="t('licensing.hint')" :count="loaded ? entries.length : undefined">
+      <template #actions>
+        <UCan :perm="PERM_EXTENSIONS_MANAGE">
+          <Button :label="t('licensing.activate')" icon="pi pi-key" :disabled="loading || !configured" @click="openActivation()" />
+          <Button
+            :label="t('licensing.check_now')"
+            icon="pi pi-sync"
+            severity="secondary"
+            outlined
+            :disabled="loading || !configured"
+            @click="checkNow()"
+          />
+        </UCan>
+        <Button :label="t('admin.refresh')" icon="pi pi-refresh" severity="secondary" text :loading="loading" @click="load()" />
       </template>
-      <template #state="{ item }">
-        <Tag :severity="item.allowed ? 'success' : 'warn'" :value="$t(item.allowed ? 'licensing.active' : 'licensing.blocked')" />
-        <small class="block mt-2">{{
-          item.allowed ? $t('licensing.valid_until', { date: date(item.expiresAt) }) : reason(item.reason)
-        }}</small>
-      </template>
-      <template #item-actions="{ item }">
-        <Button
-          v-if="canManage && !item.activated"
-          :label="$t('licensing.activate')"
-          icon="pi pi-key"
-          outlined
-          :disabled="!configured"
-          @click="openActivation(item)"
-        />
-        <Button
-          v-if="canManage && item.activated"
-          :label="$t('licensing.transfer_action')"
-          icon="pi pi-arrow-right-arrow-left"
-          outlined
-          :disabled="!configured"
-          @click="openTransfer(item)"
-        />
-      </template>
-    </ExtensionList>
+    </UPageHeader>
 
-    <Dialog
-      v-model:visible="activationVisible"
-      modal
-      :header="$t('licensing.activate')"
-      :style="{ width: '560px' }"
-      class="p-fluid"
-      @hide="clearSecrets"
-    >
-      <Message severity="info" :closable="false">{{ $t('licensing.one_installation') }}</Message>
-      <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
-      <form @submit.prevent="activate">
-        <div class="field">
-          <label :for="`${uid}-mode`">{{ $t('licensing.activation_type') }}</label>
-          <Select :inputId="`${uid}-mode`" v-model="activationMode" :options="activationModes" optionLabel="label" optionValue="value" />
-        </div>
-        <div class="field">
-          <label :for="`${uid}-kind`">{{ $t('licensing.kind') }}</label>
-          <Select :inputId="`${uid}-kind`" v-model="activation.kind" :options="kinds" optionLabel="label" optionValue="value" />
-        </div>
-        <div class="field">
-          <label :for="`${uid}-id`">{{ $t('licensing.extension_id') }}</label
-          ><InputText :id="`${uid}-id`" v-model="activation.id" autocomplete="off" required />
-        </div>
-        <div class="field">
-          <label :for="`${uid}-product`">{{ $t('licensing.product_id') }}</label
-          ><InputText :id="`${uid}-product`" v-model="activation.productId" autocomplete="off" required />
-        </div>
-        <div class="field">
-          <label :for="`${uid}-release`">{{ $t('licensing.release') }}</label
-          ><InputText :id="`${uid}-release`" v-model="activation.releaseId" autocomplete="off" required />
-        </div>
-        <div class="field">
-          <label :for="`${uid}-secret`">{{ $t(activationMode === 'transfer' ? 'licensing.transfer_code' : 'licensing.key') }}</label>
-          <Password :inputId="`${uid}-secret`" v-model="secret" :feedback="false" toggleMask autocomplete="off" />
-        </div>
-      </form>
-      <template #footer>
-        <Button :label="$t('common.cancel')" text :disabled="pending" @click="activationVisible = false" />
-        <Button :label="$t('licensing.activate')" icon="pi pi-key" :loading="pending" :disabled="!activationValid" @click="activate" />
-      </template>
-    </Dialog>
+    <Transition name="u-rise">
+      <UCallout v-if="loaded && !configured" tone="warn">{{ t('licensing.not_configured') }}</UCallout>
+    </Transition>
+    <Transition name="u-rise">
+      <UCallout v-if="error && !dialogOpen" tone="danger">{{ error }}</UCallout>
+    </Transition>
+    <Transition name="u-rise">
+      <UCallout v-if="saved" tone="info">{{ t('licensing.restart_hint') }}</UCallout>
+    </Transition>
 
-    <Dialog
-      v-model:visible="transferVisible"
-      modal
-      :header="$t('licensing.transfer')"
-      :style="{ width: '560px' }"
-      class="p-fluid"
-      @hide="clearSecrets"
-    >
-      <p>{{ selected?.id }}</p>
-      <Message severity="warn" :closable="false">{{ $t('licensing.transfer_hint') }}</Message>
-      <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
-      <div v-if="!transferResult" class="field">
-        <label :for="`${uid}-origin`">{{ $t('licensing.target_origin') }}</label>
-        <InputText :id="`${uid}-origin`" v-model="targetOrigin" placeholder="https://" autocomplete="off" />
-      </div>
-      <div v-else-if="transferResult">
-        <p>{{ $t('licensing.transfer_ready', { date: date(transferResult.readyAt) }) }}</p>
-        <div class="field">
-          <label :for="`${uid}-transfer-code`">{{ $t('licensing.transfer_code') }}</label
-          ><Password :inputId="`${uid}-transfer-code`" :modelValue="transferResult.transferCode" readonly :feedback="false" toggleMask />
-        </div>
-        <small class="text-color-secondary">{{ $t('licensing.secret_once') }}</small>
-      </div>
-      <template #footer>
-        <Button :label="$t('common.cancel')" text :disabled="pending" @click="transferVisible = false" />
-        <Button
-          v-if="!transferResult"
-          :label="$t('licensing.create_transfer')"
-          :loading="pending"
-          :disabled="!targetOrigin"
-          @click="transfer"
-        />
-      </template>
-    </Dialog>
+    <UPanel flush>
+      <DataTable :value="entries" dataKey="key" :loading="loading">
+        <template #empty>
+          <div v-if="loading && !loaded" class="licenses__skeleton">
+            <USkeleton v-for="n in 3" :key="n" height="44px" />
+          </div>
+          <UEmpty v-else icon="pi pi-key" :title="t('licensing.empty')" />
+        </template>
+        <Column :header="t('admin.name')">
+          <template #body="{ data }">
+            <ExtensionsIdentity :name="data.id" :meta="data.productId ?? '—'" :text="detailsOf(data)" />
+          </template>
+        </Column>
+        <Column :header="t('admin.status')">
+          <template #body="{ data }">
+            <div class="licenses__state">
+              <UStatus :tone="data.allowed ? 'done' : 'wait'" :label="t(data.allowed ? 'licensing.active' : 'licensing.blocked')" />
+              <span class="licenses__note u-muted">{{
+                data.allowed ? t('licensing.valid_until', { date: dateTime(data.expiresAt) }) : t(licenseReasonKey(data.reason))
+              }}</span>
+            </div>
+          </template>
+        </Column>
+        <Column headerStyle="width: 1%">
+          <template #body="{ data }">
+            <div class="licenses__actions"><URowActions :actions="actionsFor(data)" :moreLabel="t('admin.more_actions')" /></div>
+          </template>
+        </Column>
+      </DataTable>
+    </UPanel>
 
-    <Dialog
-      v-model:visible="replacementVisible"
-      modal
-      :header="$t('licensing.replacement_key')"
-      :style="{ width: '560px' }"
-      class="p-fluid"
-      @hide="clearSecrets"
-    >
-      <p>{{ $t('licensing.secret_once') }}</p>
-      <label :for="`${uid}-replacement`">{{ $t('licensing.key') }}</label>
-      <Password :inputId="`${uid}-replacement`" :modelValue="replacementKey" readonly :feedback="false" toggleMask />
-    </Dialog>
+    <LicensesActivateDialog v-model:visible="activationOpen" :item="selected" :pending="pending" :error="error" @submit="activateLicense" />
+    <LicensesTransferDialog
+      v-model:visible="transferOpen"
+      :item="selected"
+      :pending="pending"
+      :error="error"
+      :result="transferResult"
+      @submit="createTransfer"
+    />
+    <LicensesReplacementDialog v-model:visible="replacementOpen" :value="replacementKey" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { isAxiosError } from 'axios'
-import type { LicenseEntry } from 'unicore-api/licensing'
+import type { RowAction } from '~/components/ui/RowActions.vue'
+import { PERM_EXTENSIONS_MANAGE } from '~/constants/extensions'
+import type { ActivationPayload, LicenseEntry, TransferResult } from '~/types/licenses'
+import { licenseReasonKey } from '~/utils/licenses'
 
-const { $api, $t } = useNuxtApp()
-const { canManage } = useAccess({ canManage: 'panel.extensions.manage' })
-useHead({ title: computed(() => $t('licensing.title')) })
-const uid = useId()
-const entries = ref<LicenseEntry[]>([]),
-  configured = ref(false),
-  loading = ref(true),
-  pending = ref(false),
-  saved = ref(false),
-  error = ref('')
-const activationVisible = ref(false),
-  transferVisible = ref(false),
-  replacementVisible = ref(false)
-const activationMode = ref('license'),
-  secret = ref(''),
-  replacementKey = ref(''),
-  targetOrigin = ref('')
+const { t } = useI18n()
+const { dateTime } = useFormat()
+
+useHead({ title: computed(() => t('licensing.title')) })
+
+const { entries, configured, loading, loaded, pending, error, load, checkNow, activate, transfer, clearError } = useLicenses()
+
 const selected = ref<LicenseEntry | null>(null)
-const transferResult = ref<{ transferCode: string; readyAt: number; expiresAt: number } | null>(null)
-const activation = reactive({ kind: 'module', id: '', productId: '', releaseId: '' })
-const kinds = computed(() => [
-  { label: $t('licensing.kind_module'), value: 'module' },
-  { label: $t('licensing.kind_theme'), value: 'theme' },
-])
-const activationModes = computed(() => [
-  { label: $t('licensing.key'), value: 'license' },
-  { label: $t('licensing.transfer_code'), value: 'transfer' },
-])
-const activationValid = computed(() => Boolean(secret.value && activation.id && activation.productId && activation.releaseId))
-const date = (value: number) => new Date(value).toLocaleString()
-const reasons = new Set([
-  'activation_required',
-  'licensing_not_configured',
-  'runtime_expired',
-  'runtime_denied',
-  'license_service_unavailable',
-  'revoked',
-  'artifact_tampered',
-  'not_selected',
-  'commercial_marker_missing',
-  'unknown_commercial_product',
-  'coordinator_unavailable',
-])
-const reason = (value: string | null) => $t(`licensing.reason.${reasons.has(value || '') ? value : 'operation_failed'}`)
-function clearSecrets() {
-  secret.value = ''
-  transferResult.value = null
-  if (!replacementVisible.value) replacementKey.value = ''
-}
-function failure(value: unknown) {
-  const key = isAxiosError<{ message?: unknown }>(value) ? value.response?.data?.message : undefined
-  error.value = $t(typeof key === 'string' && key.startsWith('licensing.') ? key : 'licensing.error.operation_failed')
-}
-async function load() {
-  loading.value = true
-  error.value = ''
-  try {
-    const { data } = await $api.get('/admin/licenses')
-    configured.value = data.configured
-    entries.value = data.entries
-  } catch (value) {
-    failure(value)
-  } finally {
-    loading.value = false
-  }
-}
-function openActivation(item?: LicenseEntry) {
-  clearSecrets()
-  error.value = ''
-  activationMode.value = 'license'
-  Object.assign(activation, {
-    kind: item?.kind || 'module',
-    id: item?.id || '',
-    productId: item?.productId || '',
-    releaseId: item?.releaseId || '',
-  })
-  activationVisible.value = true
-}
-function openTransfer(item: LicenseEntry) {
-  clearSecrets()
-  selected.value = item
-  targetOrigin.value = ''
-  error.value = ''
-  transferVisible.value = true
-}
-async function checkNow() {
-  loading.value = true
-  error.value = ''
-  try {
-    await $api.post('/admin/licenses/refresh')
-    await load()
-  } catch (value) {
-    failure(value)
-  } finally {
-    loading.value = false
-  }
-}
-async function activate() {
-  if (!activationValid.value || pending.value) return
-  pending.value = true
-  error.value = ''
-  try {
-    const { data } = await $api.post('/admin/licenses/activate', {
-      ...activation,
-      [activationMode.value === 'transfer' ? 'transferCode' : 'licenseKey']: secret.value,
-    })
-    secret.value = ''
-    activationVisible.value = false
-    saved.value = true
-    if (data.replacementKey) {
-      replacementKey.value = data.replacementKey
-      replacementVisible.value = true
-    }
-    await load()
-  } catch (value) {
-    failure(value)
-  } finally {
-    pending.value = false
-  }
-}
-async function transfer() {
-  if (!selected.value || pending.value || !targetOrigin.value) return
-  pending.value = true
-  error.value = ''
-  try {
-    const { data } = await $api.post('/admin/licenses/transfer', {
-      kind: selected.value.kind,
-      id: selected.value.id,
-      targetOrigin: targetOrigin.value,
-    })
-    transferResult.value = data
-    await load()
-  } catch (value) {
-    failure(value)
-  } finally {
-    pending.value = false
-  }
-}
-onMounted(load)
-onBeforeUnmount(() => {
-  secret.value = ''
-  replacementKey.value = ''
-  transferResult.value = null
+const activationOpen = ref(false)
+const transferOpen = ref(false)
+const replacementOpen = ref(false)
+const replacementKey = ref('')
+const transferResult = ref<TransferResult | null>(null)
+const saved = ref(false)
+
+const dialogOpen = computed(() => activationOpen.value || transferOpen.value)
+
+watch(transferOpen, (open) => {
+  if (!open) transferResult.value = null
 })
+
+watch(replacementOpen, (open) => {
+  if (!open) replacementKey.value = ''
+})
+
+const detailsOf = (entry: LicenseEntry) =>
+  [t(`licensing.kind_${entry.kind}`), entry.releaseId && `${t('licensing.release')}: ${entry.releaseId}`].filter(Boolean).join(' · ')
+
+function actionsFor(entry: LicenseEntry): RowAction[] {
+  return [
+    {
+      key: 'activate',
+      inline: true,
+      label: t('licensing.activate'),
+      icon: 'pi pi-key',
+      perm: PERM_EXTENSIONS_MANAGE,
+      allowed: configured.value && !entry.activated,
+      command: () => openActivation(entry),
+    },
+    {
+      key: 'transfer',
+      inline: true,
+      label: t('licensing.transfer_action'),
+      icon: 'pi pi-arrow-right-arrow-left',
+      perm: PERM_EXTENSIONS_MANAGE,
+      allowed: configured.value && entry.activated,
+      command: () => openTransfer(entry),
+    },
+  ]
+}
+
+function openActivation(entry: LicenseEntry | null = null) {
+  clearError()
+  selected.value = entry
+  activationOpen.value = true
+}
+
+function openTransfer(entry: LicenseEntry) {
+  clearError()
+  selected.value = entry
+  transferResult.value = null
+  transferOpen.value = true
+}
+
+async function activateLicense(body: ActivationPayload) {
+  const result = await activate(body)
+  if (!result) return
+  activationOpen.value = false
+  saved.value = true
+  if (result.replacementKey) {
+    replacementKey.value = result.replacementKey
+    replacementOpen.value = true
+  }
+}
+
+async function createTransfer(targetOrigin: string) {
+  if (!selected.value) return
+  transferResult.value = await transfer(selected.value, targetOrigin)
+}
+
+onMounted(load)
 </script>
+
+<style scoped>
+.licenses {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.licenses__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 6px;
+}
+
+.licenses__state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.licenses__note {
+  font-size: var(--u-t-xs);
+}
+
+.licenses__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+</style>

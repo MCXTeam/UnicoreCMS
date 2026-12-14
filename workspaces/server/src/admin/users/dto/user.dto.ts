@@ -2,8 +2,6 @@ import { Exclude, Transform, Type } from 'class-transformer';
 import { Cloak } from 'src/game/cabinet/skin/entities/cloak.entity';
 import { Skin } from 'src/game/cabinet/skin/entities/skin.entity';
 import { User } from '../entities/user.entity';
-import { union } from 'lodash';
-import { resolvePermissions } from 'unicore-common';
 import { effectivePermissions } from 'src/admin/roles/guards/permisson.guard';
 import { BanDto } from 'src/game/cabinet/bans/dto/account-ban.dto';
 
@@ -51,12 +49,8 @@ export class UserDto {
 
   updated: Date;
 
-  constructor(partial: Partial<User>, granted: string[] = []) {
-    const user = effectivePermissions(partial);
-
-    Object.assign(this, user);
-
-    if (granted.length && !partial.superuser) this.perms = union(user.perms || [], resolvePermissions(granted));
+  constructor(partial: Partial<User>, donated: string[] = []) {
+    Object.assign(this, effectivePermissions(partial, donated));
   }
 }
 

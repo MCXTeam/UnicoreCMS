@@ -3,81 +3,97 @@
     <div class="locale-bar__row">
       <SelectButton
         :modelValue="modelValue"
-        @update:modelValue="$emit('update:modelValue', $event || modelValue)"
         :options="locales"
         optionLabel="name"
         optionValue="code"
         :allowEmpty="false"
         class="locale-bar__tabs"
+        @update:modelValue="emit('update:modelValue', $event || modelValue)"
       >
         <template #option="{ option }">
-          <span class="locale-bar__dot" :class="`locale-bar__dot--${state(option.code)}`" />
+          <i class="locale-bar__state" :class="[STATUS_TONE_ICON[toneOf(option.code)], `is-${toneOf(option.code)}`]" aria-hidden="true" />
           {{ option.name }}
         </template>
       </SelectButton>
-      <Button v-if="!isDefault" text size="small" icon="pi pi-clone" :label="$t('admin.copy_from_default')" @click="$emit('copy')" />
+      <Button v-if="!isDefault" text size="small" icon="pi pi-clone" :label="t('admin.copy_from_default')" @click="emit('copy')" />
     </div>
-    <small v-if="!isDefault" class="locale-bar__hint">
-      <i class="pi pi-info-circle" />
-      {{ $t('admin.translation_mode_hint') }}
-    </small>
+    <Transition name="u-rise">
+      <p v-if="!isDefault" class="locale-bar__hint">
+        <i class="pi pi-info-circle" aria-hidden="true" />
+        {{ t('admin.translation_mode_hint') }}
+      </p>
+    </Transition>
   </div>
 </template>
 
-<script>
-export default {
-  props: {
-    modelValue: { type: String, default: '' },
-    locales: { type: Array, default: () => [] },
-    status: { type: Object, default: () => ({}) },
-    isDefault: { type: Boolean, default: true },
-  },
-  emits: ['update:modelValue', 'copy'],
-  methods: {
-    state(code) {
-      const value = this.status[code] ?? 0
+<script setup lang="ts">
+import { STATUS_TONE_ICON } from '~/constants/status/tone'
+import type { StatusTone } from '~/types/ui'
 
-      if (value >= 1) return 'full'
-      if (value > 0) return 'partial'
+interface LocaleOption {
+  code: string
+  name: string
+}
 
-      return 'empty'
-    },
-  },
+const props = withDefaults(defineProps<{ modelValue?: string; locales?: LocaleOption[]; status?: Record<string, number>; isDefault?: boolean }>(), {
+  modelValue: '',
+  locales: () => [],
+  status: () => ({}),
+  isDefault: true,
+})
+
+const emit = defineEmits<{ 'update:modelValue': [value: string]; copy: [] }>()
+
+const { t } = useI18n()
+
+function toneOf(code: string): StatusTone {
+  const value = props.status[code] ?? 0
+  if (value >= 1) return 'done'
+  if (value > 0) return 'wait'
+  return 'off'
 }
 </script>
 
 <style scoped>
 .locale-bar {
-  margin-bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
 }
+
 .locale-bar__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 8px;
 }
+
 .locale-bar__tabs :deep(.p-togglebutton-content) {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
-.locale-bar__dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--p-surface-400);
+
+.locale-bar__state {
+  font-size: 12px;
+  color: var(--u-neutral);
 }
-.locale-bar__dot--full {
-  background: var(--p-green-500);
+
+.locale-bar__state.is-done {
+  color: var(--u-ok);
 }
-.locale-bar__dot--partial {
-  background: var(--p-amber-500);
+
+.locale-bar__state.is-wait {
+  color: var(--u-warn);
 }
+
 .locale-bar__hint {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.5rem;
-  color: var(--p-text-muted-color);
+  gap: 6px;
+  font-size: var(--u-t-xs);
+  color: var(--u-ink-2);
 }
 </style>

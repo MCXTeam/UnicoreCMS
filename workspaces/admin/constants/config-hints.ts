@@ -201,3 +201,5 @@ export const CONFIG_HINTS: Record<string, ConfigHint> = {
     hint: 'cfg.public_role_badge_before_hint',
   },
 }
+
+export const configHint = (key: string | null | undefined): ConfigHint => CONFIG_HINTS[key ?? ''] ?? { title: '', hint: '' }

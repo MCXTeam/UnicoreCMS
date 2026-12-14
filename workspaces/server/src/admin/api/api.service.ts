@@ -5,6 +5,7 @@ import { ApiInput } from './dto/api.input';
 import { ApiToken } from './entities/api-token.entity';
 
 import { EventsService } from 'src/events/events.service';
+import { assertGrantable } from '../roles/grant';
 import { ApiKeyRoom } from 'src/auth/helpers';
 import { API_KEY_HASH, API_KEY_LENGTH, randomId } from '@common';
 import { createHash } from 'crypto';
@@ -33,7 +34,9 @@ export class ApiService {
     return createHash(API_KEY_HASH).update(key).digest('hex');
   }
 
-  async create(input: ApiInput) {
+  async create(input: ApiInput, request?: any) {
+    await assertGrantable(input.perms, request, 'panel.api.manage');
+
     const key = randomId(API_KEY_LENGTH);
     const apikey = new ApiToken();
 
@@ -47,12 +50,14 @@ export class ApiService {
     return { ...(await this.apiTokensRepository.save(apikey)), key };
   }
 
-  async update(secret: string, input: ApiInput) {
+  async update(secret: string, input: ApiInput, request?: any) {
     const apikey = await this.findOne(secret);
 
     if (!apikey) {
       throw new NotFoundException();
     }
+
+    await assertGrantable(input.perms, request, 'panel.api.manage', apikey.perms || []);
 
     apikey.comment = input.comment;
     apikey.allow = input.allow;

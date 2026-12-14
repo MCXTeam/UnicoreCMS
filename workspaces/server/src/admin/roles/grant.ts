@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { filterPanelPermissions, isDenyPattern, denyTarget, isPlayerPermission, Permission, satisfiesPermission } from 'unicore-common';
 import { User } from '../users/entities/user.entity';
 import { Role } from './entities/role.entity';
@@ -53,6 +53,15 @@ export async function assertGrantable(
 
     if (!satisfiesPermission(granted, target)) throw new ForbiddenException(`Нельзя выдать право «${target}»: его нет у вас`);
   }
+}
+
+export async function assertDonateWebPerms(patterns: string[] = [], request: any, current?: string[]): Promise<void> {
+  const kept = new Set(current || []);
+  const foreign = patterns.find((pattern) => !kept.has(pattern) && !isPlayerPermission(denyTarget(pattern)));
+
+  if (foreign) throw new BadRequestException(`Донат может выдавать только права игрока, а «${denyTarget(foreign)}» относится к панели`);
+
+  await assertGrantable(patterns, request, 'panel.users.grant.panel', current);
 }
 
 export function actorPriority(actor: User): number | null {

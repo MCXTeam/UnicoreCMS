@@ -1,207 +1,62 @@
 <template>
-  <div class="grid">
-    <div class="col-12">
-      <div class="card">
-        <DataTable :value="emails" :loading="loading" rowHover responsiveLayout="scroll" dataKey="id">
-          <template #header>
-            <AdminListHeader :title="$t('admin.email_title')">
-              <Button v-if="canTest" :label="$t('admin.email_test')" icon="pi pi-send" @click="openTestDialog" />
-            </AdminListHeader>
+  <div class="email">
+    <UPageHeader :title="t('admin.email_title')" :count="list.loaded.value ? list.items.value.length : undefined">
+      <template #actions>
+        <UCan perm="panel.email.test">
+          <Button :label="t('admin.email_test')" icon="pi pi-send" @click="testOpen = true" />
+        </UCan>
+      </template>
+    </UPageHeader>
+
+    <UPanel flush>
+      <DataTable :value="list.items.value" :loading="list.loading.value" dataKey="id">
+        <template #empty>
+          <UEmpty icon="pi pi-envelope" :title="t('common.no_results')" />
+        </template>
+        <Column field="title" :header="t('admin.heading')" sortable />
+        <Column headerStyle="width: 1%">
+          <template #body="{ data }">
+            <URowActions :actions="actionsFor(data)" :moreLabel="t('admin.more_actions')" />
           </template>
-          <template #empty>{{ $t('common.no_results') }}</template>
-          <Column sortable field="title" :header="$t('admin.heading')"></Column>
-          <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
-            <template #body="slotProps">
-              <div class="admin-actions justify-content-end">
-                <Button v-if="canUpdate" @click="openDialog(slotProps.data)" icon="pi pi-pencil" :aria-label="$t('admin.edit')" outlined />
-              </div>
-            </template>
-          </Column>
-        </DataTable>
+        </Column>
+      </DataTable>
+    </UPanel>
 
-        <VeeForm v-slot="{ meta }">
-          <Dialog
-            :style="{ width: '800px', maxWidth: 'calc(100vw - 32px)' }"
-            v-model:visible="emailDialog"
-            :closable="false"
-            :modal="true"
-            :header="$t('admin.email_dialog')"
-            class="p-fluid"
-          >
-            <LocaleEditorBar
-              v-model="translations.locale"
-              :locales="translations.locales"
-              :status="translations.status"
-              :isDefault="translations.isDefault"
-              @copy="translations.copyFromDefault()"
-            />
-            <template v-if="translations.isDefault">
-              <VeeField
-                v-model="email.title"
-                name="title"
-                :label="$t('admin.heading')"
-                rules="required"
-                v-slot="{ value, errorMessage, handleChange }"
-              >
-                <div class="field">
-                  <label>{{ $t('admin.heading') }}<span class="p-error"> *</span></label>
-                  <InputText :modelValue="value" @update:modelValue="handleChange" />
-                  <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                </div>
-              </VeeField>
-              <div class="field">
-                <label>{{ $t('admin.content') }}</label>
-                <EmailTemplateEditor :key="email.id" v-model="email.content" :templateId="email.id" />
-              </div>
-            </template>
-            <ContentTranslationFields v-else :key="translations.locale" :translations="translations" :emailTemplateId="email.id" />
-            <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
-              <Button :disabled="loading || !meta.valid" :label="$t('common.save')" icon="pi pi-check" @click="updateEmail" />
-            </template>
-          </Dialog>
-        </VeeForm>
-
-        <VeeForm v-slot="{ meta }">
-          <Dialog
-            :style="{ width: '400px' }"
-            v-model:visible="testDialog"
-            :modal="true"
-            :header="$t('admin.email_test_dialog')"
-            class="p-fluid"
-          >
-            <VeeField v-model="test.email" name="email" label="Email" rules="required|email" v-slot="{ value, errorMessage, handleChange }">
-              <div class="field">
-                <label>Email<span class="p-error"> *</span></label>
-                <InputText :modelValue="value" @update:modelValue="handleChange" />
-                <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-              </div>
-            </VeeField>
-            <template #footer>
-              <Button
-                :disabled="loading || !meta.valid"
-                :label="$t('admin.send')"
-                icon="pi pi-check"
-                class="p-button-text"
-                @click="sendTest"
-              />
-            </template>
-          </Dialog>
-        </VeeForm>
-      </div>
-    </div>
+    <EmailEditDialog ref="editor" @saved="list.load()" />
+    <EmailTestDialog v-model:visible="testOpen" />
   </div>
 </template>
 
-<script>
-import { Form, Field } from 'vee-validate'
+<script setup lang="ts">
+import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { EmailRow } from '~/types/content'
 
-export default {
-  components: {
-    VeeForm: Form,
-    VeeField: Field,
+const { t } = useI18n()
+
+useHead({ title: computed(() => t('admin.menu_email')) })
+
+const list = useRemoteList<EmailRow>('/admin/email')
+const testOpen = ref(false)
+const editor = ref<{ open: (row: EmailRow) => Promise<void> }>()
+
+const actionsFor = (row: EmailRow): RowAction[] => [
+  {
+    key: 'edit',
+    inline: true,
+    label: t('admin.edit'),
+    icon: 'pi pi-pencil',
+    perm: 'panel.email.update',
+    command: () => editor.value?.open(row),
   },
-  setup() {
-    const translations = useContentTranslations('email_message')
+]
 
-    const { $t } = useNuxtApp()
-
-    useHead({ title: computed(() => $t('admin.menu_email')) })
-
-    const access = useAccess({
-      canUpdate: 'panel.email.update',
-      canTest: 'panel.email.test',
-    })
-
-    return { translations, ...access }
-  },
-  data() {
-    return {
-      emails: null,
-      loading: true,
-      mods: null,
-      email: {
-        id: null,
-        title: null,
-        content: null,
-      },
-      test: {
-        email: null,
-      },
-      emailDialog: false,
-      testDialog: false,
-    }
-  },
-  mounted() {
-    this.load()
-  },
-  methods: {
-    async load() {
-      this.loading = true
-      try {
-        this.emailDialog = false
-        this.emails = await this.$api.get('/admin/email').then((res) => res.data)
-      } catch (error) {
-        if (error.response?.status !== 403) {
-          this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-        }
-      } finally {
-        this.loading = false
-      }
-    },
-    hideDialog() {
-      this.emailDialog = false
-    },
-    openTestDialog() {
-      this.testDialog = true
-    },
-    async openDialog(email) {
-      this.email = this.$_.pick(email, this.$_.deepKeys(this.email))
-      this.translations.attach(this.email)
-      await this.translations.load(email ? email.id : null)
-      this.emailDialog = true
-    },
-    async sendTest() {
-      this.loading = true
-      try {
-        await this.$api.post('/admin/email/test', this.test)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.email_sent'),
-          life: 3000,
-        })
-        this.testDialog = false
-        this.loading = false
-      } catch {
-        this.loading = false
-        this.$toast.add({
-          severity: 'error',
-          detail: this.$t('admin.email_send_failed'),
-          life: 3000,
-        })
-      }
-    },
-    async updateEmail() {
-      this.loading = true
-      try {
-        await this.$api.patch('/admin/email/' + this.email.id, this.$_.omit(this.email, 'id'))
-
-        await this.translations.save(this.email.id)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.email_updated'),
-          life: 3000,
-        })
-        await this.load()
-      } catch (err) {
-        this.loading = false
-        this.$toast.add({
-          severity: 'error',
-          detail: this.$t('admin.invalid_data'),
-          life: 3000,
-        })
-      }
-    },
-  },
-}
+onMounted(list.load)
 </script>
+
+<style scoped>
+.email {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+</style>

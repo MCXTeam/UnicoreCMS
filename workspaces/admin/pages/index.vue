@@ -1,204 +1,192 @@
 <template>
-  <div class="grid">
-    <div class="col-12">
-      <div class="admin-heading">
-        <h1>{{ $t('admin.menu_dashboard') }}</h1>
-        <a href="https://docs.unicorecms.ru/" target="_blank" rel="noopener noreferrer">
-          {{ $t('admin.docs') }} <i class="pi pi-external-link ml-1" />
-        </a>
+  <div class="dashboard">
+    <UPageHeader :title="t('admin.menu_dashboard')" :subtitle="today">
+      <template #actions>
+        <SelectButton v-model="period" :options="periodOptions" optionLabel="label" optionValue="value" :allowEmpty="false" />
+        <Button as="a" href="https://docs.unicorecms.ru/" target="_blank" rel="noopener noreferrer" text :label="t('admin.docs')" icon="pi pi-external-link" iconPos="right" />
+      </template>
+    </UPageHeader>
+
+    <UPanel v-if="metrics.length" flush>
+      <UMetricBand>
+        <UMetric
+          v-for="metric in metrics"
+          :key="metric.section"
+          :label="t(metric.label)"
+          :icon="metric.icon"
+          :value="metric.value"
+          :delta="metric.delta"
+          deltaTone="up"
+          :hint="t(DASHBOARD_PERIODS[period].lastPointLabel)"
+          :selected="metric.section === selected"
+          @select="selected = metric.section"
+        />
+      </UMetricBand>
+      <div class="dashboard__chart">
+        <Transition name="u-fade" mode="out-in">
+          <UBarChart v-if="chart.values.some(Boolean)" :labels="chart.labels" :values="chart.values" :format="chart.format" :label="chart.label" />
+          <UEmpty v-else icon="pi pi-chart-bar" :title="t('admin.chart_empty')" />
+        </Transition>
       </div>
-      <div class="admin-metrics">
-        <div v-if="hasSection('purchases')" class="card mb-0">
-          <span>{{ $t('admin.stat_purchases') }}</span>
-          <strong>{{ $_.get(stats, 'purchases.count', '...') }}</strong>
-          <small
-            ><b class="text-primary">+{{ $_.get(stats, 'purchases.days[6].count', '...') }}</b> {{ $t('admin.today') }}</small
-          >
-        </div>
-        <div v-if="hasSection('payments')" class="card mb-0">
-          <span>{{ $t('admin.stat_income') }}</span>
-          <strong>{{ $utils.formatCurrency('real', $_.get(stats, 'payments.amount', 0)) }}</strong>
-          <small
-            ><b class="text-primary">+{{ $utils.formatCurrency('real', $_.get(stats, 'payments.months[11].amount', 0)) }}</b>
-            {{ $t('admin.this_month') }}</small
-          >
-        </div>
-        <div v-if="hasSection('users')" class="card mb-0">
-          <span>{{ $t('admin.menu_users') }}</span>
-          <strong>{{ $_.get(stats, 'users.count', '...') }}</strong>
-          <small
-            ><b class="text-primary">+{{ $_.get(stats, 'users.days[6].count', '...') }}</b> {{ $t('admin.today') }}</small
-          >
-        </div>
-        <div v-if="hasSection('online_records')" class="card mb-0">
-          <span>{{ $t('admin.stat_record_online') }}</span>
-          <strong>{{ $_.get(stats, 'online_records.amount', '...') }}</strong>
-          <small
-            ><b class="text-primary">{{ $_.get(stats, 'online_records.days[6].amount', '...') }}</b> {{ $t('admin.today') }}</small
-          >
-        </div>
-      </div>
+    </UPanel>
+    <UPanel v-else-if="statsLoading" flush>
+      <div class="dashboard__loading"><USkeleton v-for="index in 4" :key="index" height="72px" /></div>
+    </UPanel>
+
+    <div class="dashboard__grid">
+      <UPanel v-if="canSeeOnline" :title="t('admin.servers_status')" flush>
+        <template #header-meta>
+          <span v-if="totalOnline !== null" class="u-muted u-num">{{ t('admin.players_online', { count: totalOnline }) }}</span>
+        </template>
+        <template #actions>
+          <Button v-if="canOpen('/servers')" as="router-link" to="/servers" text size="small" :label="t('admin.manage')" icon="pi pi-arrow-right" iconPos="right" />
+        </template>
+        <TransitionGroup v-if="servers.length" name="u-list" tag="div" class="dashboard__servers">
+          <DashboardServerRow v-for="entry in servers" :key="entry.server.id" :entry="entry" />
+        </TransitionGroup>
+        <UEmpty v-else-if="servers.length === 0 && onlineLoaded" icon="pi pi-server" :title="t('admin.servers_empty')" />
+        <div v-else class="dashboard__loading"><USkeleton v-for="index in 3" :key="index" height="40px" /></div>
+      </UPanel>
+
+      <UPanel v-if="canSeeOnline && attention.length" :title="t('admin.attention_title')" flush>
+        <template #header-meta><UPill tone="error" :label="String(attention.length)" /></template>
+        <UAttentionItem v-for="item in attention" :key="item.key" :tone="item.tone" :icon="item.icon" :title="item.title" :meta="item.meta">
+          <template v-if="canOpen(item.to)" #action><Button as="router-link" :to="item.to" size="small" severity="secondary" :label="t('admin.open')" /></template>
+        </UAttentionItem>
+      </UPanel>
     </div>
-    <div v-if="chartSections.length" class="col-12 xl:col-6 mt-2">
-      <div class="card h-full">
-        <div class="flex flex-wrap gap-3 justify-content-between align-items-center mb-5">
-          <h5 class="mb-0">{{ $t('admin.statistics') }}</h5>
-          <SelectButton v-model="chartPeriod" :options="chartPeriods" optionLabel="label" optionValue="value" :allowEmpty="false" />
-        </div>
-        <Chart class="dashboard-chart" type="bar" :data="barData" :options="barOptions" />
-      </div>
-    </div>
-    <div v-if="hasSection('payments')" class="col-12 xl:col-6 mt-2">
-      <div class="card h-full">
-        <h5>{{ $t('admin.income_7_days') }}</h5>
-        <DataTable
-          class="dashboard-income"
-          :value="$_.orderBy($_.get(stats, 'payments.days', []), ['date'], ['desc'])"
-          :loading="!$_.get(stats, 'payments.days')"
-          responsiveLayout="scroll"
-        >
-          <Column field="date" :header="$t('common.date')" style="width: 35%">
-            <template #body="slotProps">
-              {{ $moment(slotProps.data.date).format('DD.MM.YYYY (dddd)') }}
-            </template>
-          </Column>
-          <Column field="amount" :header="$t('admin.stat_income')" style="width: 35%">
-            <template #body="slotProps">
-              <span v-if="slotProps.data.amount > 0" class="text-green-500">
-                +{{ $utils.formatCurrency('real', slotProps.data.amount) }}
-              </span>
-              <span v-else>
-                {{ $utils.formatCurrency('real', slotProps.data.amount) }}
-              </span>
-            </template>
-          </Column>
-        </DataTable>
-      </div>
-    </div>
-    <div v-if="hasSection('online_records')" class="col-12 mt-2">
-      <div class="card h-full">
-        <div class="flex justify-content-between align-items-center mb-4">
-          <h5>{{ $t('admin.servers_status') }}</h5>
-        </div>
-        <ul class="list-none p-0 m-0">
-          <li
-            v-for="online in onlines.servers"
-            :key="online.server.id"
-            class="flex flex-column md:flex-row md:align-items-center md:justify-content-between mb-4"
-          >
-            <div>
-              <span class="text-900 font-medium mr-2 mb-1 md:mb-0" v-text="online.server.name" />
-              <div v-if="online.online" class="mt-1 text-600">
-                {{ online.players }}/{{ online.maxplayers }},
-                {{ $t('admin.record_line', { record: online.record, today: online.record_today }) }}
-              </div>
-              <div v-else class="mt-1 text-600">
-                {{ $t('panel.offline') }}, {{ $t('admin.record_line', { record: online.record, today: online.record_today }) }}
-              </div>
-            </div>
-          </li>
-        </ul>
-      </div>
-    </div>
-    <div class="col-12">
-      <ExtensionSlot name="dashboard" />
-    </div>
+
+    <ExtensionSlot name="dashboard" />
   </div>
 </template>
 
-<script>
-import Chart from 'primevue/chart'
-import { DASHBOARD_CHART_SECTIONS } from '~/constants'
-import { useIoStore } from '~/stores/io'
-import { useLocale } from '~/composables/useLocale'
+<script setup lang="ts">
+import { DASHBOARD_STAT_PERMISSIONS } from 'unicore-common/dashboard'
+import { DASHBOARD_METRICS, DASHBOARD_PERIODS, type DashboardPeriod, type DashboardSection } from '~/constants/dashboard'
+import { formatCompact } from '~/utils/number'
 
-export default {
-  components: { Chart },
-  setup() {
-    const ioStore = useIoStore()
-
-    return { ioStore, locale: useLocale() }
-  },
-  data() {
-    return {
-      products: null,
-      stats: null,
-      chartPeriod: 'week',
-      barData: {
-        labels: [],
-        datasets: [],
-      },
-      barOptions: {
-        scales: {
-          y: {
-            beginAtZero: true,
-            ticks: {
-              precision: 0,
-            },
-          },
-        },
-      },
-    }
-  },
-  watch: {
-    chartPeriod() {
-      if (this.stats) this.buildChart()
-    },
-    locale() {
-      if (this.stats) this.buildChart()
-    },
-  },
-
-  computed: {
-    onlines() {
-      return this.ioStore.serversOnline
-    },
-    chartSections() {
-      return DASHBOARD_CHART_SECTIONS.filter((section) => this.hasSection(section.key))
-    },
-    chartPeriods() {
-      return [
-        { label: this.$t('admin.period_week'), value: 'week' },
-        { label: this.$t('admin.period_month'), value: 'month' },
-        { label: this.$t('admin.period_year'), value: 'year' },
-      ]
-    },
-  },
-  async mounted() {
-    this.stats = await this.$api.get('/admin/dashboard/stats').then((res) => res.data)
-    this.buildChart()
-
-    this.$socket.emit('servers/online', {}, (res) => {
-      this.ioStore.setServersOnline(res)
-    })
-  },
-  methods: {
-    hasSection(section) {
-      return !!this.$_.get(this.stats, section)
-    },
-    buildChart() {
-      const periods = {
-        week: { unit: 'day', back: 6, format: 'dddd', key: 'days' },
-        month: { unit: 'day', back: 29, format: 'D MMMM', key: 'month' },
-        year: { unit: 'month', back: 11, format: 'MMMM', key: 'months' },
-      }
-      const { unit, back, format, key } = periods[this.chartPeriod]
-      const start = this.$moment().subtract(back, unit).startOf(unit)
-      const range = Array.from(this.$moment.range(start, this.$moment()).by(unit))
-
-      this.barData.labels = range.map((r) => r.format(format))
-      this.barData.datasets = this.chartSections.map((section) => ({
-        label: this.$t(section.label),
-        data: this.stats[section.key][key].map((stat) => stat[section.field]),
-        backgroundColor: section.color,
-      }))
-    },
-  },
+interface StatPoint {
+  date: string
+  count: number
+  amount: number
 }
+
+type StatsSection = Record<'days' | 'month' | 'months', StatPoint[]> & { count: number; amount: number }
+
+const { t } = useI18n()
+const { $api, $moment } = useNuxtApp()
+const { money } = useFormat()
+const notify = useNotify()
+const { servers, totalOnline, loaded: onlineLoaded } = useServerOnline()
+const { can } = usePermissions()
+const canOpen = useRouteAccess()
+
+const canSeeOnline = computed(() => can(DASHBOARD_STAT_PERMISSIONS.online_records))
+
+const stats = ref<Partial<Record<DashboardSection, StatsSection>> | null>(null)
+const statsLoading = ref(true)
+const period = ref<DashboardPeriod>('week')
+const selected = ref<DashboardSection>('payments')
+
+const today = computed(() => $moment().format('dddd, D MMMM'))
+
+const periodOptions = computed(() =>
+  (Object.keys(DASHBOARD_PERIODS) as DashboardPeriod[]).map((value) => ({ value, label: t(DASHBOARD_PERIODS[value].label) })),
+)
+
+const seriesOf = (section: DashboardSection) => stats.value?.[section]?.[DASHBOARD_PERIODS[period.value].series] ?? []
+
+const metrics = computed(() =>
+  DASHBOARD_METRICS.filter((metric) => stats.value?.[metric.section]).map((metric) => {
+    const values = seriesOf(metric.section).map((point) => Number(point[metric.field]) || 0)
+    const total = metric.aggregate === 'max' ? Math.max(0, ...values) : values.reduce((sum, value) => sum + value, 0)
+    const last = values.at(-1) ?? 0
+    const display = (value: number) => (metric.money ? money(value) : value.toLocaleString())
+
+    return { ...metric, value: display(total), delta: (metric.aggregate === 'max' ? '' : '+') + display(last) }
+  }),
+)
+
+const chart = computed(() => {
+  const metric = DASHBOARD_METRICS.find((item) => item.section === selected.value) ?? DASHBOARD_METRICS[0]
+  const config = DASHBOARD_PERIODS[period.value]
+  const points = seriesOf(metric.section)
+
+  return {
+    label: t(metric.label),
+    labels: points.map((point) => $moment(point.date).format(config.format)),
+    values: points.map((point) => Number(point[metric.field]) || 0),
+    format: (value: number, short: boolean) => (short ? formatCompact(value) : metric.money ? money(value) : value.toLocaleString()),
+  }
+})
+
+const attention = computed(() =>
+  servers.value
+    .filter((entry) => !entry.online)
+    .map((entry) => ({
+      key: `server-${entry.server.id}`,
+      tone: 'error' as const,
+      icon: 'pi pi-server',
+      title: t('admin.attention_server_down', { name: entry.server.name }),
+      meta: t('admin.attention_server_down_hint'),
+      to: '/servers',
+    })),
+)
+
+watch(
+  metrics,
+  (list) => {
+    if (list.length && !list.some((metric) => metric.section === selected.value)) selected.value = list[0].section
+  },
+  { immediate: true },
+)
+
+onMounted(async () => {
+  try {
+    stats.value = await $api.get('/admin/dashboard/stats').then((response) => response.data)
+  } catch (error) {
+    notify.error(error)
+  } finally {
+    statsLoading.value = false
+  }
+})
 </script>
 
 <style scoped>
-.dashboard-chart :deep(canvas) {
-  max-width: 100%;
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dashboard__chart {
+  padding: 16px 18px 12px;
+}
+
+.dashboard__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dashboard__grid > :only-child {
+  grid-column: 1 / -1;
+}
+
+.dashboard__servers {
+  position: relative;
+}
+
+.dashboard__loading {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+
+@media (max-width: 1100px) {
+  .dashboard__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

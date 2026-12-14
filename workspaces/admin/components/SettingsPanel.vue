@@ -1,130 +1,121 @@
 <template>
-  <section class="settings-panel" :aria-busy="loading || saving || uploading">
-    <div class="settings-panel__tools">
-      <IconField class="settings-panel__search"
-        ><InputIcon class="pi pi-search" /><InputText
-          v-model="search"
-          :placeholder="$t('settings.search')"
-          :aria-label="$t('settings.search')"
-      /></IconField>
-      <Button
-        type="button"
-        :label="$t('admin.refresh')"
-        icon="pi pi-refresh"
-        severity="secondary"
-        outlined
-        :disabled="loading || saving || uploading"
-        @click="refresh"
-      />
+  <section class="settings" :aria-busy="loading || saving || uploading">
+    <Transition name="u-rise">
+      <UCallout v-if="error" tone="danger" class="settings__error">{{ t(error) }}</UCallout>
+    </Transition>
+
+    <div v-if="loading && !catalog.fields.length" class="settings__loading">
+      <USkeleton height="44px" />
+      <USkeleton height="220px" />
+      <USkeleton height="140px" />
     </div>
-    <Message v-if="error" severity="error" :closable="false" role="alert">{{ $t(error) }}</Message>
-    <div v-if="loading && !catalog.fields.length" class="settings-panel__loading">
-      <Skeleton height="3rem" /><Skeleton height="12rem" /><Skeleton height="8rem" />
-    </div>
-    <div v-else-if="catalog.fields.length" class="settings-panel__layout">
-      <nav class="settings-panel__nav" :aria-label="$t('settings.categories')">
+
+    <div v-else-if="catalog.fields.length" class="settings__layout">
+      <UPanel as="nav" flush class="settings__nav" :aria-label="t('settings.categories')">
         <button
           v-for="category in catalog.categories"
           :key="category.id"
           type="button"
-          :class="{ active: active === category.id && !search }"
+          class="settings__tab"
+          :class="{ 'is-on': active === category.id && !search }"
           :aria-current="active === category.id && !search ? 'page' : undefined"
           @click="select(category.id)"
         >
-          <i :class="category.icon || 'pi pi-sliders-h'" aria-hidden="true" /><span>{{ categoryLabel(category) }}</span
-          ><span v-if="changedIn(category.id)" class="settings-panel__count">{{ changedIn(category.id) }}</span>
+          <i :class="category.icon || 'pi pi-sliders-h'" aria-hidden="true" />
+          <span class="settings__tab-label">{{ categoryLabel(category) }}</span>
+          <span v-if="changedIn(category.id)" class="settings__badge u-num">{{ changedIn(category.id) }}</span>
         </button>
-      </nav>
-      <div class="settings-panel__mobile-nav">
-        <label :for="`${uid}-category`">{{ $t('settings.categories') }}</label>
-        <Select
-          :inputId="`${uid}-category`"
-          :modelValue="active"
-          :options="categoryOptions"
-          optionLabel="label"
-          optionValue="value"
-          @update:modelValue="select($event)"
-        />
-      </div>
-      <div class="settings-panel__content">
-        <div v-if="!editable" class="settings-panel__readonly">
-          <i class="pi pi-lock" aria-hidden="true" /> {{ $t('settings.readonly') }}
-        </div>
-        <div v-if="search && !visible.length" class="settings-panel__empty">
-          <h2>{{ $t('settings.no_results') }}</h2>
-          <p>{{ $t('settings.no_results_hint') }}</p>
-          <Button :label="$t('settings.clear_search')" severity="secondary" outlined @click="search = ''" />
-        </div>
-        <section v-for="category in visible" :key="category.id" class="settings-panel__section">
-          <header :class="{ 'is-search': search }">
-            <h2>{{ categoryLabel(category) }}</h2>
-            <p v-if="category.hint">{{ $t(category.hint) }}</p>
-          </header>
-          <SettingField
-            v-for="field in fieldsIn(category.id)"
-            :key="field.key"
-            :inputId="`${uid}-${field.key}`"
-            v-model="draft[field.key]"
-            :field="field"
-            :disabled="!editable || loading || saving"
-            :changed="isChanged(field)"
-            :error="fieldErrors[field.key]"
-            :technical="technical"
-            @uploading="$event ? pendingUploads.add(field.key) : pendingUploads.delete(field.key)"
+      </UPanel>
+
+      <UPanel flush class="settings__main">
+        <UToolbar>
+          <USearch v-model="search" :placeholder="t('settings.search')" />
+          <Button
+            type="button"
+            :label="t('admin.refresh')"
+            icon="pi pi-refresh"
+            severity="secondary"
+            outlined
+            :disabled="loading || saving || uploading"
+            @click="refresh"
           />
-        </section>
-        <div class="settings-panel__technical">
-          <Checkbox v-model="technical" :inputId="`${uid}-technical`" binary /><label :for="`${uid}-technical`">{{
-            $t('settings.show_keys')
-          }}</label>
-        </div>
-      </div>
+          <template #end>
+            <label class="settings__technical" :for="`${uid}-technical`">
+              <ToggleSwitch v-model="technical" :inputId="`${uid}-technical`" />
+              {{ t('settings.show_keys') }}
+            </label>
+          </template>
+        </UToolbar>
+
+        <UCallout v-if="!editable" tone="info" icon="pi pi-lock" class="settings__readonly">{{ t('settings.readonly') }}</UCallout>
+
+        <Transition name="u-fade" mode="out-in">
+          <div :key="search.trim() ? 'search' : active" class="settings__groups">
+            <UEmpty
+              v-if="search.trim() && !visible.length"
+              icon="pi pi-search"
+              :title="t('settings.no_results')"
+              :text="t('settings.no_results_hint')"
+            >
+              <template #actions>
+                <Button :label="t('settings.clear_search')" severity="secondary" outlined @click="search = ''" />
+              </template>
+            </UEmpty>
+            <section v-for="category in visible" :key="category.id" class="settings__group">
+              <header class="settings__group-head">
+                <h2 class="settings__group-title">{{ categoryLabel(category) }}</h2>
+                <p v-if="category.hint" class="settings__group-hint">{{ t(category.hint) }}</p>
+              </header>
+              <div class="settings__list">
+                <SettingField
+                  v-for="field in fieldsIn(category.id)"
+                  :key="field.key"
+                  :inputId="`${uid}-${field.key}`"
+                  v-model="draft[field.key]"
+                  :field="field"
+                  :disabled="!editable || loading || saving"
+                  :changed="isChanged(field)"
+                  :error="fieldErrors[field.key]"
+                  :technical="technical"
+                  @uploading="$event ? pendingUploads.add(field.key) : pendingUploads.delete(field.key)"
+                />
+                <UEmpty v-if="!search.trim() && !fieldsIn(category.id).length" icon="pi pi-sliders-h" :title="t('settings.empty')" />
+              </div>
+            </section>
+          </div>
+        </Transition>
+
+        <footer v-if="editable || closable" class="settings__foot">
+          <UStatus class="settings__status" :tone="statusTone" role="status" aria-live="polite">{{ statusText }}</UStatus>
+          <Button v-if="closable" :label="t('settings.close')" severity="secondary" text :disabled="saving || uploading" @click="close" />
+          <Button
+            v-if="changes.length"
+            icon="pi pi-undo"
+            :label="t('settings.discard')"
+            severity="secondary"
+            text
+            :disabled="saving || uploading"
+            @click="discard"
+          />
+          <Button
+            v-if="editable"
+            :label="t('common.save')"
+            icon="pi pi-check"
+            :disabled="!changes.length || loading || uploading"
+            :loading="saving"
+            @click="save"
+          />
+        </footer>
+      </UPanel>
     </div>
-    <p v-else-if="!loading && !error" class="settings-panel__empty">{{ $t('settings.empty') }}</p>
-    <footer v-if="editable || closable" class="settings-panel__footer">
-      <span role="status" aria-live="polite">{{
-        uploading
-          ? $t('settings.uploading')
-          : changes.length
-            ? $t('settings.unsaved', { count: changes.length })
-            : saved
-              ? $t('settings.saved')
-              : $t('settings.no_changes')
-      }}</span>
-      <Button
-        v-if="editable"
-        class="settings-panel__save"
-        :label="$t('common.save')"
-        icon="pi pi-check"
-        severity="success"
-        :disabled="!changes.length || loading || uploading"
-        :loading="saving"
-        @click="save"
-      />
-      <div v-if="closable || changes.length" class="admin-actions">
-        <Button v-if="closable" :label="$t('settings.close')" severity="secondary" text :disabled="saving || uploading" @click="close" />
-        <Button
-          v-if="changes.length"
-          class="settings-panel__discard"
-          icon="pi pi-undo"
-          :aria-label="$t('settings.discard')"
-          :title="$t('settings.discard')"
-          :label="$t('settings.discard')"
-          severity="secondary"
-          text
-          :disabled="saving || uploading"
-          @click="discard"
-        />
-      </div>
-    </footer>
   </section>
 </template>
 
 <script setup lang="ts">
+import { HTTP_STATUS } from '~/constants/http'
 import { settingIssue, type SettingsCatalog, type SettingsCategory, type SettingsField } from 'unicore-api'
 import { useConfigStore } from '~/stores/config'
 import { useLocale } from '~/composables/useLocale'
-import { useConfirm } from 'primevue/useconfirm'
 import { onBeforeRouteLeave } from 'vue-router'
 import { isAxiosError } from 'axios'
 
@@ -134,9 +125,11 @@ const props = withDefaults(defineProps<{ catalogUrl?: string; saveUrl?: string; 
   editable: true,
 })
 const emit = defineEmits<{ close: []; saved: [] }>()
-const { $api, $t } = useNuxtApp()
+const { $api } = useNuxtApp()
+const { t } = useI18n()
+const notify = useNotify()
 const locale = useLocale()
-const confirm = useConfirm()
+const confirm = useConfirmAction()
 const uid = useId()
 const catalog = ref<SettingsCatalog>({ categories: [], fields: [] })
 const draft = reactive<Record<string, string | null>>({})
@@ -152,16 +145,15 @@ const error = ref('')
 const fieldErrors = ref<Record<string, string>>({})
 const categoryLabel = (category: SettingsCategory) =>
   typeof category.label === 'string'
-    ? $t(category.label)
+    ? t(category.label)
     : category.label[locale.value] || category.label.en || category.label.ru || Object.values(category.label)[0]
-const categoryOptions = computed(() => catalog.value.categories.map((category) => ({ value: category.id, label: categoryLabel(category) })))
 const isChanged = (field: SettingsField) => draft[field.key] !== field.value
 const changes = computed(() =>
   catalog.value.fields.filter(isChanged).map((field) => ({ key: field.key, value: draft[field.key], expected: field.value })),
 )
 const changedIn = (category: string) => catalog.value.fields.filter((field) => field.category === category && isChanged(field)).length
 const matches = (field: SettingsField) =>
-  [field.key, field.label ? $t(field.label) : '', field.hint ? $t(field.hint) : '']
+  [field.key, field.label ? t(field.label) : '', field.hint ? t(field.hint) : '']
     .join(' ')
     .toLocaleLowerCase()
     .includes(search.value.trim().toLocaleLowerCase())
@@ -170,6 +162,16 @@ const fieldsIn = (category: string) =>
 const visible = computed(() =>
   catalog.value.categories.filter((category) => (search.value.trim() ? fieldsIn(category.id).length : category.id === active.value)),
 )
+const statusText = computed(() =>
+  uploading.value
+    ? t('settings.uploading')
+    : changes.value.length
+      ? t('settings.unsaved', { count: changes.value.length })
+      : saved.value
+        ? t('settings.saved')
+        : t('settings.no_changes'),
+)
+const statusTone = computed(() => (changes.value.length || uploading.value ? 'active' : saved.value ? 'done' : 'off'))
 
 function accept(value: SettingsCatalog) {
   catalog.value = value
@@ -192,19 +194,13 @@ async function load() {
 
 function confirmDiscard(): Promise<boolean> {
   if (!changes.value.length) return Promise.resolve(true)
-  return new Promise((resolve) =>
-    confirm.require({
-      header: $t('settings.leave_title'),
-      message: $t('settings.leave_message'),
-      acceptLabel: $t('settings.discard'),
-      rejectLabel: $t('settings.keep_editing'),
-      acceptProps: { severity: 'danger' },
-      rejectProps: { severity: 'secondary', outlined: true },
-      accept: () => resolve(true),
-      reject: () => resolve(false),
-      onHide: () => resolve(false),
-    }),
-  )
+  return confirm.decide({
+    header: t('settings.leave_title'),
+    message: t('settings.leave_message'),
+    acceptLabel: t('settings.discard'),
+    rejectLabel: t('settings.keep_editing'),
+    danger: true,
+  })
 }
 async function refresh() {
   if (saving.value || uploading.value) return
@@ -246,6 +242,7 @@ async function save() {
   try {
     accept((await $api.patch(props.saveUrl, { changes: changes.value })).data)
     saved.value = true
+    notify.success(t('settings.saved'))
     emit('saved')
     await useConfigStore()
       .fetch()
@@ -253,7 +250,7 @@ async function save() {
   } catch (failure: unknown) {
     const response = isAxiosError<{ fields?: Record<string, string> }>(failure) ? failure.response : undefined
     fieldErrors.value = response?.data?.fields || {}
-    error.value = response?.status === 409 ? 'settings.error.conflict' : 'settings.error.save'
+    error.value = response?.status === HTTP_STATUS.conflict ? 'settings.error.conflict' : 'settings.error.save'
     revealError()
   } finally {
     saving.value = false
@@ -282,202 +279,197 @@ defineExpose({ close, saving })
 </script>
 
 <style scoped>
-.settings-panel {
-  container: settings / inline-size;
-  min-width: 0;
-}
-.settings-panel__tools {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  margin-bottom: 24px;
-}
-.settings-panel__search {
-  flex: 1;
-  max-width: 520px;
-}
-.settings-panel__search :deep(input) {
-  width: 100%;
-}
-.settings-panel__layout {
-  display: grid;
-  grid-template-columns: 216px minmax(0, 1fr);
-  gap: 32px;
-}
-.settings-panel__nav {
+.settings {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  align-self: start;
-}
-.settings-panel__nav button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--p-text-muted-color);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  transition: background 150ms;
-}
-.settings-panel__nav button:hover {
-  background: var(--p-content-hover-background);
-}
-.settings-panel__nav button.active {
-  background: var(--p-primary-50);
-  color: var(--p-primary-800);
-  font-weight: 600;
-}
-:global(.dark) .settings-panel__nav button.active {
-  background: var(--p-primary-950);
-  color: var(--p-primary-200);
-}
-.settings-panel__nav button:focus-visible {
-  outline: 2px solid var(--p-primary-color);
-  outline-offset: 2px;
-}
-.settings-panel__nav button span {
-  overflow-wrap: anywhere;
-}
-.settings-panel__count {
-  margin-left: auto;
-  font-size: 12px;
-}
-.settings-panel__content {
+  gap: 16px;
   min-width: 0;
 }
-.settings-panel__mobile-nav {
-  display: none;
+
+.settings__loading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
-.settings-panel__section header {
-  padding-bottom: 8px;
+
+.settings__layout {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
 }
-.settings-panel__section h2 {
-  margin: 0;
-  font-size: 20px;
+
+.settings__nav {
+  position: sticky;
+  top: 24px;
+}
+
+.settings__nav :deep(.u-panel__body) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+}
+
+.settings__tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--u-r-control);
+  background: transparent;
+  color: var(--u-ink-2);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--u-dur) var(--u-ease),
+    color var(--u-dur) var(--u-ease);
+}
+
+.settings__tab:hover {
+  background: var(--u-panel-hover);
+  color: var(--u-ink);
+}
+
+.settings__tab:focus-visible {
+  outline: 2px solid var(--u-focus);
+  outline-offset: 2px;
+}
+
+.settings__tab.is-on {
+  background: var(--u-accent-soft);
+  color: var(--u-accent-text);
   font-weight: 600;
 }
-.settings-panel__section header p {
-  margin: 8px 0 0;
-  color: var(--p-text-muted-color);
-  line-height: 1.5;
-}
-.settings-panel__section + .settings-panel__section {
-  margin-top: 32px;
-}
-.settings-panel__technical {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 16px 0 24px;
-  color: var(--p-text-muted-color);
-  font-size: 14px;
-}
-.settings-panel :deep(:focus) {
-  scroll-margin-block-end: 10rem;
-}
-.settings-panel__footer {
-  position: sticky;
-  bottom: max(var(--ui-space-4), env(safe-area-inset-bottom));
-  z-index: 3;
-  display: grid;
-  justify-items: center;
-  align-items: center;
-  gap: var(--ui-space-2);
-  width: min(100%, 14.125rem);
-  margin: var(--ui-space-6) auto 0;
-  padding: var(--ui-space-2);
-  border: 1px solid var(--surface-border);
-  border-radius: calc(var(--ui-radius-control) + var(--ui-space-2));
-  background: var(--surface-card);
-  box-shadow:
-    0 6px 24px rgb(0 0 0 / 18%),
-    0 2px 6px rgb(0 0 0 / 8%);
-}
-.settings-panel__footer > span {
-  color: var(--text-color-secondary);
-  font-size: 0.875rem;
+
+.settings__tab .pi {
+  width: 18px;
+  font-size: 15px;
   text-align: center;
+}
+
+.settings__tab-label {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.settings-panel__save {
-  width: 100%;
-  min-height: var(--ui-control-lg);
-  font-size: 1.0625rem;
-}
-.settings-panel__footer .admin-actions {
-  justify-content: center;
-  gap: 0;
-}
-@container settings (max-width: 41.99rem) {
-  .settings-panel__footer:has(.settings-panel__discard:only-child) {
-    grid-template-columns: 1fr auto;
-    row-gap: 0;
-    padding-top: 0;
-  }
-  .settings-panel__footer:has(.settings-panel__discard:only-child) .admin-actions {
-    grid-area: 1 / 2;
-  }
-  .settings-panel__save {
-    grid-column: 1 / -1;
-  }
-  .settings-panel__discard:only-child {
-    width: var(--ui-control);
-  }
-  .settings-panel__discard:only-child :deep(.p-button-label) {
-    display: none;
-  }
-  .settings-panel__discard:only-child :deep(.p-button-icon) {
-    margin: 0;
-  }
-}
-@container settings (min-width: 42rem) {
-  .settings-panel__footer:has(.settings-panel__save + .admin-actions) {
-    grid-template-columns: minmax(0, 1fr) 13rem minmax(0, 1fr);
-    width: min(100%, 46rem);
-  }
-}
-.settings-panel__readonly {
-  margin-bottom: 24px;
-  color: var(--p-text-muted-color);
-}
-.settings-panel__loading {
+
+.settings__badge {
   display: grid;
-  gap: 24px;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: var(--u-r-tag);
+  background: var(--u-info-soft);
+  color: var(--u-info-text);
+  font-size: var(--u-t-xs);
+  font-weight: 600;
 }
-.settings-panel__empty {
-  padding: 32px 0;
+
+.settings__main {
+  display: flex;
+  flex-direction: column;
 }
+
+.settings__technical {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--u-t-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.settings__readonly {
+  margin: 16px 20px 0;
+}
+
+.settings__group-head {
+  padding: 20px 20px 4px;
+}
+
+.settings__group-title {
+  font-size: var(--u-t-xl);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.settings__group-hint {
+  margin-top: 2px;
+  color: var(--u-ink-2);
+  font-size: var(--u-t-sm);
+}
+
+.settings__group + .settings__group {
+  margin-top: 8px;
+}
+
+.settings__list {
+  padding: 0 20px;
+}
+
+.settings__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--u-line);
+  border-radius: 0 0 var(--u-r-panel) var(--u-r-panel);
+  background: var(--u-panel);
+}
+
+.settings__status {
+  margin-right: auto;
+}
+
 @media (max-width: 1000px) {
-  .settings-panel__section header:not(.is-search) h2 {
-    display: none;
+  .settings__layout {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .settings-panel__section header:not(.is-search):not(:has(p)) {
-    margin: 0;
+
+  .settings__nav {
+    position: static;
   }
-  .settings-panel__layout {
-    display: block;
+
+  .settings__nav :deep(.u-panel__body) {
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  .settings-panel__nav {
-    display: none;
-  }
-  .settings-panel__mobile-nav {
-    display: grid;
-    gap: 8px;
-    margin-bottom: 24px;
+
+  .settings__tab {
+    flex: none;
+    white-space: nowrap;
   }
 }
-@media (max-width: 700px) {
-  .settings-panel__tools {
-    gap: 8px;
+
+@media (max-width: 640px) {
+  .settings__group-head,
+  .settings__list,
+  .settings__foot {
+    padding-inline: 14px;
   }
-  .settings-panel__tools > :deep(button .p-button-label) {
-    display: none;
+
+  .settings__readonly {
+    margin-inline: 14px;
+  }
+
+  .settings__status {
+    flex-basis: 100%;
+  }
+
+  .settings__foot > :last-child {
+    margin-left: auto;
   }
 }
 </style>

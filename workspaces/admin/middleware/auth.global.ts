@@ -1,6 +1,6 @@
 import { moduleActive } from 'unicore-api/admin'
 import { useAuthStore } from '~/stores/auth'
-import { routeAccess } from '~/constants/access'
+import { useRouteAccess } from '~/composables/useNavigation'
 
 const publicPages = ['/login']
 const PASSWORD_PAGE = '/password'
@@ -24,7 +24,7 @@ export default defineNuxtRouteMiddleware((to) => {
 
   if (to.path === PASSWORD_PAGE) return navigateTo('/')
 
-  if (to.path !== '/' && !auth.can(routeAccess(to.path))) {
+  if (to.path !== '/' && !useRouteAccess()(to.path)) {
     return navigateTo('/')
   }
 

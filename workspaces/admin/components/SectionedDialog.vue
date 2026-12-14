@@ -1,46 +1,42 @@
 <template>
   <Dialog
     :visible="visible"
-    @update:visible="$emit('update:visible', $event)"
-    :modal="true"
+    modal
     :closable="closable"
     :header="header"
-    :style="{ width, maxWidth: 'calc(100vw - 2rem)' }"
-    :pt="{ root: { class: 'sectioned-dialog' } }"
+    :style="size ? undefined : { width }"
+    :pt="{ root: { class: ['sectioned-dialog', size && `u-dialog-${size}`, { 'has-sections': hasSections }] }, content: { class: 'sectioned-dialog__body' } }"
+    @update:visible="emit('update:visible', $event)"
   >
-    <slot name="before" />
+    <div class="sectioned-dialog__before"><slot name="before" /></div>
 
-    <Select
-      v-if="visibleSections.length > 1"
-      class="sectioned-dialog__select"
-      :aria-label="header"
-      :modelValue="current"
-      :options="visibleSections"
-      :optionLabel="(section) => $t(section.label) + (invalid.includes(section.key) ? ' •' : '')"
-      optionValue="key"
-      @update:modelValue="select"
-    />
-
-    <nav v-if="visibleSections.length > 1" class="sectioned-dialog__nav">
-      <button
-        v-for="section in visibleSections"
-        :key="section.key"
-        type="button"
-        class="sectioned-dialog__tab"
-        :class="{ 'sectioned-dialog__tab--active': section.key === current }"
-        :aria-pressed="section.key === current"
-        @click="select(section.key)"
-      >
-        <i v-if="section.icon" :class="section.icon" />
-        <span>{{ $t(section.label) }}</span>
-        <i v-if="invalid.includes(section.key)" class="pi pi-circle-fill sectioned-dialog__alert" />
-      </button>
-    </nav>
-
-    <div ref="content" class="sectioned-dialog__content" :style="{ minHeight: contentMinHeight }">
-      <div v-for="section in visibleSections" :key="section.key" v-show="section.key === current" :data-section="section.key">
-        <slot :name="section.key" />
+    <div class="sectioned-dialog__main">
+      <div ref="content" class="sectioned-dialog__content">
+        <Transition v-for="section in visibleSections" :key="section.key" name="sectioned-dialog-section">
+          <div v-show="section.key === current" class="sectioned-dialog__section" :data-section="section.key">
+            <slot :name="section.key" />
+          </div>
+        </Transition>
       </div>
+
+      <nav v-if="hasSections" class="sectioned-dialog__nav" :aria-label="header" role="tablist">
+        <button
+          v-for="section in visibleSections"
+          :key="section.key"
+          type="button"
+          role="tab"
+          class="sectioned-dialog__tab"
+          :class="{ 'is-on': section.key === current }"
+          :aria-selected="section.key === current"
+          @click="select(section.key)"
+        >
+          <i v-if="section.icon" :class="section.icon" aria-hidden="true" />
+          <span>{{ t(section.label) }}</span>
+          <Transition name="u-fade">
+            <i v-if="invalid.includes(section.key)" class="pi pi-exclamation-circle sectioned-dialog__alert" :aria-label="t('admin.invalid_data')" role="img" />
+          </Transition>
+        </button>
+      </nav>
     </div>
 
     <slot name="after" />
@@ -51,219 +47,254 @@
   </Dialog>
 </template>
 
-<script>
-export default {
-  props: {
-    visible: { type: Boolean, default: false },
-    header: { type: String, default: '' },
-    sections: { type: Array, required: true },
-    modelValue: { type: String, default: null },
-    width: { type: String, default: '700px' },
-    closable: { type: Boolean, default: false },
-  },
-  emits: ['update:visible', 'update:modelValue'],
-  data() {
-    return {
-      current: null,
-      invalid: [],
-      observer: null,
-    }
-  },
-  computed: {
-    visibleSections() {
-      return this.sections.filter((section) => section.hidden !== true)
-    },
-    contentMinHeight() {
-      return this.visibleSections.length > 1 ? `${this.visibleSections.length * 48}px` : null
-    },
-  },
-  watch: {
-    visible(value) {
-      if (!value) {
-        this.disconnect()
-        this.invalid = []
-        return
-      }
+<script setup lang="ts">
+import type { DialogSize } from '~/types/dialog'
 
-      this.select(this.visibleSections[0]?.key)
-      this.$nextTick(() => this.observe())
-    },
-    modelValue(value) {
-      if (value && value !== this.current) this.current = value
-    },
-    visibleSections(sections) {
-      if (this.current && !sections.some((section) => section.key === this.current)) this.select(sections[0]?.key)
-    },
-  },
-  beforeUnmount() {
-    this.disconnect()
-  },
-  methods: {
-    select(key) {
-      if (!key) return
-
-      this.current = key
-      this.$emit('update:modelValue', key)
-    },
-    observe() {
-      this.disconnect()
-
-      if (!this.$refs.content) return
-
-      this.observer = new MutationObserver(() => this.refreshInvalid())
-      this.observer.observe(this.$refs.content, { subtree: true, childList: true, characterData: true })
-      this.refreshInvalid()
-    },
-    disconnect() {
-      this.observer?.disconnect()
-      this.observer = null
-    },
-    refreshInvalid() {
-      if (!this.$refs.content) return
-
-      this.invalid = this.visibleSections
-        .filter((section) => {
-          const node = this.$refs.content.querySelector(`[data-section="${section.key}"]`)
-
-          return node
-            ? [...node.querySelectorAll('.p-error')].some((error) => !error.closest('label') && error.textContent.trim())
-            : false
-        })
-        .map((section) => section.key)
-    },
-  },
+interface DialogSection {
+  key: string
+  label: string
+  icon?: string
+  hidden?: boolean
 }
+
+const props = withDefaults(
+  defineProps<{
+    visible?: boolean
+    header?: string
+    sections: DialogSection[]
+    modelValue?: string | null
+    width?: string
+    size?: DialogSize
+    closable?: boolean
+  }>(),
+  { visible: false, header: '', modelValue: null, width: '700px', size: undefined, closable: false },
+)
+
+const emit = defineEmits<{ 'update:visible': [value: boolean]; 'update:modelValue': [value: string] }>()
+
+const ERROR_SELECTOR = '.p-error, .u-field__error'
+
+const { t } = useI18n()
+const content = ref<HTMLElement>()
+const current = ref<string | null>(null)
+const invalid = ref<string[]>([])
+let observer: MutationObserver | null = null
+
+const visibleSections = computed(() => props.sections.filter((section) => section.hidden !== true))
+const hasSections = computed(() => visibleSections.value.length > 1)
+
+function select(key?: string) {
+  if (!key) return
+  current.value = key
+  emit('update:modelValue', key)
+}
+
+function refreshInvalid() {
+  const root = content.value
+  if (!root) return
+
+  invalid.value = visibleSections.value
+    .filter((section) => {
+      const node = root.querySelector(`[data-section="${section.key}"]`)
+      return node ? [...node.querySelectorAll(ERROR_SELECTOR)].some((error) => !error.closest('label') && error.textContent?.trim()) : false
+    })
+    .map((section) => section.key)
+}
+
+function disconnect() {
+  observer?.disconnect()
+  observer = null
+}
+
+function observe() {
+  disconnect()
+  if (!content.value) return
+  observer = new MutationObserver(refreshInvalid)
+  observer.observe(content.value, { subtree: true, childList: true, characterData: true })
+  refreshInvalid()
+}
+
+watch(
+  () => props.visible,
+  (visible) => {
+    if (!visible) {
+      disconnect()
+      invalid.value = []
+      return
+    }
+    select(visibleSections.value[0]?.key)
+    nextTick(observe)
+  },
+)
+
+watch(
+  () => props.modelValue,
+  (value) => {
+    if (value && value !== current.value) current.value = value
+  },
+)
+
+watch(visibleSections, (sections) => {
+  if (current.value && !sections.some((section) => section.key === current.value)) select(sections[0]?.key)
+})
+
+onBeforeUnmount(disconnect)
 </script>
 
-<style lang="scss">
+<style>
 .sectioned-dialog {
-  min-width: 0;
+  position: relative;
   overflow: visible;
+}
 
-  .p-dialog-title {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
+.sectioned-dialog .p-dialog-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
-  .sectioned-dialog__select { display: none; }
+.sectioned-dialog .sectioned-dialog__body {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
 
+.sectioned-dialog__before {
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--u-line);
+  background: var(--u-panel-sunken);
+}
+
+.sectioned-dialog__before:empty {
+  display: none;
+}
+
+.sectioned-dialog .sectioned-dialog__before .locale-bar {
+  margin-bottom: 0;
+}
+
+.sectioned-dialog__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.sectioned-dialog__content {
+  padding: 20px;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.sectioned-dialog__section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sectioned-dialog-section-enter-active {
+  transition:
+    opacity var(--u-dur-enter) var(--u-ease),
+    transform var(--u-dur-enter) var(--u-ease);
+}
+
+.sectioned-dialog-section-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.sectioned-dialog-section-leave-active {
+  display: none;
+}
+
+.sectioned-dialog__nav {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 16px);
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  background: var(--u-panel);
+  border: 1px solid var(--u-line);
+  border-radius: var(--u-r-panel);
+  box-shadow: var(--u-shadow-pop);
+}
+
+.sectioned-dialog__tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--u-r-control);
+  background: none;
+  color: var(--u-ink-2);
+  font: 500 var(--u-t-md) / 1.2 var(--u-font);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--u-dur) var(--u-ease),
+    color var(--u-dur) var(--u-ease),
+    box-shadow var(--u-dur) var(--u-ease);
+}
+
+.sectioned-dialog__tab span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sectioned-dialog__tab i:first-child {
+  width: 16px;
+  text-align: center;
+}
+
+.sectioned-dialog__tab:hover {
+  background: var(--u-panel-hover);
+  color: var(--u-ink);
+}
+
+.sectioned-dialog__tab.is-on {
+  background: var(--u-accent-soft);
+  color: var(--u-accent-text);
+  font-weight: 600;
+}
+
+.sectioned-dialog__alert {
+  flex: none;
+  font-size: 13px;
+  color: var(--u-danger);
+}
+
+@media (max-width: 1400px) {
   .sectioned-dialog__nav {
-    position: absolute;
-    top: 0;
-    left: 100%;
-    margin-left: 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    width: 210px;
-    padding: 0.5rem;
-    border-radius: 14px;
-    background: var(--surface-card);
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
-  }
-
-  .sectioned-dialog__content {
-    display: flow-root;
+    position: static;
+    order: -1;
+    width: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 8px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--u-line);
+    border-radius: 0;
+    background: var(--u-panel-sunken);
+    box-shadow: none;
+    scrollbar-width: none;
   }
 
   .sectioned-dialog__tab {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    padding: 0.75rem 1rem;
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--text-color);
-    font-size: 0.95rem;
-    font-family: inherit;
-    line-height: 1.2;
-    cursor: pointer;
-    text-align: left;
-    transition:
-      background-color 0.15s,
-      color 0.15s;
-
-    i:first-child {
-      font-size: 1.05rem;
-      color: var(--text-color-secondary);
-      transition: color 0.15s;
-    }
-
-    span {
-      flex: 1 1 auto;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    &:hover {
-      background: var(--surface-hover);
-    }
-
-    &--active {
-      background: color-mix(in srgb, var(--primary-color) 12%, transparent);
-      color: var(--primary-color);
-      font-weight: 600;
-
-      i:first-child {
-        color: var(--primary-color);
-      }
-
-      &::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 3px;
-        height: 1.35rem;
-        border-radius: 0 3px 3px 0;
-        background: var(--primary-color);
-      }
-    }
-  }
-
-  .sectioned-dialog__alert {
-    font-size: 0.7rem;
-    color: var(--p-red-500);
+    flex: none;
   }
 }
 
-@media screen and (max-width: 1400px) {
-  .sectioned-dialog {
-    .sectioned-dialog__nav {
-      position: static;
-      flex-direction: row;
-      width: auto;
-      margin: 0 0 1.25rem;
-      padding: 0.35rem;
-      flex-wrap: wrap;
-      box-shadow: none;
-      background: var(--surface-ground);
-    }
-
-    .sectioned-dialog__tab {
-      width: auto;
-      padding: 0.6rem 0.9rem;
-
-      &--active::before {
-        display: none;
-      }
-    }
-  }
-}
-@media (max-width: 760px) {
-  .sectioned-dialog {
-    .sectioned-dialog__nav { display: none; }
-    .sectioned-dialog__select {
-      display: flex;
-      width: 100%;
-      margin-bottom: var(--ui-space-4);
-    }
-    .sectioned-dialog__content { min-height: 0 !important; }
+@media (max-width: 900px) {
+  .sectioned-dialog__content {
+    padding: 16px;
   }
 }
 </style>

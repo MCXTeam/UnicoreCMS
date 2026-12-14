@@ -1,9 +1,8 @@
 import { Audit } from '@common';
-import { Body, Controller, Delete, Get, NotFoundException, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, NotFoundException, Param, ParseIntPipe, Patch, Post, Req } from '@nestjs/common';
 import { Public } from 'src/auth/decorators/public.decorator';
-import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import { User } from '../users/entities/user.entity';
 import { Permissions } from '../roles/decorators/permission.decorator';
+import { matchPermission } from '../roles/guards/permisson.guard';
 import { PageInput } from './dto/page.input';
 import { PagePathInput } from './dto/page-path.input';
 import { PagesService } from './pages.service';
@@ -15,8 +14,8 @@ export class PagesController {
   @Permissions(['panel.access', 'panel.pages.create'])
   @Audit({ action: 'content.create', target: 'page' })
   @Post()
-  create(@CurrentUser() user: User, @Body() body: PageInput) {
-    return this.pagesService.create(body, Boolean(user.superuser));
+  async create(@Req() request: any, @Body() body: PageInput) {
+    return this.pagesService.create(body, await matchPermission(['panel.pages.code'], request));
   }
 
   @Public()
@@ -58,8 +57,8 @@ export class PagesController {
   @Permissions(['panel.access', 'panel.pages.update'])
   @Audit({ action: 'content.update', target: 'page', param: 'id' })
   @Patch(':id')
-  update(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number, @Body() body: PageInput) {
-    return this.pagesService.update(id, body, Boolean(user.superuser));
+  async update(@Req() request: any, @Param('id', ParseIntPipe) id: number, @Body() body: PageInput) {
+    return this.pagesService.update(id, body, await matchPermission(['panel.pages.code'], request));
   }
 
   @Permissions(['panel.access', 'panel.pages.delete'])

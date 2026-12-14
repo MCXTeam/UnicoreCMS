@@ -2,6 +2,7 @@ import axios, { type AxiosInstance } from 'axios'
 import { RAW_CONTENT_HEADER } from 'unicore-common/locales'
 import { csrfToken, CSRF_HEADER } from 'unicore-common/auth'
 import { useAuthStore } from '~/stores/auth'
+import { HTTP_STATUS } from '~/constants/http'
 
 export default defineNuxtPlugin((nuxtApp) => {
   const config = useRuntimeConfig()
@@ -31,7 +32,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 
       const isAuthEndpoint = /\/auth\/(refresh|logout)/.test(original?.url || '')
 
-      if (status === 401 && auth.hasSession && original && !original._retry && !isAuthEndpoint) {
+      if (status === HTTP_STATUS.unauthorized && auth.hasSession && original && !original._retry && !isAuthEndpoint) {
         original._retry = true
         try {
           if (!refreshing)
@@ -47,7 +48,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         }
       }
 
-      if (status === 403 && import.meta.client && !original?.silent) {
+      if (status === HTTP_STATUS.forbidden && import.meta.client && !original?.silent) {
         const toast = nuxtApp.vueApp.config.globalProperties.$toast
         const t = (key: string) => String((nuxtApp as any).$t?.(key) ?? key)
         const reason = error.response?.data?.message

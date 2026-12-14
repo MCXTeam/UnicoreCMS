@@ -161,6 +161,7 @@ export const PERMISSIONS = define({
   "panel.news.delete.many": { group: "news" },
   "panel.news.publish": { group: "news" },
   "panel.news.hidden": { group: "news" },
+  "panel.news.code": { group: "news", danger: true },
 
   "panel.layout.read": { group: "layout" },
   "panel.layout.update": { group: "layout" },
@@ -169,6 +170,7 @@ export const PERMISSIONS = define({
   "panel.pages.create": { group: "pages" },
   "panel.pages.update": { group: "pages" },
   "panel.pages.delete": { group: "pages" },
+  "panel.pages.code": { group: "pages", danger: true },
 
   "panel.mods.read": { group: "mods" },
   "panel.mods.create": { group: "mods" },

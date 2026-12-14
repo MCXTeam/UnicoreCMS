@@ -1,0 +1,2 @@
+export const PALETTE_RESULT_LIMIT = 5
+export const PALETTE_DEBOUNCE_MS = 200

@@ -1,17 +1,11 @@
 import { definePreset } from '@primeuix/styled'
 import Aura from '@primevue/themes/aura'
-import Lara from '@primevue/themes/lara'
-import Material from '@primevue/themes/material'
-import Nora from '@primevue/themes/nora'
-import type { PrimeVuePreset } from 'unicore-api'
-import { INTERFACE_PRESET } from 'unicore-ui/theme/preset'
+import { COMPONENT_TOKENS } from './components'
+import { ADMIN_TOKENS } from './tokens'
 
 type Preset = Record<string, unknown>
 
-const PRESETS = { aura: Aura, lara: Lara, material: Material, nora: Nora } as unknown as Record<PrimeVuePreset, Preset>
+const ADMIN_PRESET = definePreset(Aura as unknown as Preset, { ...ADMIN_TOKENS, components: COMPONENT_TOKENS }) as Preset
 
-export const presetFor = (name?: string, tokens?: Record<string, unknown>): Preset => {
-  const base = definePreset(PRESETS[name as PrimeVuePreset] || PRESETS.aura, INTERFACE_PRESET) as Preset
-
-  return tokens ? (definePreset(base, tokens) as Preset) : base
-}
+export const adminPreset = (themeTokens?: Record<string, unknown>): Preset =>
+  themeTokens ? (definePreset(ADMIN_PRESET, themeTokens) as Preset) : ADMIN_PRESET

@@ -89,6 +89,7 @@
 <script setup lang="ts">
 import { Form, Field } from 'vee-validate'
 import { serverMessage } from 'unicore-common/messages'
+import { REQUIRE_2FA } from 'unicore-common/auth'
 
 definePageMeta({ layout: 'auth', middleware: 'guest' })
 
@@ -110,7 +111,7 @@ async function login() {
     await $auth.login(form, { headers: { recaptcha: token } })
     await navigateTo('/cabinet')
   } catch (err: unknown) {
-    if (serverMessage(err) === 'require2fa') {
+    if (serverMessage(err) === REQUIRE_2FA) {
       totpRequired.value = true
     } else if (totpRequired.value) {
       $unicore.authErrorNotification(err, 'totp')

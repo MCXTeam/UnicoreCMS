@@ -1,350 +1,102 @@
 <template>
-  <div class="grid">
-    <div class="col-12">
-      <div class="card">
-        <DataTable
-          :value="pages"
-          :loading="loading"
-          :rows="20"
-          paginator
-          v-model:filters="filters"
-          rowHover
-          responsiveLayout="scroll"
-          dataKey="id"
-        >
-          <template #header>
-            <AdminListHeader :title="$t('admin.pages_title')">
-              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
-              <template #search>
-                <InputText v-model="filters['global'].value" :aria-label="$t('admin.search')" :placeholder="$t('admin.search')" />
-              </template>
-            </AdminListHeader>
-          </template>
-          <template #empty>{{ $t('common.no_results') }}</template>
-          <Column sortable field="id" header="ID" :style="{ width: '8rem' }"></Column>
-          <Column sortable field="title" :header="$t('admin.heading')"></Column>
-          <Column sortable field="path" :header="$t('admin.path')"></Column>
-          <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
-            <template #body="slotProps">
-              <div class="admin-actions justify-content-end">
-                <Button v-if="canUpdate" @click="openDialog(slotProps.data)" icon="pi pi-pencil" :aria-label="$t('admin.edit')" outlined />
-                <Button
-                  @click="removePage(slotProps.data.id)"
-                  v-if="canDelete && !slotProps.data.is_rules"
-                  icon="pi pi-trash"
-                  :aria-label="$t('admin.delete')"
-                  severity="danger"
-                  text
-                />
-              </div>
-            </template>
-          </Column>
-        </DataTable>
+  <div class="pages">
+    <UPageHeader :title="t('admin.pages_title')" :count="list.loaded.value ? list.items.value.length : undefined">
+      <template #actions>
+        <UCan perm="panel.pages.create">
+          <Button :label="t('admin.create')" icon="pi pi-plus" @click="editor?.open()" />
+        </UCan>
+      </template>
+    </UPageHeader>
 
-        <VeeForm v-slot="{ meta }">
-          <SectionedDialog
-            v-model:visible="pageDialog"
-            v-model="section"
-            :sections="sections"
-            :header="$t('admin.page_dialog')"
-            width="800px"
-            class="p-fluid"
+    <UPanel flush>
+      <UToolbar>
+        <USearch v-model="search" />
+      </UToolbar>
+      <DataTable :value="visiblePages" :loading="list.loading.value" :rows="DEFAULT_ROWS" paginator dataKey="id">
+        <template #empty>
+          <UEmpty icon="pi pi-file" :title="t('common.no_results')" />
+        </template>
+        <Column field="id" header="ID" sortable>
+          <template #body="{ data }"
+            ><span class="u-num u-muted">{{ data.id }}</span></template
           >
-            <template #before>
-              <LocaleEditorBar
-                v-model="translations.locale"
-                :locales="translations.locales"
-                :status="translations.status"
-                :isDefault="translations.isDefault"
-                @copy="translations.copyFromDefault()"
-              />
-            </template>
+        </Column>
+        <Column field="title" :header="t('admin.heading')" sortable>
+          <template #body="{ data }"
+            ><span class="pages__name">{{ data.title }}</span></template
+          >
+        </Column>
+        <Column field="path" :header="t('admin.path')" sortable>
+          <template #body="{ data }"
+            ><span class="u-mono u-muted">{{ data.path }}</span></template
+          >
+        </Column>
+        <Column headerStyle="width: 1%">
+          <template #body="{ data }">
+            <URowActions :actions="actionsFor(data)" :moreLabel="t('admin.more_actions')" />
+          </template>
+        </Column>
+      </DataTable>
+    </UPanel>
 
-            <template #main>
-              <VeeField
-                v-model="page.path"
-                name="path"
-                :label="$t('admin.path')"
-                :rules="{ required: true, regex: PAGE_PATH_PATTERN, max: PAGE_PATH_MAX_LENGTH }"
-                v-slot="{ value, errorMessage, handleChange }"
-              >
-                <div class="field">
-                  <label>{{ $t('admin.path') }}<span class="p-error"> *</span></label>
-                  <InputText :modelValue="value" @update:modelValue="handleChange" autofocus />
-                  <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                </div>
-              </VeeField>
-              <VeeField
-                v-model="page.title"
-                name="title"
-                :label="$t('admin.heading')"
-                rules="required"
-                v-slot="{ value, errorMessage, handleChange }"
-              >
-                <div class="field">
-                  <label>{{ $t('admin.heading') }}<span class="p-error"> *</span></label>
-                  <InputText :modelValue="value" @update:modelValue="handleChange" />
-                  <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                </div>
-              </VeeField>
-              <div class="field">
-                <div class="flex align-items-center gap-2">
-                  <Checkbox v-model="page.full_size" :binary="true" inputId="page-full-size" @change="onFullSize()" />
-                  <label for="page-full-size" class="m-0">{{ $t('admin.page_full_size') }}</label>
-                </div>
-                <small v-if="page.full_size">{{ $t('admin.full_size_hint') }}</small>
-              </div>
-              <div class="field">
-                <label>{{ $t('admin.meta_description') }}</label>
-                <Textarea v-model="page.description" :autoResize="true" />
-              </div>
-            </template>
-
-            <template #content>
-              <div class="field">
-                <div class="flex justify-content-between align-items-center mb-2">
-                  <label class="m-0">{{ $t('admin.content') }}</label>
-                  <SelectButton v-model="contentMode" :options="contentModes" optionLabel="label" optionValue="value" :allowEmpty="false" />
-                </div>
-                <RichEditor v-if="contentMode === 'visual'" v-model="page.content" height="clamp(13rem, 30dvh, 25rem)" />
-                <Textarea v-else v-model="page.content" class="font-mono" rows="12" spellcheck="false" />
-                <small v-if="contentMode === 'html'">{{ $t('admin.html_sanitize_hint') }}</small>
-              </div>
-            </template>
-
-            <template #extra>
-              <div class="field">
-                <label>{{ $t('admin.custom_css') }}</label>
-                <Textarea v-model="page.custom_css" class="font-mono" rows="6" spellcheck="false" placeholder=".my-block { color: red }" />
-                <small>{{ $t('admin.custom_css_hint') }}</small>
-              </div>
-              <div class="field">
-                <label>{{ $t('admin.custom_js') }}</label>
-                <Textarea v-model="page.custom_js" class="font-mono" rows="6" spellcheck="false" placeholder="console.log('hello')" />
-                <small class="text-red-500"> {{ $t('admin.custom_js_hint') }} </small>
-              </div>
-            </template>
-
-            <template #translation>
-              <ContentTranslationFields :translations="translations" />
-            </template>
-
-            <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
-              <Button
-                :disabled="loading || !meta.valid"
-                :label="$t('common.save')"
-                icon="pi pi-check"
-                @click="updateMode ? updatePage() : createPage()"
-              />
-            </template>
-          </SectionedDialog>
-        </VeeForm>
-      </div>
-    </div>
+    <PagesDialog ref="editor" @saved="list.load()" />
   </div>
 </template>
 
-<script>
-import { fullSizeTemplate } from '~/constants'
-import { FilterMatchMode } from '@primevue/core/api'
-import { Form, Field } from 'vee-validate'
-import { PAGE_PATH_MAX_LENGTH, PAGE_PATH_PATTERN } from 'unicore-common/validation'
+<script setup lang="ts">
+import type { RowAction } from '~/components/ui/RowActions.vue'
+import { DEFAULT_ROWS } from '~/constants/table'
+import type { PageRow } from '~/types/content'
 
-export default {
-  components: {
-    VeeForm: Form,
-    VeeField: Field,
+const { t } = useI18n()
+
+useHead({ title: computed(() => t('admin.menu_pages')) })
+
+const list = useRemoteList<PageRow>('/pages')
+const search = ref('')
+const editor = ref<{ open: (row?: PageRow | null) => Promise<void> }>()
+
+const visiblePages = computed(() => {
+  const needle = search.value.trim().toLowerCase()
+  const pages = list.items.value
+  return needle
+    ? pages.filter((page) => [page.title, page.path, String(page.id)].some((field) => field.toLowerCase().includes(needle)))
+    : pages
+})
+
+const actionsFor = (page: PageRow): RowAction[] => [
+  {
+    key: 'edit',
+    inline: true,
+    label: t('admin.edit'),
+    icon: 'pi pi-pencil',
+    perm: 'panel.pages.update',
+    command: () => editor.value?.open(page),
   },
-  setup() {
-    const translations = useContentTranslations('page')
-
-    const { $t } = useNuxtApp()
-
-    useHead({ title: computed(() => $t('admin.menu_pages')) })
-    const auth = useAuthStore()
-    const access = useAccess({
-      canRead: 'panel.pages.read',
-      canCreate: 'panel.pages.create',
-      canUpdate: 'panel.pages.update',
-      canDelete: 'panel.pages.delete',
-    })
-
-    return { translations, auth, PAGE_PATH_PATTERN, PAGE_PATH_MAX_LENGTH, ...access }
+  {
+    key: 'delete',
+    label: t('admin.delete'),
+    icon: 'pi pi-trash',
+    danger: true,
+    perm: 'panel.pages.delete',
+    allowed: !page.is_rules,
+    command: () => remove(page),
   },
+]
 
-  computed: {
-    sections() {
-      const isDefault = this.translations.isDefault
+const { remove } = useBulkRemoval<PageRow>({ url: '/pages', reload: () => list.load(), removedKey: 'admin.page_deleted' })
 
-      return [
-        { key: 'main', label: 'admin.section_main', icon: 'pi pi-info-circle', hidden: !isDefault },
-        { key: 'content', label: 'admin.section_content', icon: 'pi pi-align-left', hidden: !isDefault },
-        { key: 'extra', label: 'admin.section_extra', icon: 'pi pi-code', hidden: !isDefault || !this.isSuperuser },
-        { key: 'translation', label: 'admin.section_translation', icon: 'pi pi-language', hidden: isDefault },
-      ]
-    },
-    contentModes() {
-      return [
-        { label: this.$t('admin.visual'), value: 'visual' },
-        { label: 'HTML', value: 'html' },
-      ]
-    },
-    isSuperuser() {
-      return !!this.auth.user?.superuser
-    },
-  },
-  data() {
-    return {
-      pages: null,
-      loading: true,
-      mods: null,
-      updateMode: false,
-      page: {
-        id: null,
-        title: null,
-        description: null,
-        path: null,
-        content: null,
-        full_size: false,
-        custom_css: null,
-        custom_js: null,
-      },
-      contentMode: 'visual',
-      pageDialog: false,
-      section: 'main',
-      filters: {
-        global: { value: null, matchMode: FilterMatchMode.CONTAINS },
-      },
-    }
-  },
-  mounted() {
-    this.load()
-  },
-  methods: {
-    onFullSize() {
-      if (!this.page.full_size || String(this.page.content || '').trim()) return
-
-      this.page.content = fullSizeTemplate(this.$t('admin.full_size_template_heading'), this.$t('admin.full_size_template_text'))
-      this.contentMode = 'html'
-    },
-    async load() {
-      this.loading = true
-      try {
-        this.pageDialog = false
-        this.pages = await this.$api.get('/pages').then((res) => res.data)
-      } catch (error) {
-        if (error.response?.status !== 403) {
-          this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-        }
-      } finally {
-        this.loading = false
-      }
-    },
-    hideDialog() {
-      this.pageDialog = false
-    },
-    async openDialog(page = null) {
-      this.updateMode = !!page
-      if (page) {
-        this.page = this.$_.pick(await this.$api.get('/pages/' + page.id).then((res) => res.data), this.$_.deepKeys(this.page))
-      } else {
-        this.page = {
-          id: null,
-          title: null,
-          description: null,
-          path: null,
-          content: null,
-          full_size: false,
-          custom_css: null,
-          custom_js: null,
-        }
-      }
-      this.translations.attach(this.page)
-      await this.translations.load(page ? page.id : null)
-      this.pageDialog = true
-    },
-    async createPage() {
-      this.loading = true
-      try {
-        const { data } = await this.$api.post('/pages', this.page)
-
-        await this.translations.save(data.id)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.page_created'),
-          life: 3000,
-        })
-        await this.load()
-      } catch (err) {
-        this.loading = false
-        if (err.response?.status === 409) {
-          this.$toast.add({
-            severity: 'error',
-            detail: this.$t('admin.page_path_exists'),
-            life: 3000,
-          })
-        } else {
-          this.$toast.add({
-            severity: 'error',
-            detail: this.$t('admin.invalid_data'),
-            life: 3000,
-          })
-        }
-      }
-    },
-    async updatePage() {
-      this.loading = true
-      try {
-        await this.$api.patch('/pages/' + this.page.id, this.$_.omit(this.page, 'id'))
-
-        await this.translations.save(this.page.id)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.page_updated'),
-          life: 3000,
-        })
-        await this.load()
-      } catch (err) {
-        this.loading = false
-        if (err.response?.status === 409) {
-          this.$toast.add({
-            severity: 'error',
-            detail: this.$t('admin.page_path_exists'),
-            life: 3000,
-          })
-        } else {
-          this.$toast.add({
-            severity: 'error',
-            detail: this.$t('admin.invalid_data'),
-            life: 3000,
-          })
-        }
-      }
-    },
-    async removePage(id) {
-      this.$confirm.require({
-        message: this.$t('admin.irreversible'),
-        header: this.$t('admin.confirm_delete'),
-        icon: 'pi pi-exclamation-triangle',
-        accept: async () => {
-          this.loading = true
-          try {
-            await this.$api.delete('/pages/' + id)
-            this.$toast.add({
-              severity: 'success',
-              detail: this.$t('admin.page_deleted'),
-              life: 3000,
-            })
-          } catch (error) {
-            if (error.response?.status !== 403) {
-              this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-            }
-          }
-          await this.load()
-        },
-      })
-    },
-  },
-}
+onMounted(list.load)
 </script>
+
+<style scoped>
+.pages {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pages__name {
+  font-weight: 550;
+}
+</style>

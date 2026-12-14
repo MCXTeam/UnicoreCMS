@@ -1,27 +1,44 @@
 <template>
-  <div class="settings-page">
-    <header class="settings-page__header"><h1>{{ $t('settings.title') }}</h1><p>{{ $t('settings.description') }}</p></header>
-    <div class="card"><SettingsPanel :editable="canUpdate" /></div>
-    <details v-if="canUpdate" class="admin-disclosure settings-page__advanced" @toggle="toggleAdvanced">
-      <summary>{{ $t('settings.advanced_title') }}</summary>
-      <p>{{ $t('settings.advanced_hint') }}</p>
-      <AdvancedSettings v-if="advanced" />
-    </details>
+  <div class="config">
+    <UPageHeader :title="t('settings.title')" :subtitle="t('settings.description')" />
+    <SettingsPanel :editable="canUpdate" />
+    <UCollapse v-if="canUpdate" v-model="advancedOpen" :title="t('settings.advanced_title')">
+      <div class="config__advanced">
+        <p class="config__hint u-muted">{{ t('settings.advanced_hint') }}</p>
+        <AdvancedSettings v-if="advancedSeen" />
+      </div>
+    </UCollapse>
   </div>
 </template>
 
 <script setup lang="ts">
-const { $t } = useNuxtApp()
+const { t } = useI18n()
 const { canUpdate } = useAccess({ canUpdate: 'panel.config.update' })
-const advanced = ref(false)
-const toggleAdvanced = (event: Event) => { advanced.value = (event.target as HTMLDetailsElement).open }
-useHead({ title: computed(() => $t('settings.title')) })
+const advancedOpen = ref(false)
+const advancedSeen = ref(false)
+
+watch(advancedOpen, (open) => {
+  if (open) advancedSeen.value = true
+})
+
+useHead({ title: computed(() => t('settings.title')) })
 </script>
 
 <style scoped>
-.settings-page__header { margin-bottom: var(--ui-space-4); }
-.settings-page__header h1 { margin: 0 0 var(--ui-space-2); }
-.settings-page__header p { margin: 0; color: var(--p-text-muted-color); }
-.settings-page__advanced { margin-top: var(--ui-space-4); }
-.settings-page__advanced > p { color: var(--p-text-muted-color); }
+.config {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.config__advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.config__hint {
+  font-size: var(--u-t-sm);
+}
 </style>

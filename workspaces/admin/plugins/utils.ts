@@ -6,6 +6,8 @@ import { ACTIVE_MODULES_KEY } from 'unicore-api'
 import { setActiveModules } from 'unicore-api/admin'
 import { useConfigStore } from '~/stores/config'
 import { useLocale } from '~/composables/useLocale'
+import { TOAST_LIFE } from '~/constants/feedback'
+import { HTTP_STATUS } from '~/constants/http'
 
 export default defineNuxtPlugin(async (nuxtApp) => {
   const parser = new UAParser()
@@ -34,7 +36,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       return formatDuration(value, unit, locale.value)
     },
     notifyError(error: any, fallback: string): void {
-      if (error?.response?.status === 403) return
+      if (error?.response?.status === HTTP_STATUS.forbidden) return
 
       const issue = passwordIssueFrom(error)
       const key = serverMessageKey(error)
@@ -48,7 +50,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
             ? text
             : fallback
 
-      nuxtApp.vueApp.config.globalProperties.$toast?.add({ severity: 'error', detail, life: 3000 })
+      nuxtApp.vueApp.config.globalProperties.$toast?.add({ severity: 'error', detail, life: TOAST_LIFE.error })
     },
     uaParse(value: string) {
       const res = parser.setUA(value).getResult()

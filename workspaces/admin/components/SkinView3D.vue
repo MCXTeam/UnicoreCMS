@@ -1,101 +1,76 @@
 <template>
-  <canvas ref="viewer" />
+  <canvas ref="canvas" />
 </template>
 
-<script>
+<script setup lang="ts">
 import * as skinview3d from 'skinview3d'
+import type { SkinAsset } from '~/types/users'
 
-export default {
-  setup() {
-    const rc = useRuntimeConfig()
-    return { rc: rc.public }
-  },
-  props: {
-    width: {
-      type: Number,
-      default: 300,
-    },
-    height: {
-      type: Number,
-      default: 400,
-    },
-    skin: Object,
-    cloak: Object,
-  },
+type SkinAnimation = 'rotate' | 'walk' | 'run' | null
 
-  data() {
-    return {
-      viewer: null,
-    }
-  },
+const props = withDefaults(defineProps<{ width?: number; height?: number; skin?: SkinAsset | null; cloak?: SkinAsset | null }>(), {
+  width: 300,
+  height: 400,
+  skin: null,
+  cloak: null,
+})
 
-  watch: {
-    skin: {
-      handler: function () {
-        this.loadSkin()
-      },
-      deep: true,
-    },
-    cloak: {
-      handler: function () {
-        this.loadCloak()
-      },
-      deep: true,
-    },
-    width() {
-      this.viewer.width = this.width
-    },
-    height() {
-      this.viewer.height = this.height
-    },
-  },
+const apiBaseurl = useRuntimeConfig().public.apiBaseurl
+const canvas = ref<HTMLCanvasElement>()
+let viewer: skinview3d.SkinViewer | null = null
 
-  beforeUnmount() {
-    this.viewer?.dispose()
-  },
-
-  mounted() {
-    this.viewer = new skinview3d.SkinViewer({
-      canvas: this.$refs.viewer,
-      width: this.width,
-      height: this.height,
-    })
-
-    this.viewer.controls.enableRotate = true
-    this.viewer.controls.enableZoom = false
-    this.viewer.controls.enablePan = false
-
-    this.loadSkin()
-    this.loadCloak()
-  },
-
-  methods: {
-    loadSkin() {
-      this.viewer.loadSkin(
-        this.skin && this.$_.get(this.skin, 'file') ? `${this.rc.apiBaseurl}/${this.$_.get(this.skin, 'file')}` : '/default.png',
-      )
-    },
-
-    loadCloak() {
-      this.viewer.loadCape(
-        this.cloak && this.$_.get(this.cloak, 'file') ? `${this.rc.apiBaseurl}/${this.$_.get(this.cloak, 'file')}` : null,
-      )
-    },
-
-    setAnimation(animation) {
-      this.viewer.autoRotate = animation === 'rotate'
-
-      switch (animation) {
-        case 'walk':
-          this.viewer.animation = new skinview3d.WalkingAnimation()
-          break
-        case 'run':
-          this.viewer.animation = new skinview3d.RunningAnimation()
-          break
-        default:
-          this.viewer.animation = null
-      }
-    },
-  },
+function loadSkin() {
+  const url = skinAssetUrl(apiBaseurl, props.skin)
+  if (url) viewer?.loadSkin(url)
 }
+
+function loadCloak() {
+  const url = skinAssetUrl(apiBaseurl, props.cloak, null)
+  if (url) viewer?.loadCape(url)
+  else viewer?.loadCape(null)
+}
+
+function setAnimation(animation: SkinAnimation) {
+  if (!viewer) return
+
+  viewer.autoRotate = animation === 'rotate'
+
+  switch (animation) {
+    case 'walk':
+      viewer.animation = new skinview3d.WalkingAnimation()
+      break
+    case 'run':
+      viewer.animation = new skinview3d.RunningAnimation()
+      break
+    default:
+      viewer.animation = null
+  }
+}
+
+onMounted(() => {
+  viewer = new skinview3d.SkinViewer({ canvas: canvas.value, width: props.width, height: props.height })
+  viewer.controls.enableRotate = true
+  viewer.controls.enableZoom = false
+  viewer.controls.enablePan = false
+  loadSkin()
+  loadCloak()
+})
+
+onBeforeUnmount(() => {
+  viewer?.dispose()
+  viewer = null
+})
+
+watch(() => props.skin?.file, loadSkin)
+watch(() => props.cloak?.file, loadCloak)
+watch(
+  () => props.width,
+  (width) => viewer && (viewer.width = width),
+)
+watch(
+  () => props.height,
+  (height) => viewer && (viewer.height = height),
+)
+
+defineExpose({ setAnimation })
 </script>

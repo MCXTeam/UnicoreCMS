@@ -1,120 +1,309 @@
 <template>
-  <section class="hardware-panel" :aria-busy="state.loading.value">
-    <div class="hardware-panel__toolbar">
-      <p>{{ $t('hardware.description') }}</p>
-      <Button :label="$t('hardware.refresh')" icon="pi pi-refresh" outlined :loading="state.loading.value" @click="state.load" />
+  <section class="hardware" :aria-busy="state.loading.value">
+    <div class="hardware__intro">
+      <p class="hardware__description u-muted">{{ t('hardware.description') }}</p>
+      <div class="hardware__intro-actions">
+        <Button
+          v-if="bannable.length > 1"
+          :label="t('hardware.ban_all')"
+          icon="pi pi-ban"
+          severity="danger"
+          outlined
+          @click="openBan(bannable)"
+        />
+        <Button
+          :label="t('hardware.refresh')"
+          icon="pi pi-refresh"
+          severity="secondary"
+          outlined
+          :loading="state.loading.value"
+          @click="state.load"
+        />
+      </div>
     </div>
-    <Message v-if="state.error.value && !dialog" severity="error" :closable="false">{{ state.error.value }}</Message>
-    <p v-if="state.loading.value && !state.devices.value.length" role="status">{{ $t('hardware.loading') }}</p>
-    <Message v-else-if="!state.devices.value.length && !state.error.value" severity="info" :closable="false">{{ $t('hardware.empty') }}</Message>
-    <Button v-if="bannable.length > 1" :label="$t('hardware.ban_all')" severity="danger" outlined @click="openBan(bannable)" />
-    <article v-for="device in state.devices.value" :key="device.id" class="hardware-panel__device">
-      <div class="hardware-panel__heading">
-        <h3>{{ $t('hardware.device') }} {{ device.id.slice(0, 8) }}</h3>
-        <Tag :value="$t(device.activeBan ? 'hardware.blocked' : 'hardware.allowed')" :severity="device.activeBan ? 'danger' : 'success'" />
-      </div>
-      <dl class="hardware-panel__facts">
-        <div><dt>{{ $t('hardware.identifier') }}</dt><dd>{{ device.id }}</dd></div>
-        <div><dt>{{ $t('hardware.last_seen') }}</dt><dd>{{ $moment(device.lastSeenAt).format('lll') }}</dd></div>
-        <div><dt>{{ $t('hardware.first_seen') }}</dt><dd>{{ $moment(device.firstSeenAt).format('lll') }}</dd></div>
-        <div><dt>{{ $t('hardware.memory') }}</dt><dd>{{ device.info.totalMemory ? `${(device.info.totalMemory / 1073741824).toFixed(1)} GB` : $t('hardware.unknown') }}</dd></div>
-        <div><dt>{{ $t('hardware.processors') }}</dt><dd>{{ device.info.physicalProcessors }} / {{ device.info.logicalProcessors }}</dd></div>
-        <div><dt>{{ $t('hardware.frequency') }}</dt><dd>{{ device.info.processorMaxFreq ? `${(device.info.processorMaxFreq / 1000000000).toFixed(2)} GHz` : $t('hardware.unknown') }}</dd></div>
-        <div><dt>{{ $t('hardware.graphics') }}</dt><dd>{{ device.info.graphicCard || $t('hardware.unknown') }}</dd></div>
-        <div><dt>{{ $t('hardware.bitness') }}</dt><dd>{{ device.info.bitness || $t('hardware.unknown') }}</dd></div>
-        <div><dt>{{ $t('hardware.disk') }}</dt><dd>{{ device.info.hwDiskId || $t('hardware.unknown') }}</dd></div>
-        <div><dt>{{ $t('hardware.board') }}</dt><dd>{{ device.info.baseboardSerialNumber || $t('hardware.unknown') }}</dd></div>
-      </dl>
-      <p>{{ $t('hardware.related_users') }}: <span v-for="(account, index) in device.users" :key="account.uuid"><span v-if="index">, </span><NuxtLink :to="`/users/${account.uuid}`">{{ account.username }}</NuxtLink></span></p>
-      <Message v-if="device.activeBan" severity="warn" :closable="false">
-        <strong>{{ device.activeBan.reason }}</strong><br />
-        {{ $t('hardware.expires') }}: {{ device.activeBan.expiresAt ? $moment(device.activeBan.expiresAt).format('lll') : $t('hardware.permanent') }}
-      </Message>
-      <div class="hardware-panel__actions" data-card-actions>
-        <Button v-if="device.canBan && !device.activeBan" :label="$t('hardware.ban_device')" severity="danger" outlined @click="openBan([device])" />
-        <Button v-if="device.canRevoke && device.activeBan" :label="$t('hardware.revoke')" outlined @click="openRevoke(device)" />
-      </div>
-      <details v-if="device.history.length" class="hardware-panel__history">
-        <summary>{{ $t('hardware.history') }} ({{ device.history.length }})</summary>
-        <ol>
-          <li v-for="ban in device.history" :key="ban.id">
-            <Tag :value="$t(`hardware.status_${ban.status}`)" :severity="ban.status === 'ACTIVE' ? 'danger' : 'secondary'" />
-            {{ $moment(ban.issuedAt).format('lll') }} · {{ ban.reason }}
-            <span v-if="ban.actorUuid"> · <NuxtLink :to="`/users/${ban.actorUuid}`">{{ ban.actorName || $t('hardware.moderator') }}</NuxtLink></span>
-            <span v-else> · Gravit</span>
-            <p>{{ $t('hardware.expires') }}: {{ ban.expiresAt ? $moment(ban.expiresAt).format('lll') : $t('hardware.permanent') }}</p>
-            <p v-if="ban.revokedAt">{{ $moment(ban.revokedAt).format('lll') }} · {{ ban.revokeReason }}<span v-if="ban.revokedByUuid"> · <NuxtLink :to="`/users/${ban.revokedByUuid}`">{{ ban.revokedByName || $t('hardware.moderator') }}</NuxtLink></span></p>
-          </li>
-        </ol>
-      </details>
-    </article>
-    <Dialog :visible="Boolean(dialog)" @update:visible="close" modal class="hardware-panel__dialog" :style="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }" :header="$t(dialog === 'revoke' ? 'hardware.revoke' : 'hardware.ban_confirm')" :closable="!state.busy.value" :closeOnEscape="!state.busy.value" :dismissableMask="false">
-      <form id="hardware-ban-form" class="hardware-panel__form" @submit.prevent="submit">
-        <Message severity="warn" :closable="false">{{ $t(dialog === 'revoke' ? 'hardware.revoke_hint' : 'hardware.ban_hint', { count: selected.length }) }}</Message>
-        <p>{{ $t('hardware.affected_users') }}: {{ affectedUsers }}</p>
-        <label for="hardware-reason">{{ $t('hardware.reason') }}</label>
-        <Textarea id="hardware-reason" v-model="reason" required maxlength="2048" rows="3" :disabled="state.busy.value" autofocus />
-        <template v-if="dialog === 'ban'">
-          <label for="hardware-expires">{{ $t('hardware.expires') }}</label>
-          <input id="hardware-expires" v-model="expires" type="datetime-local" class="p-inputtext p-component" :disabled="state.busy.value" />
-          <small>{{ $t('hardware.expiry_hint') }}</small>
+
+    <Transition name="u-fade">
+      <UCallout v-if="state.error.value && !dialog" tone="danger">{{ state.error.value }}</UCallout>
+    </Transition>
+
+    <div v-if="state.loading.value && !state.devices.value.length" class="hardware__grid" role="status">
+      <UPanel v-for="index in 2" :key="index">
+        <div class="hardware__skeleton">
+          <USkeleton v-for="line in 5" :key="line" :width="line % 2 ? '70%' : '100%'" />
+        </div>
+      </UPanel>
+    </div>
+    <UPanel v-else-if="!state.devices.value.length && !state.error.value">
+      <UEmpty icon="pi pi-desktop" :title="t('hardware.empty')" />
+    </UPanel>
+
+    <TransitionGroup v-else name="u-list" tag="div" class="hardware__grid">
+      <UPanel v-for="device in state.devices.value" :key="device.id" :title="`${t('hardware.device')} ${device.id.slice(0, 8)}`">
+        <template #header-meta>
+          <UPill :tone="device.activeBan ? 'error' : 'done'" :label="t(device.activeBan ? 'hardware.blocked' : 'hardware.allowed')" />
         </template>
-        <Message v-if="state.error.value" severity="error" :closable="false">{{ state.error.value }}</Message>
+        <div class="hardware__body">
+          <UKeyValue :items="factsOf(device)">
+            <template #[`value-${RELATED_INDEX}`]>
+              <span v-for="(account, index) in device.users" :key="account.uuid">
+                <span v-if="index">, </span>
+                <NuxtLink :to="`/users/${account.uuid}`">{{ account.username }}</NuxtLink>
+              </span>
+            </template>
+          </UKeyValue>
+          <UCallout v-if="device.activeBan" tone="warn">
+            <strong>{{ device.activeBan.reason }}</strong>
+            <br />
+            {{ t('hardware.expires') }}: {{ expiryOf(device.activeBan.expiresAt) }}
+          </UCallout>
+          <UCollapse v-if="device.history.length" :title="`${t('hardware.history')} (${device.history.length})`">
+            <ol class="hardware__history">
+              <li v-for="ban in device.history" :key="ban.id" class="hardware__ban">
+                <div class="hardware__ban-head">
+                  <UPill :tone="ban.status === 'ACTIVE' ? 'error' : 'off'" :label="t(`hardware.status_${ban.status}`)" />
+                  <span class="u-num u-muted">{{ dateTime(ban.issuedAt) }}</span>
+                </div>
+                <p>
+                  {{ ban.reason }}
+                  <span class="u-muted">
+                    ·
+                    <NuxtLink v-if="ban.actorUuid" :to="`/users/${ban.actorUuid}`">{{ ban.actorName || t('hardware.moderator') }}</NuxtLink>
+                    <template v-else>Gravit</template>
+                  </span>
+                </p>
+                <p class="u-muted">{{ t('hardware.expires') }}: {{ expiryOf(ban.expiresAt) }}</p>
+                <p v-if="ban.revokedAt" class="u-muted">
+                  {{ dateTime(ban.revokedAt) }} · {{ ban.revokeReason }}
+                  <template v-if="ban.revokedByUuid">
+                    ·
+                    <NuxtLink :to="`/users/${ban.revokedByUuid}`">{{ ban.revokedByName || t('hardware.moderator') }}</NuxtLink>
+                  </template>
+                </p>
+              </li>
+            </ol>
+          </UCollapse>
+        </div>
+        <template v-if="(device.canBan && !device.activeBan) || (device.canRevoke && device.activeBan)" #footer>
+          <Button
+            v-if="device.canBan && !device.activeBan"
+            :label="t('hardware.ban_device')"
+            icon="pi pi-ban"
+            size="small"
+            severity="danger"
+            outlined
+            @click="openBan([device])"
+          />
+          <Button
+            v-if="device.canRevoke && device.activeBan"
+            :label="t('hardware.revoke')"
+            icon="pi pi-lock-open"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="openRevoke(device)"
+          />
+        </template>
+      </UPanel>
+    </TransitionGroup>
+
+    <Dialog
+      class="u-dialog-sm"
+      :visible="Boolean(dialog)"
+      modal
+      :header="actionLabel"
+      :closable="!state.busy.value"
+      :closeOnEscape="!state.busy.value"
+      :dismissableMask="false"
+      @update:visible="close"
+    >
+      <form id="hardware-ban-form" class="hardware__form" @submit.prevent="submit">
+        <UCallout tone="warn">{{
+          t(dialog === 'revoke' ? 'hardware.revoke_hint' : 'hardware.ban_hint', { count: selected.length })
+        }}</UCallout>
+        <p class="u-muted">{{ t('hardware.affected_users') }}: {{ affectedUsers }}</p>
+        <UField :label="t('hardware.reason')" required v-slot="{ id }">
+          <Textarea :id="id" v-model="reason" maxlength="2048" rows="3" autoResize :disabled="state.busy.value" autofocus />
+        </UField>
+        <UField v-if="dialog === 'ban'" :label="t('hardware.expires')" :hint="t('hardware.expiry_hint')" v-slot="{ id }">
+          <DatePicker v-model="expires" :inputId="id" showTime hourFormat="24" showIcon iconDisplay="input" :disabled="state.busy.value" />
+        </UField>
+        <Transition name="u-rise">
+          <UCallout v-if="state.error.value" tone="danger">{{ state.error.value }}</UCallout>
+        </Transition>
       </form>
       <template #footer>
-        <Button :label="$t('common.cancel')" text :disabled="state.busy.value" @click="close" />
-        <Button type="submit" form="hardware-ban-form" :label="$t(dialog === 'revoke' ? 'hardware.revoke' : 'hardware.ban_confirm')" :severity="dialog === 'revoke' ? 'primary' : 'danger'" :loading="state.busy.value" :disabled="!reason.trim()" />
+        <Button :label="t('common.cancel')" severity="secondary" text :disabled="state.busy.value" @click="close" />
+        <Button
+          type="submit"
+          form="hardware-ban-form"
+          :label="actionLabel"
+          :severity="dialog === 'revoke' ? 'primary' : 'danger'"
+          :loading="state.busy.value"
+          :disabled="!reason.trim()"
+        />
       </template>
     </Dialog>
   </section>
 </template>
 
 <script setup lang="ts">
+import type { HardwareDevice, HardwareDialog } from '~/types/hardware'
+
+const RELATED_INDEX = 10
+
 const props = defineProps<{ uuid: string }>()
+
+const { t } = useI18n()
+const { dateTime } = useFormat()
 const state = useUserHardware(toRef(props, 'uuid'))
-const { $t } = useNuxtApp() as any
-const dialog = ref<'ban' | 'revoke' | null>(null)
-const selected = ref<any[]>([])
+
+const dialog = ref<HardwareDialog | null>(null)
+const selected = ref<HardwareDevice[]>([])
 const reason = ref('')
-const expires = ref('')
+const expires = ref<Date | null>(null)
+
 const bannable = computed(() => state.devices.value.filter((device) => device.canBan && !device.activeBan))
-const affectedUsers = computed(() => [...new Set(selected.value.flatMap((device) => device.users.map((user: any) => user.username)))].join(', '))
-function close() { if (!state.busy.value) dialog.value = null }
-function openBan(devices: any[]) { selected.value = devices.map((device) => ({ ...device })); reason.value = ''; expires.value = ''; state.error.value = ''; dialog.value = 'ban' }
-function openRevoke(device: any) { selected.value = [{ ...device }]; reason.value = ''; state.error.value = ''; dialog.value = 'revoke' }
+const affectedUsers = computed(() => [...new Set(selected.value.flatMap((device) => device.users.map((user) => user.username)))].join(', '))
+const actionLabel = computed(() => t(dialog.value === 'revoke' ? 'hardware.revoke' : 'hardware.ban_confirm'))
+
+const unknown = (value?: string | number | null) => (value ? String(value) : t('hardware.unknown'))
+
+const expiryOf = (expiresAt: string | null) => (expiresAt ? dateTime(expiresAt) : t('hardware.permanent'))
+
+function factsOf(device: HardwareDevice) {
+  const { info } = device
+
+  return [
+    { label: t('hardware.identifier'), value: device.id },
+    { label: t('hardware.last_seen'), value: dateTime(device.lastSeenAt) },
+    { label: t('hardware.first_seen'), value: dateTime(device.firstSeenAt) },
+    { label: t('hardware.memory'), value: unknown(formatMemory(info.totalMemory)) },
+    { label: t('hardware.processors'), value: `${info.physicalProcessors} / ${info.logicalProcessors}` },
+    { label: t('hardware.frequency'), value: unknown(formatFrequency(info.processorMaxFreq)) },
+    { label: t('hardware.graphics'), value: unknown(info.graphicCard) },
+    { label: t('hardware.bitness'), value: unknown(info.bitness) },
+    { label: t('hardware.disk'), value: unknown(info.hwDiskId) },
+    { label: t('hardware.board'), value: unknown(info.baseboardSerialNumber) },
+    { label: t('hardware.related_users'), value: null },
+  ]
+}
+
+function open(next: HardwareDialog, devices: HardwareDevice[]) {
+  selected.value = devices.map((device) => ({ ...device }))
+  reason.value = ''
+  expires.value = null
+  state.error.value = ''
+  dialog.value = next
+}
+
+const openBan = (devices: HardwareDevice[]) => open('ban', devices)
+
+const openRevoke = (device: HardwareDevice) => open('revoke', [device])
+
+function close() {
+  if (!state.busy.value) dialog.value = null
+}
+
 async function submit() {
   if (!reason.value.trim()) return
+
   let expiresAt: string | null = null
   if (dialog.value === 'ban' && expires.value) {
-    const date = new Date(expires.value)
-    if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) { state.error.value = $t('hardware.invalid_expiry'); return }
-    expiresAt = date.toISOString()
+    if (!Number.isFinite(expires.value.getTime()) || expires.value.getTime() <= Date.now()) {
+      state.error.value = t('hardware.invalid_expiry')
+      return
+    }
+    expiresAt = expires.value.toISOString()
   }
+
   const device = selected.value[0]
-  const success = dialog.value === 'revoke'
-    ? await state.action(`/${device.id}/revoke`, { banId: device.activeBan.id, revision: device.revision, reason: reason.value })
-    : await state.action('/ban', { userUuid: props.uuid, devices: selected.value.map(({ id, revision }) => ({ id, revision })), reason: reason.value, expiresAt })
+  const success =
+    dialog.value === 'revoke'
+      ? await state.action(`/${device.id}/revoke`, { banId: device.activeBan?.id, revision: device.revision, reason: reason.value })
+      : await state.action('/ban', {
+          userUuid: props.uuid,
+          devices: selected.value.map(({ id, revision }) => ({ id, revision })),
+          reason: reason.value,
+          expiresAt,
+        })
   if (success) dialog.value = null
 }
 </script>
 
 <style scoped>
-.hardware-panel__toolbar, .hardware-panel__heading, .hardware-panel__actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
-.hardware-panel__toolbar p { max-width: 65ch; }
-.hardware-panel__device { border-top: 1px solid var(--surface-border); padding-block: 1.5rem; overflow-wrap: anywhere; }
-.hardware-panel__heading h3 { margin: 0; }
-.hardware-panel__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem 1.5rem; margin-block: 1.5rem; }
-.hardware-panel__facts dt { color: var(--text-color-secondary); }
-.hardware-panel__facts dd { margin: .25rem 0 0; }
-.hardware-panel__actions { justify-content: flex-start; margin-top: 1rem; }
-.hardware-panel__history { margin-top: 1.5rem; }
-.hardware-panel__history summary { cursor: pointer; padding-block: .5rem; }
-.hardware-panel__history li { margin-block: 1rem; }
-.hardware-panel__form { display: flex; flex-direction: column; gap: .75rem; }
-.hardware-panel__form label:not(:first-child) { margin-top: .5rem; }
-</style>
+.hardware {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
 
-<style>
-.hardware-panel__dialog .p-dialog-footer { flex-wrap: wrap; }
-.hardware-panel__dialog .p-button { white-space: normal; }
+.hardware__intro {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.hardware__description {
+  flex: 1 1 360px;
+  max-width: 65ch;
+  font-size: var(--u-t-sm);
+}
+
+.hardware__intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.hardware__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.hardware__skeleton,
+.hardware__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hardware__history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--u-t-sm);
+  overflow-wrap: anywhere;
+}
+
+.hardware__ban {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--u-line);
+}
+
+.hardware__ban:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.hardware__ban-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hardware__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 </style>

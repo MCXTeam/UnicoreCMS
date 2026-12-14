@@ -1,764 +1,197 @@
 <template>
-  <div class="grid">
-    <div class="col-12">
-      <div class="card">
-        <DataTable
-          :value="groups"
-          :loading="loading"
-          rowHover
-          responsiveLayout="scroll"
-          @row-reorder="onGroupReorder"
-          v-model:selection="selected"
-          dataKey="id"
-          filterDisplay="menu"
-        >
-          <template #header>
-            <AdminListHeader :title="$t('admin.donate_groups_title')">
-              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
-              <Button
-                v-if="canDeleteMany"
-                :label="$t('admin.delete')"
-                icon="pi pi-trash"
-                severity="danger" outlined
-                :disabled="!selected || !selected.length"
-                @click="removeMany()"
-              />
-            </AdminListHeader>
-          </template>
-          <template #empty>{{ $t('common.no_results') }}</template>
-          <Column v-if="canSort" :style="{ width: '3rem' }" :rowReorder="true" headerStyle="width: 3rem" />
-          <Column v-if="canDeleteMany" selectionMode="multiple" :style="{ width: '3rem' }"></Column>
-          <Column field="id" header="ID" :style="{ width: '8rem' }"></Column>
-          <Column field="name" :header="$t('admin.name')">
-            <template #body="slotProps">
-              <div class="flex align-items-center">
-                <IconAvatar :path="slotProps.data.icon" />
-                <span class="ml-2">{{ slotProps.data.name }}</span>
-              </div>
-            </template>
-          </Column>
-          <Column bodyClass="white-space-nowrap" field="price" :header="$t('admin.price')">
-            <template #body="slotProps">
-              {{ $utils.formatCurrency('real', slotProps.data.price) }}
-            </template>
-          </Column>
-          <Column field="sale" :header="$t('admin.sale')"></Column>
-          <Column field="servers" :header="$t('admin.servers')">
-            <template #body="slotProps">
-              <ServerSummary :servers="slotProps.data.servers" />
-            </template>
-          </Column>
-          <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
-            <template #body="slotProps">
-              <div class="admin-actions justify-content-end">
-                <Button
-                  v-if="canUpdateOn(slotProps.data.servers)"
-                  @click="openDialog(slotProps.data)"
-                  icon="pi pi-pencil"
-                  :aria-label="$t('admin.edit')" outlined
-                />
-                <Button
-                  v-if="canUpdateOn(slotProps.data.servers)"
-                  @click="openFileDialog(slotProps.data)"
-                  icon="pi pi-images"
-                  :aria-label="$t('admin.group_icon')" severity="secondary" outlined
-                />
-                <Button
-                  v-if="canDeleteOn(slotProps.data.servers)"
-                  @click="removeGroup(slotProps.data.id)"
-                  icon="pi pi-trash"
-                  :aria-label="$t('admin.delete')" severity="danger" text
-                />
-              </div>
-            </template>
-          </Column>
-        </DataTable>
+  <div class="donate-groups">
+    <UPageHeader :title="t('admin.menu_donate_groups')" :count="loaded ? items.length : undefined">
+      <template #actions>
+        <UCan perm="panel.donate.groups.create">
+          <Button :label="t('admin.create')" icon="pi pi-plus" @click="editor?.open()" />
+        </UCan>
+      </template>
+    </UPageHeader>
 
-        <Dialog v-model:visible="fileDialog" :style="{ width: '400px' }" :modal="true" :header="$t('admin.group_icon')" class="p-fluid">
-          <div class="flex align-items-center justify-content-center flex-wrap w-full">
-            <IconAvatar :path="group.icon" size="xlarge" />
-            <div class="field ml-6 mb-0">
-              <Button :label="$t('admin.upload')" icon="pi pi-upload" @click="$refs.fileInput.choose()" />
-              <Button :label="$t('admin.delete')" icon="pi pi-trash" class="p-button-secondary mt-2" @click="removeIcon()" />
-              <FileUpload
-                ref="fileInput"
-                :pt="{ root: { class: 'hidden' } }"
-                mode="basic"
-                name="file"
-                accept="image/*"
-                :auto="true"
-                :customUpload="true"
-                @uploader="uploadIcon"
-              />
+    <UPanel flush>
+      <UToolbar>
+        <USearch v-model="search" />
+      </UToolbar>
+      <USelectionBar v-if="canDeleteMany" :count="selected.length" :clearLabel="t('admin.clear_selection')" @clear="selected = []">
+        <Button :label="t('admin.delete')" icon="pi pi-trash" severity="danger" text size="small" @click="removeMany" />
+      </USelectionBar>
+      <DataTable
+        v-model:selection="selected"
+        :value="rows"
+        :loading="loading"
+        :paginator="!reorderable"
+        :rows="DEFAULT_ROWS"
+        :rowsPerPageOptions="ROWS_PER_PAGE_OPTIONS"
+        :alwaysShowPaginator="false"
+        dataKey="id"
+        @row-reorder="onReorder"
+      >
+        <template #empty>
+          <UEmpty icon="pi pi-star" :title="t('common.no_results')" />
+        </template>
+        <Column v-if="reorderable" rowReorder headerStyle="width: 44px" />
+        <Column v-if="canDeleteMany" selectionMode="multiple" headerStyle="width: 44px" />
+        <Column field="name" :header="t('admin.name')">
+          <template #body="{ data }">
+            <div class="donate-groups__entity">
+              <IconAvatar :path="data.icon" />
+              <div class="donate-groups__text">
+                <strong class="donate-groups__name">{{ data.name }}</strong>
+                <span class="u-muted u-mono">{{ data.ingame_id }}</span>
+              </div>
             </div>
-          </div>
-        </Dialog>
-
-        <VeeForm v-slot="{ meta }">
-          <SectionedDialog
-            v-model:visible="groupDialog"
-            v-model="section"
-            :sections="sections"
-            :header="$t('admin.group_dialog')"
-            width="620px"
-            class="p-fluid"
+          </template>
+        </Column>
+        <Column field="price" :header="t('admin.price')" headerClass="donate-groups__money" bodyClass="donate-groups__money">
+          <template #body="{ data }"
+            ><span class="u-num">{{ money(data.price) }}</span></template
           >
-            <template #before>
-              <LocaleEditorBar
-                v-model="translations.locale"
-                :locales="translations.locales"
-                :status="translations.status"
-                :isDefault="translations.isDefault"
-                @copy="translations.copyFromDefault()"
-              />
-            </template>
+        </Column>
+        <Column field="sale" :header="t('admin.sale')">
+          <template #body="{ data }"
+            ><span class="u-num">{{ data.sale ? `${data.sale}%` : '—' }}</span></template
+          >
+        </Column>
+        <Column :header="t('admin.servers')">
+          <template #body="{ data }"><EntitySummary :items="data.servers || []" /></template>
+        </Column>
+        <Column :header="t('admin.visibility')">
+          <template #body="{ data }"><UStatus :tone="availabilityOf(data).tone" :label="t(availabilityOf(data).label)" /></template>
+        </Column>
+        <Column headerStyle="width: 1%">
+          <template #body="{ data }"><URowActions :actions="actionsFor(data)" :moreLabel="t('admin.more_actions')" /></template>
+        </Column>
+      </DataTable>
+    </UPanel>
 
-            <template #main>
-              <VeeField
-                v-model="group.name"
-                name="name"
-                :label="$t('admin.name')"
-                rules="required"
-                v-slot="{ value, errorMessage, handleChange, handleBlur }"
-              >
-                <div class="field">
-                  <label>{{ $t('admin.name') }}<span class="p-error"> *</span></label>
-                  <InputText
-                    :modelValue="value"
-                    @update:modelValue="handleChange"
-                    @blur="handleBlur"
-                    :class="errorMessage && 'p-invalid'"
-                  />
-                  <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                </div>
-              </VeeField>
-              <VeeField
-                v-model="group.ingame_id"
-                name="ingame_id"
-                :label="$t('admin.ingame_id')"
-                rules="required"
-                v-slot="{ value, errorMessage, handleChange, handleBlur }"
-              >
-                <div class="field">
-                  <label>{{ $t('admin.ingame_id') }}<span class="p-error"> *</span></label>
-                  <InputText
-                    :modelValue="value"
-                    @update:modelValue="handleChange"
-                    @blur="handleBlur"
-                    :class="errorMessage && 'p-invalid'"
-                  />
-                  <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                </div>
-              </VeeField>
-              <div class="field">
-                <label>{{ $t('admin.servers') }}<span class="p-error"> *</span></label>
-                <MultiSelect
-                  v-model="group.servers"
-                  display="chip"
-                  :filter="true"
-                  :options="serverOptions"
-                  optionLabel="name"
-                  :placeholder="$t('admin.choose_servers')"
-                  class="p-column-filter"
-                  appendTo="body"
-                >
-                  <template #option="slotProps">
-                    <div class="p-multiselect-representative-option">
-                      <IconAvatar :path="slotProps.option.icon" />
-                      <span class="ml-2">{{ slotProps.option.name }} (#{{ slotProps.option.id }})</span>
-                    </div>
-                  </template>
-                </MultiSelect>
-              </div>
-              <div class="field">
-                <label>{{ $t('admin.available_periods') }}</label>
-                <MultiSelect
-                  v-model="group.periods"
-                  display="chip"
-                  :filter="true"
-                  :options="periods"
-                  optionLabel="name"
-                  :placeholder="$t('admin.choose_periods')"
-                  class="p-column-filter"
-                  appendTo="body"
-                ></MultiSelect>
-              </div>
-              <div class="field">
-                <label>{{ $t('admin.menu_kits') }}</label>
-                <MultiSelect
-                  v-model="group.kits"
-                  display="chip"
-                  :filter="true"
-                  :options="kits"
-                  optionLabel="name"
-                  dataKey="id"
-                  :placeholder="$t('admin.choose_kits')"
-                  class="p-column-filter"
-                  appendTo="body"
-                ></MultiSelect>
-              </div>
-              <div class="field">
-                <PermissionsPicker
-                  v-model="group.web_perms"
-                  only="player"
-                  :label="$t('admin.inject_web_rights')"
-                  :disabled="!canEditPerms(updateMode)"
-                />
-              </div>
-              <div class="field">
-                <label class="flex align-items-center gap-1">
-                  {{ $t('admin.donate_web_role') }}
-                  <i v-tooltip.right="$t('admin.donate_web_role_hint')" class="pi pi-question-circle text-color-secondary" />
-                </label>
-                <Select
-                  v-model="group.web_role_id"
-                  :options="roleOptions"
-                  optionDisabled="locked"
-                  optionLabel="name"
-                  optionValue="id"
-                  :placeholder="$t('admin.choose_role')"
-                  appendTo="body"
-                  :disabled="!canEditPerms(updateMode)"
-                  showClear
-                />
-              </div>
-              <ColorField
-                v-if="staffRole"
-                v-model="group.color"
-                :label="$t('admin.staff_color')"
-                :hint="$t('admin.staff_color_hint')"
-                :placeholder="$t('admin.role_color_empty')"
-              />
-            </template>
-
-            <template #content>
-              <div class="field">
-                <label>{{ $t('admin.description') }}</label>
-                <RichEditor v-model="group.description" height="220px" />
-              </div>
-              <div class="field">
-                <label>{{ $t('admin.features_block') }}</label>
-                <Button @click="addFeature" icon="pi pi-plus" class="p-button-rounded p-button-text" />
-                <DataTable
-                  :value="group.features"
-                  editMode="row"
-                  @row-reorder="onRowReorder"
-                  v-model:editingRows="features"
-                  @row-edit-save="onFeatureEditSave"
-                  responsiveLayout="scroll"
-                >
-                  <Column :style="{ width: '3rem' }" :rowReorder="true" headerStyle="width: 3rem" />
-                  <Column field="title" :header="$t('admin.heading')" :style="{ width: '40%' }">
-                    <template #editor="slotProps">
-                      <InputText v-model="slotProps.data[slotProps.field]" />
-                    </template>
-                  </Column>
-                  <Column field="description" :header="$t('admin.description')" :style="{ width: '50%' }">
-                    <template #editor="slotProps">
-                      <Textarea v-model="slotProps.data[slotProps.field]" :autoResize="true" />
-                    </template>
-                  </Column>
-                  <Column :rowEditor="true" :style="{ width: '10%', 'min-width': '8rem' }" :bodyStyle="{ 'text-align': 'right' }"></Column>
-                  <Column v-if="!features || !features.length" :style="{ width: '3rem' }" :bodyStyle="{ 'text-align': 'center' }">
-                    <template #body="slotProps">
-                      <Button
-                        @click="removeFeature(slotProps.index)"
-                        icon="pi pi-trash"
-                        class="p-button-rounded p-button-text p-button-danger"
-                      />
-                    </template>
-                  </Column>
-                </DataTable>
-              </div>
-            </template>
-
-            <template #price>
-              <div class="field-checkbox">
-                <Checkbox :binary="true" v-model="group.purchasable" :inputId="'group-purchasable'" :disabled="!canEditPrice(updateMode)" />
-                <label :for="'group-purchasable'">{{ $t('admin.donate_purchasable') }}<FieldLock :allowed="canEditPrice(updateMode)" /></label>
-              </div>
-              <p v-if="group.purchasable === false" class="text-color-secondary">{{ $t('admin.donate_manual_only') }}</p>
-              <div class="grid" v-if="group.purchasable !== false">
-                <div class="col-6">
-                  <VeeField
-                    v-model="group.price"
-                    name="price"
-                    :label="$t('admin.price')"
-                    rules="required|min:0.01"
-                    v-slot="{ value, errorMessage, handleChange, handleBlur }"
-                  >
-                    <div class="field">
-                      <label>{{ $t('admin.price') }}<span class="p-error"> *</span><FieldLock :allowed="canEditPrice(updateMode)" /></label>
-                      <InputNumber
-                        :disabled="!canEditPrice(updateMode)"
-                        :modelValue="value"
-                        @update:modelValue="handleChange"
-                        @input="handleChange($event.value)"
-                        @blur="handleBlur"
-                        mode="decimal"
-                        :minFractionDigits="realDecimals"
-                        :maxFractionDigits="realDecimals"
-                        :class="errorMessage && 'p-invalid'"
-                      />
-                      <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                    </div>
-                  </VeeField>
-                </div>
-                <div class="col-6">
-                  <VeeField
-                    v-model="group.sale"
-                    name="sale"
-                    :label="$t('admin.sale')"
-                    rules="min_value:0|max_value:99"
-                    v-slot="{ value, errorMessage, handleChange, handleBlur }"
-                  >
-                    <div class="field">
-                      <label>{{ $t('admin.sale') }}<FieldLock :allowed="canEditPrice(updateMode)" /></label>
-                      <InputNumber
-                        :disabled="!canEditPrice(updateMode)"
-                        suffix=" %"
-                        :useGrouping="false"
-                        :modelValue="value"
-                        @update:modelValue="handleChange"
-                        @input="handleChange($event.value)"
-                        @blur="handleBlur"
-                        :class="errorMessage && 'p-invalid'"
-                      />
-                      <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                    </div>
-                  </VeeField>
-                </div>
-              </div>
-              <div class="field">
-                <VeeField
-                  v-model="group.virtual_percent"
-                  name="virtual_percent"
-                  :label="$t('admin.percent')"
-                  rules="min_value:0|max_value:100"
-                  v-slot="{ value, errorMessage, handleChange, handleBlur }"
-                >
-                  <label>{{ $t('admin.virtual_percent') }}</label>
-                  <InputNumber
-                    suffix=" %"
-                    :useGrouping="false"
-                    :modelValue="value"
-                    @update:modelValue="handleChange"
-                    @input="handleChange($event.value)"
-                    @blur="handleBlur"
-                    :class="errorMessage && 'p-invalid'"
-                  />
-                  <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                  <small>{{ $t('admin.virtual_percent_hint') }}</small>
-                </VeeField>
-              </div>
-              <div class="field">
-                <VeeField
-                  v-model="group.referal_percent"
-                  name="referal_percent"
-                  :label="$t('admin.referal_percent')"
-                  rules="min_value:0|max_value:100"
-                  v-slot="{ value, errorMessage, handleChange, handleBlur }"
-                >
-                  <label>{{ $t('admin.referal_percent') }}</label>
-                  <InputNumber
-                    suffix=" %"
-                    :useGrouping="false"
-                    :modelValue="value"
-                    @update:modelValue="handleChange"
-                    @input="handleChange($event.value)"
-                    @blur="handleBlur"
-                    :class="errorMessage && 'p-invalid'"
-                  />
-                  <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                  <small>{{ $t('admin.referal_percent_hint') }}</small>
-                </VeeField>
-              </div>
-              <div class="field-checkbox">
-                <Checkbox :binary="true" v-model="group.hidden" inputId="group-hidden" />
-                <label for="group-hidden" class="flex align-items-center gap-1">
-                  {{ $t('admin.hidden_item') }}
-                  <i v-tooltip.right="$t('admin.hidden_item_hint')" class="pi pi-question-circle text-color-secondary" />
-                </label>
-              </div>
-              <div class="field-checkbox">
-                <Checkbox :binary="true" v-model="group.giftable" :disabled="group.purchasable === false" inputId="group-giftable" />
-                <label for="group-giftable">{{ $t('admin.giftable') }}</label>
-              </div>
-              <div class="field-checkbox">
-                <Checkbox :binary="true" v-model="group.regiftable" inputId="group-regiftable" :disabled="group.purchasable === false || !group.giftable" />
-                <label for="group-regiftable" class="flex align-items-center gap-1">
-                  {{ $t('admin.regiftable') }}
-                  <i v-tooltip.right="$t('admin.regiftable_hint')" class="pi pi-question-circle text-color-secondary" />
-                </label>
-              </div>
-            </template>
-
-            <template #translation>
-              <ContentTranslationFields :translations="translations" />
-            </template>
-
-            <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
-              <Button
-                :disabled="loading || !meta.valid || !group.servers.length"
-                :label="$t('common.save')"
-                icon="pi pi-check"
-                @click="updateMode ? updateGroup() : createGroup()"
-              />
-            </template>
-          </SectionedDialog>
-        </VeeForm>
-      </div>
-    </div>
+    <DonateGroupDialog ref="editor" :servers="servers" :periods="periods" :kits="kits" :roles="roles" @saved="refresh" />
+    <UIconDialog
+      v-model:visible="iconOpen"
+      :header="t('admin.group_icon')"
+      :entity="iconGroup"
+      :endpoint="`${DONATE_URLS.groups}/icon`"
+      @changed="refresh"
+    />
   </div>
 </template>
 
-<script>
-import { Form, Field } from 'vee-validate'
+<script setup lang="ts">
+import type { DataTableRowReorderEvent } from 'primevue/datatable'
+import type { RowAction } from '~/components/ui/RowActions.vue'
+import { DONATE_URLS } from '~/constants/donate'
+import { availabilityOf } from '~/constants/status/donate'
+import { DEFAULT_ROWS, ROWS_PER_PAGE_OPTIONS } from '~/constants/table'
+import type { DonateGroupRow, DonateKitRow, DonatePeriodRow, DonateRole, DonateServer } from '~/types/donate'
 
-export default {
-  components: {
-    VeeForm: Form,
-    VeeField: Field,
+const { t } = useI18n()
+const { money } = useFormat()
+const { can, canOn } = usePermissions()
+
+useHead({ title: computed(() => t('admin.menu_donate_groups')) })
+
+const list = useDonateList<
+  DonateGroupRow,
+  { servers: DonateServer[]; periods: DonatePeriodRow[]; kits: DonateKitRow[]; roles: DonateRole[] }
+>({
+  url: DONATE_URLS.groups,
+  lookups: {
+    servers: DONATE_URLS.servers,
+    periods: DONATE_URLS.periods,
+    kits: DONATE_URLS.kits,
+    roles: { url: DONATE_URLS.roles, optional: true },
   },
-  setup() {
-    const translations = useContentTranslations('donate_group')
+})
+const { items, rows, search, searching, loading, loaded } = list
+const { servers, periods, kits, roles } = list.lookups
 
-    const { $t } = useNuxtApp()
+const selected = useSelection<DonateGroupRow>(rows)
+const editor = ref<{ open: (row?: DonateGroupRow | null) => Promise<void> }>()
+const iconOpen = ref(false)
+const iconGroup = ref<DonateGroupRow | null>(null)
 
-    useHead({ title: computed(() => $t('admin.menu_donate_groups')) })
-    const config = useRuntimeConfig()
-    const createScope = useServerScope('panel.donate.groups.create')
-    const updateScope = useServerScope('panel.donate.groups.update')
+const canDeleteMany = computed(() => can('panel.donate.groups.delete.many'))
+const reorderable = computed(() => can('panel.donate.sort') && !searching.value)
 
-    const access = useAccess({
-      canCreate: 'panel.donate.groups.create',
-      canUpdate: 'panel.donate.groups.update',
-      canDelete: 'panel.donate.groups.delete',
-      canDeleteMany: 'panel.donate.groups.delete.many',
-      canSort: 'panel.donate.sort',
-    })
+const { remove, removeMany } = useBulkRemoval<DonateGroupRow>({
+  url: DONATE_URLS.groups,
+  selected,
+  reload: list.load,
+  removedKey: 'admin.group_deleted',
+  removedManyKey: 'admin.groups_deleted',
+})
 
-    const scoped = useScopedAccess({
-      canUpdateOn: 'panel.donate.groups.update',
-      canDeleteOn: 'panel.donate.groups.delete',
-    })
-
-    const fields = useFieldAccess('donate_group', {
-      canEditPrice: 'price',
-      canEditPerms: 'web_perms',
-    })
-
-    return {
-      ...access,
-      ...scoped,
-      ...fields,
-      createScope,
-      updateScope,
-      translations,
-      realDecimals: config.public.realDecimals,
-    }
-  },
-  data() {
-    return {
-      groups: null,
-      roles: [],
-      loading: true,
-      selected: null,
-      updateMode: false,
-      fileDialog: false,
-      group: {
-        id: null,
-        name: null,
-        ingame_id: null,
-        description: null,
-        price: null,
-        purchasable: true,
-        icon: null,
-        sale: null,
-        features: [],
-        servers: [],
-        web_perms: [],
-        web_role_id: null,
-        kits: [],
-        periods: [],
-        virtual_percent: null,
-        referal_percent: null,
-        hidden: false,
-        giftable: true,
-        regiftable: true,
-        color: null,
-      },
-      groupDialog: false,
-      section: 'main',
-      servers: null,
-      periods: null,
-      kits: null,
-      features: [],
-    }
-  },
-  mounted() {
-    this.load()
-  },
-  computed: {
-    roleOptions() {
-      return [{ id: null, name: '—' }, ...(this.roles || []).map((role) => ({ ...role, locked: role.grantable === false }))]
+function actionsFor(group: DonateGroupRow): RowAction[] {
+  const editable = canOn('panel.donate.groups.update', group.servers)
+  return [
+    {
+      key: 'edit',
+      inline: true,
+      label: t('admin.edit'),
+      icon: 'pi pi-pencil',
+      allowed: editable,
+      command: () => editor.value?.open(group),
     },
-
-    serverOptions() {
-      const scope = this.updateMode ? this.updateScope : this.createScope
-
-      if (!scope) return this.servers
-
-      const attached = (this.group?.servers || []).map((server) => server.id || server)
-
-      return this.servers.filter((server) => scope.includes(server.id) || attached.includes(server.id))
+    { key: 'icon', label: t('admin.group_icon'), icon: 'pi pi-images', allowed: editable, command: () => openIcon(group) },
+    {
+      key: 'delete',
+      label: t('admin.delete'),
+      icon: 'pi pi-trash',
+      danger: true,
+      allowed: canOn('panel.donate.groups.delete', group.servers),
+      command: () => remove(group),
     },
-
-    staffRole() {
-      return Boolean((this.roles || []).find((role) => role.id === this.group.web_role_id)?.staff)
-    },
-
-    sections() {
-      const isDefault = this.translations.isDefault
-
-      return [
-        { key: 'main', label: 'admin.section_main', icon: 'pi pi-info-circle', hidden: !isDefault },
-        { key: 'content', label: 'admin.section_content', icon: 'pi pi-align-left', hidden: !isDefault },
-        { key: 'price', label: 'admin.section_price', icon: 'pi pi-wallet', hidden: !isDefault },
-        { key: 'translation', label: 'admin.section_translation', icon: 'pi pi-language', hidden: isDefault },
-      ]
-    },
-  },
-  methods: {
-    async load() {
-      this.loading = true
-      try {
-        this.groupDialog = false
-        this.fileDialog = false
-        this.groups = await this.$api.get('/donates/groups').then((res) => res.data)
-        this.kits = await this.$api.get('/donates/group-kits').then((res) => res.data)
-        this.periods = await this.$api.get('/donates/periods').then((res) => res.data)
-        this.servers = await this.$api.get('/servers').then((res) => res.data)
-        this.roles = await this.$api
-          .get('/admin/roles', { silent: true })
-          .then((res) => res.data)
-          .catch(() => [])
-      } catch (error) {
-        if (error.response?.status !== 403) {
-          this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-        }
-      } finally {
-        this.loading = false
-      }
-    },
-    async onGroupReorder(event) {
-      this.loading = true
-      await this.$api.post('/donates/groups/sort', {
-        items: event.value.map((g, priority) => ({
-          id: g.id,
-          priority,
-        })),
-      })
-      this.load()
-    },
-    onRowReorder(event) {
-      this.group.features = event.value
-    },
-    onFeatureEditSave(event) {
-      const { newData, index } = event
-      this.group.features[index] = newData
-    },
-    addFeature() {
-      this.group.features.push({
-        title: null,
-        description: null,
-      })
-    },
-    removeFeature(index) {
-      this.group.features.splice(index, 1)
-      this.features = []
-    },
-    hideDialog() {
-      this.groupDialog = false
-      this.features = []
-    },
-    async uploadIcon(event) {
-      const formData = new FormData()
-      formData.append('file', event.files[0])
-
-      try {
-        await this.$api.patch(`/donates/groups/icon/` + this.group.id, formData, {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        })
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.image_updated'),
-          life: 3000,
-        })
-        await this.load()
-      } catch {
-        this.fileDialog = false
-        this.$toast.add({
-          severity: 'error',
-          detail: this.$t('admin.images_only'),
-          life: 3000,
-        })
-      }
-    },
-    async removeIcon() {
-      try {
-        await this.$api.delete(`/donates/groups/icon/` + this.group.id)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.image_deleted'),
-          life: 3000,
-        })
-        await this.load()
-      } catch (error) {
-        if (error.response?.status !== 403) {
-          this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-        }
-      }
-    },
-    async openFileDialog(group) {
-      this.group = this.$_.pick(group, this.$_.deepKeys(this.group))
-      this.fileDialog = true
-    },
-    async openDialog(group = null) {
-      this.updateMode = !!group
-      if (group) {
-        this.group = this.$_.pick(await this.$api.get('/donates/groups/' + group.id).then((res) => res.data), this.$_.deepKeys(this.group))
-        if (!this.group.features) this.group.features = []
-      } else {
-        this.group = {
-          id: null,
-          name: null,
-          ingame_id: null,
-          description: null,
-          icon: null,
-          price: null,
-          purchasable: true,
-          sale: null,
-          features: [],
-          servers: [],
-          web_perms: [],
-          web_role_id: null,
-          kits: [],
-          periods: [],
-          virtual_percent: null,
-          referal_percent: null,
-          hidden: false,
-        giftable: true,
-          regiftable: true,
-            color: null,
-        }
-      }
-      this.translations.attach(this.group)
-      await this.translations.load(group ? group.id : null)
-      this.groupDialog = true
-    },
-    async createGroup() {
-      this.loading = true
-      try {
-        const { data: created } = await this.$api.post('/donates/groups', {
-          ...this.group,
-          features:
-            this.group.features && this.group.features.length ? this.group.features.map((row, priority) => ({ ...row, priority })) : [],
-          kits: this.group.kits.map((kit) => kit.id),
-          periods: this.group.periods.map((period) => period.id),
-          servers: this.group.servers.map((server) => server.id),
-        })
-
-        await this.translations.save(created.id)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.group_created'),
-          life: 3000,
-        })
-        await this.load()
-      } catch (err) {
-        this.loading = false
-        this.$utils.notifyError(err, this.$t('admin.invalid_data'))
-      }
-    },
-    async updateGroup() {
-      this.loading = true
-      try {
-        await this.$api.patch('/donates/groups/' + this.group.id, {
-          ...this.$_.omit(this.group, 'id'),
-          features:
-            this.group.features && this.group.features.length ? this.group.features.map((row, priority) => ({ ...row, priority })) : [],
-          kits: this.group.kits.map((kit) => kit.id),
-          periods: this.group.periods.map((period) => period.id),
-          servers: this.group.servers.map((server) => server.id),
-        })
-
-        await this.translations.save(this.group.id)
-        this.$toast.add({
-          severity: 'success',
-          detail: this.$t('admin.group_updated'),
-          life: 3000,
-        })
-        await this.load()
-      } catch (err) {
-        this.loading = false
-        this.$utils.notifyError(err, this.$t('admin.invalid_data'))
-      }
-    },
-    async removeMany() {
-      this.$confirm.require({
-        message: this.$t('admin.irreversible'),
-        header: this.$t('admin.delete_many', { count: this.selected.length }),
-        icon: 'pi pi-exclamation-triangle',
-        accept: async () => {
-          this.loading = true
-          try {
-            await this.$api.delete('/donates/groups/bulk', {
-              data: {
-                items: this.selected.map((group) => group.id),
-              },
-            })
-            this.$toast.add({
-              severity: 'success',
-              detail: this.$t('admin.groups_deleted'),
-              life: 3000,
-            })
-            this.selected = []
-          } catch (error) {
-            if (error.response?.status !== 403) {
-              this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-            }
-          }
-          await this.load()
-        },
-      })
-    },
-    async removeGroup(id) {
-      this.$confirm.require({
-        message: this.$t('admin.irreversible'),
-        header: this.$t('admin.confirm_delete'),
-        icon: 'pi pi-exclamation-triangle',
-        accept: async () => {
-          this.loading = true
-          try {
-            await this.$api.delete('/donates/groups/' + id)
-            this.$toast.add({
-              severity: 'success',
-              detail: this.$t('admin.group_deleted'),
-              life: 3000,
-            })
-          } catch (error) {
-            if (error.response?.status !== 403) {
-              this.$toast.add({ severity: 'error', detail: this.$t('error.request_failed'), life: 5000 })
-            }
-          }
-          await this.load()
-        },
-      })
-    },
-  },
+  ]
 }
+
+function openIcon(group: DonateGroupRow) {
+  iconGroup.value = group
+  iconOpen.value = true
+}
+
+function onReorder(event: DataTableRowReorderEvent) {
+  return list.reorder(event.value)
+}
+
+async function refresh() {
+  iconOpen.value = false
+  await list.load()
+}
+
+onMounted(list.load)
 </script>
+
+<style scoped>
+.donate-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.donate-groups__entity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.donate-groups__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.donate-groups__name {
+  color: var(--u-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.donate-groups :deep(.donate-groups__money) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.donate-groups :deep(.donate-groups__money .p-datatable-column-header-content) {
+  justify-content: flex-end;
+}
+</style>

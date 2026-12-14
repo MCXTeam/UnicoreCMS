@@ -26,8 +26,6 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { NEWS_PANEL_SCOPE } from 'unicore-common';
 import { Public } from 'src/auth/decorators/public.decorator';
-import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import { User } from '../users/entities/user.entity';
 import { Permissions } from '../roles/decorators/permission.decorator';
 import { matchPermission } from '../roles/guards/permisson.guard';
 import { NewsInput } from './dto/news.input';
@@ -102,18 +100,17 @@ export class NewsController {
   )
   async create(
     @Req() request: any,
-    @CurrentUser() user: User,
     @Body() body: NewsInput,
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.newsService.create(body, file, Boolean(user.superuser), await matchPermission(['panel.news.publish'], request));
+    return this.newsService.create(body, file, await matchPermission(['panel.news.code'], request), await matchPermission(['panel.news.publish'], request));
   }
 
   @Audit({ action: 'content.update', target: 'news', param: 'id' })
   @Patch(':id')
   @Permissions(['panel.access', 'panel.news.update'])
-  update(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number, @Body() body: NewsInput) {
-    return this.newsService.update(id, body, Boolean(user.superuser));
+  async update(@Req() request: any, @Param('id', ParseIntPipe) id: number, @Body() body: NewsInput) {
+    return this.newsService.update(id, body, await matchPermission(['panel.news.code'], request));
   }
 
   @Permissions(['panel.access', 'panel.news.publish'])

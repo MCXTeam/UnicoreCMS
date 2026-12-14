@@ -6,9 +6,7 @@ import { AuditClass } from 'unicore-common';
 export const TOTP_WINDOW = 1;
 export const TOTP_CODE_MAX_LENGTH = 10;
 export const TOTP_STEP_SECONDS = 30;
-export const TOTP_DIGITS = 6;
 export const TOTP_SECRET_BYTES = 20;
-export const REQUIRE_2FA = 'require2fa';
 
 export const REFRESH_ROTATION_LEEWAY_MS = 30_000;
 
@@ -117,7 +115,7 @@ export const EMAIL_CHANGE_WRONG_PASSWORD = 'error.email_password';
 
 export const COOKIE_PAIR_SEPARATOR = ';';
 export const COOKIE_VALUE_SEPARATOR = '=';
-export { REFRESH_COOKIE, CSRF_COOKIE, CSRF_HEADER } from 'unicore-common/auth';
+export { REFRESH_COOKIE, CSRF_COOKIE, CSRF_HEADER, REQUIRE_2FA, TOTP_DIGITS } from 'unicore-common/auth';
 export const CSRF_TOKEN_BYTES = 32;
 export const COOKIE_SAMESITE_SAME_ORIGIN = 'lax';
 export const COOKIE_SAMESITE_CROSS_SITE = 'none';

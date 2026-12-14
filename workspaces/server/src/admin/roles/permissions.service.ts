@@ -28,12 +28,10 @@ export class PermissionsService {
     const panel =
       superuser || (await matchPermission([['panel.users.grant.panel', 'panel.roles.grant.panel'], { or: true }], request));
 
-    return permissionEntries()
-      .filter((entry) => panel || isPlayerPermission(entry.key))
-      .map((entry) => ({
-        ...entry,
-        grantable: superuser || isPlayerPermission(entry.key) || satisfiesPermission(granted, entry.key),
-      }));
+    return permissionEntries().map((entry) => ({
+      ...entry,
+      grantable: superuser || isPlayerPermission(entry.key) || (panel && satisfiesPermission(granted, entry.key)),
+    }));
   }
 
   async catalog(request: any): Promise<PermissionCatalog> {
