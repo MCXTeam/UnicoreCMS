@@ -1,6 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <Dialog class="u-dialog-sm" v-model:visible="visible" modal :closable="false" :header="t('admin.vote_dialog')">
+    <Dialog class="u-dialog-sm" v-model:visible="visible" modal :closable="false" :header="header">
       <div class="vote-dialog">
         <UFormField
           v-model="draft.place"
@@ -63,6 +63,7 @@ const draftOf = (gift: VoteGiftRow | null): VoteGiftDraft => ({
 })
 
 const draft = ref<VoteGiftDraft>(draftOf(props.gift))
+const header = useDialogHeader('admin.dialog_new_reward', visible, () => ({ editing: props.gift !== null }))
 
 watch(visible, (open) => {
   if (open) draft.value = draftOf(props.gift)

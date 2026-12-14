@@ -18,8 +18,8 @@ defineSlots<{ default?: () => unknown }>()
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
-  padding: 0 9px;
+  height: var(--u-h-xs);
+  padding: 0 8px;
   border-radius: 999px;
   font-size: var(--u-t-xs);
   font-weight: 600;

@@ -1,5 +1,5 @@
 <template>
-  <Dialog class="u-dialog-lg" v-model:visible="visible" modal :header="`${t('admin.rcon_queue')} · ${serverId ?? ''}`">
+  <Dialog class="u-dialog-lg" v-model:visible="visible" modal :header="`${t('admin.rcon_queue')} · ${serverName ?? serverId ?? ''}`">
     <div class="queue">
       <div class="queue__bar">
         <p class="queue__hint">{{ t('admin.rcon_queue_hint') }}</p>
@@ -18,7 +18,7 @@
             severity="secondary"
             size="small"
             :loading="queue.retrying.value"
-            @click="queue.retryFailed()"
+            @click="retryFailed"
           />
         </div>
       </div>
@@ -65,12 +65,18 @@
 <script setup lang="ts">
 import { RCON_COMMAND_STATUS } from '~/constants/status/servers'
 
-const props = defineProps<{ serverId: string | null }>()
+const props = defineProps<{ serverId: string | null; serverName?: string }>()
 const visible = defineModel<boolean>('visible', { default: false })
 
 const { t } = useI18n()
 const { dateTime } = useFormat()
 const queue = useRconQueue(() => props.serverId)
+const { refresh: refreshAttention } = useAttention()
+
+async function retryFailed() {
+  await queue.retryFailed()
+  await refreshAttention()
+}
 
 const statusOf = (status: number) => RCON_COMMAND_STATUS[status] ?? RCON_COMMAND_STATUS[0]
 

@@ -1,6 +1,6 @@
 <template>
   <UCan perm="panel.users.ban">
-    <UPanel :title="t('punishments.account')">
+    <UPanel class="users-ban-panel" :title="t('punishments.account')">
       <template #header-meta>
         <UStatus :tone="user.ban ? 'error' : 'done'" :label="t(user.ban ? 'admin.user_account_banned' : 'admin.user_account_active')" />
       </template>

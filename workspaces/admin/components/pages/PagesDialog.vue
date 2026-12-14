@@ -1,6 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="t('admin.page_dialog')" size="lg" closable>
+    <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="header" size="lg" closable>
       <template #before>
         <LocaleEditorBar
           v-model="translations.locale"
@@ -26,10 +26,12 @@
           <InputText :id="id" :modelValue="value" @update:modelValue="update" @blur="blur" />
         </UFormField>
         <UField :hint="page.full_size ? t('admin.full_size_hint') : undefined">
-          <div class="pages-dialog__check">
-            <Checkbox :modelValue="page.full_size" inputId="page-full-size" binary @update:modelValue="setFullSize" />
-            <label for="page-full-size">{{ t('admin.page_full_size') }}</label>
-          </div>
+          <UCheck
+            :modelValue="page.full_size"
+            @update:modelValue="setFullSize"
+            inputId="page-full-size"
+            :label="t('admin.page_full_size')"
+          />
         </UField>
         <UField :label="t('admin.meta_description')" v-slot="{ id }">
           <Textarea :id="id" v-model="page.description" autoResize rows="2" />
@@ -79,6 +81,11 @@ const section = ref('main')
 const mode = ref<ContentMode>('visual')
 
 const updating = computed(() => page.value.id !== null)
+const header = useDialogHeader('admin.dialog_new_page', visible, () => ({
+  id: page.value.id,
+  editing: updating.value,
+  name: page.value.title,
+}))
 const setFullSize = useFullSizeContent(page, 'content', mode)
 
 const sections = computed(() => {
@@ -129,10 +136,4 @@ async function save() {
 defineExpose({ open })
 </script>
 
-<style scoped>
-.pages-dialog__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-</style>
+<style scoped></style>

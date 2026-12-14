@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { AuditActorType, AuditChanges, AuditClass, AuditStatus, auditActionClass } from 'unicore-common';
+import { AuditActorType, AuditChanges, AuditClass, AuditStatus, auditActionClass, AUDIT_USER_TYPE } from 'unicore-common';
 import {
   AUDIT_CLIENT_MAX_LENGTH,
   AUDIT_IDENTIFIER_MAX_LENGTH,
@@ -84,7 +84,7 @@ export class AuditService {
 
     const user = req.user as { uuid?: string; username?: string } | undefined;
 
-    if (user?.uuid) return { type: 'user', id: user.uuid, name: user.username };
+    if (user?.uuid) return { type: AUDIT_USER_TYPE, id: user.uuid, name: user.username };
 
     return { type: 'system' };
   }
@@ -95,7 +95,7 @@ export class AuditService {
     this.record({
       action: options.launcher ? 'auth.login.launcher' : 'auth.login',
       status,
-      actor: { type: 'user', id: options.user?.uuid, name: options.user?.username ?? options.login },
+      actor: { type: AUDIT_USER_TYPE, id: options.user?.uuid, name: options.user?.username ?? options.login },
       ip: options.ip,
       client: options.launcher ? launcherClient(options.launcher) : clientName(options.agent),
       meta: { totp: options.totp, reason: options.reason, launcher: options.launcher },

@@ -1,6 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="t('admin.news_dialog')" size="md" closable>
+    <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="header" size="md" closable>
       <template #before>
         <LocaleEditorBar
           v-model="translations.locale"
@@ -20,16 +20,15 @@
           <Textarea :id="id" v-model="news.short_description" autoResize rows="3" />
         </UField>
         <UField :hint="news.full_size ? t('admin.full_size_hint') : undefined">
-          <div class="news-dialog__check">
-            <Checkbox :modelValue="news.full_size" inputId="news-full-size" binary @update:modelValue="setFullSize" />
-            <label for="news-full-size">{{ t('admin.news_full_size') }}</label>
-          </div>
+          <UCheck
+            :modelValue="news.full_size"
+            @update:modelValue="setFullSize"
+            inputId="news-full-size"
+            :label="t('admin.news_full_size')"
+          />
         </UField>
         <UField :hint="t('admin.news_hidden_hint')">
-          <div class="news-dialog__check">
-            <Checkbox v-model="news.hidden" inputId="news-hidden" binary />
-            <label for="news-hidden">{{ t('admin.news_hidden') }}</label>
-          </div>
+          <UCheck v-model="news.hidden" inputId="news-hidden" :label="t('admin.news_hidden')" />
         </UField>
       </template>
 
@@ -102,6 +101,11 @@ const selectedTargets = ref<number[]>([])
 const pendingImage = ref<File | null>(null)
 
 const updating = computed(() => news.value.id !== null)
+const header = useDialogHeader('admin.dialog_new_news', visible, () => ({
+  id: news.value.id,
+  editing: updating.value,
+  name: news.value.title,
+}))
 const setFullSize = useFullSizeContent(news, 'description', mode)
 
 const sections = computed(() => {
@@ -155,10 +159,4 @@ async function save() {
 defineExpose({ open })
 </script>
 
-<style scoped>
-.news-dialog__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-</style>
+<style scoped></style>

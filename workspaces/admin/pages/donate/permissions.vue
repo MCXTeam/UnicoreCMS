@@ -1,6 +1,6 @@
 <template>
   <div class="donate-permissions">
-    <UPageHeader :title="t('admin.menu_donate_permissions')" :count="loaded ? items.length : undefined">
+    <UPageHeader :count="loaded ? items.length : undefined">
       <template #actions>
         <UCan perm="panel.donate.permissions.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="editor?.open()" />
@@ -27,7 +27,7 @@
         @row-reorder="onReorder"
       >
         <template #empty>
-          <UEmpty icon="pi pi-key" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-key" v-bind="list.stateBindings.value" />
         </template>
         <Column v-if="reorderable" rowReorder headerStyle="width: 44px" />
         <Column v-if="canDeleteMany" selectionMode="multiple" headerStyle="width: 44px" />
@@ -78,7 +78,7 @@
 
 <script setup lang="ts">
 import type { DataTableRowReorderEvent } from 'primevue/datatable'
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { DONATE_URLS, PERMISSION_TYPES } from '~/constants/donate'
 import { availabilityOf } from '~/constants/status/donate'
 import { DEFAULT_ROWS, ROWS_PER_PAGE_OPTIONS } from '~/constants/table'
@@ -87,8 +87,6 @@ import type { DonateKitRow, DonatePeriodRow, DonatePermissionRow, DonateRole, Do
 const { t } = useI18n()
 const { money } = useFormat()
 const { can, canOn } = usePermissions()
-
-useHead({ title: computed(() => t('admin.menu_donate_permissions')) })
 
 const list = useDonateList<
   DonatePermissionRow,

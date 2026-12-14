@@ -1,12 +1,19 @@
 <template>
-  <div class="shell" :class="{ 'is-nav-open': navOpen }">
+  <div ref="shell" class="shell" :class="{ 'is-nav-open': navOpen }" @keydown.esc="closeNav">
     <ShellRail class="shell__rail" @search="paletteOpen = true" @navigate="navOpen = false" />
     <Transition name="u-fade">
-      <div v-if="navOpen" class="shell__scrim" aria-hidden="true" @click="navOpen = false" />
+      <div v-if="navOpen" class="shell__scrim" aria-hidden="true" @click="closeNav" />
     </Transition>
-    <main class="shell__field">
+    <main class="shell__field" :inert="navOpen">
       <header class="shell__topbar">
-        <Button icon="pi pi-bars" text :aria-label="t('footer.navigation')" @click="navOpen = true" />
+        <Button
+          class="shell__nav-toggle"
+          icon="pi pi-bars"
+          text
+          :aria-label="t('footer.navigation')"
+          :aria-expanded="navOpen"
+          @click="openNav"
+        />
         <NuxtLink to="/" class="shell__topbar-brand"><img src="/logo.png" alt="" width="26" height="26" />UnicoreCMS</NuxtLink>
         <Button icon="pi pi-search" text :aria-label="t('admin.search_everywhere')" @click="paletteOpen = true" />
       </header>
@@ -20,18 +27,50 @@
 
 <script setup lang="ts">
 import { useToast } from 'primevue/usetoast'
+import { RAIL_COMPACT_QUERY } from '~/constants/appearance'
 
 const { t } = useI18n()
 const route = useRoute()
 const toast = useToast()
+const shell = ref<HTMLElement>()
 const navOpen = ref(false)
 const paletteOpen = ref(false)
+const navOpenedByKeyboard = ref(false)
 const scrollLock = useScrollLock(import.meta.client ? document.body : null)
 const permissionCatalog = usePermissionCatalog()
+const navigationTitle = useNavigationTitle()
+
+useHead({ title: () => navigationTitle.value || undefined })
 
 onMounted(() => permissionCatalog.load())
 
-watch(navOpen, (open) => (scrollLock.value = open))
+useAttentionPolling()
+
+watch(navOpen, async (open) => {
+  scrollLock.value = open
+  if (!open) return
+  await nextTick()
+  shell.value
+    ?.querySelector<HTMLElement>('.shell__rail .shell-rail__search')
+    ?.focus({ focusVisible: navOpenedByKeyboard.value } as FocusOptions)
+})
+
+function openNav(event: MouseEvent) {
+  navOpenedByKeyboard.value = event.detail === 0
+  navOpen.value = true
+}
+
+async function closeNav(event?: Event) {
+  if (!navOpen.value) return
+  const byPointer = event instanceof MouseEvent && event.detail !== 0
+  navOpen.value = false
+  await nextTick()
+  shell.value?.querySelector<HTMLElement>('.shell__nav-toggle')?.focus({ focusVisible: !byPointer } as FocusOptions)
+}
+
+watch(useMediaQuery(RAIL_COMPACT_QUERY), (compact) => {
+  if (!compact) navOpen.value = false
+})
 
 watch(
   () => route.fullPath,
@@ -97,11 +136,16 @@ onKeyStroke(
     background: var(--u-shell);
     box-shadow: var(--u-shadow-dialog);
     transform: translateX(-100%);
-    transition: transform var(--u-dur-slow) var(--u-ease);
+    visibility: hidden;
+    transition:
+      transform var(--u-dur-slow) var(--u-ease),
+      visibility 0s linear var(--u-dur-slow);
   }
 
   .shell.is-nav-open .shell__rail {
     transform: none;
+    visibility: visible;
+    transition: transform var(--u-dur-slow) var(--u-ease);
   }
 
   .shell__scrim {

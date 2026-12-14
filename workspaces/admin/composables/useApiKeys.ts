@@ -1,4 +1,5 @@
 import type { ApiKeyDraft, ApiKeyRow, ServerOption } from '~/types/system'
+import { useLoadState } from '~/composables/useLoadState'
 
 export function useApiKeys() {
   const { $api } = useNuxtApp()
@@ -6,22 +7,22 @@ export function useApiKeys() {
   const { t } = useI18n()
   const keys = ref<ApiKeyRow[]>([])
   const servers = ref<ServerOption[]>([])
-  const loading = ref(false)
   const saving = ref(false)
-  const loaded = ref(false)
+  const { loading, loaded, failed, run, bindings } = useLoadState()
 
-  async function load() {
-    loading.value = true
-    try {
-      servers.value = (await $api.get('/servers')).data
-      keys.value = (await $api.get('/admin/api')).data
-      loaded.value = true
-    } catch (error) {
-      notify.error(error)
-    } finally {
-      loading.value = false
-    }
-  }
+  const load = () =>
+    run(
+      async () => ({
+        servers: (await $api.get<ServerOption[]>('/servers')).data,
+        keys: (await $api.get<ApiKeyRow[]>('/admin/api')).data,
+      }),
+      (result) => {
+        servers.value = result.servers
+        keys.value = result.keys
+      },
+    )
+
+  const stateBindings = bindings({ retry: load })
 
   async function create(draft: ApiKeyDraft) {
     saving.value = true
@@ -65,5 +66,5 @@ export function useApiKeys() {
     await load()
   }
 
-  return { keys, servers, loading, saving, loaded, load, create, update, remove }
+  return { keys, servers, loading, saving, loaded, failed, stateBindings, load, create, update, remove }
 }

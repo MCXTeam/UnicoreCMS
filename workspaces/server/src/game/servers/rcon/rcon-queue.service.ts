@@ -198,6 +198,26 @@ export class RconQueueService {
     });
   }
 
+  async countFailedByServer(servers: string[] | null): Promise<{ serverId: string; name: string; count: number }[]> {
+    if (servers && !servers.length) return [];
+
+    const query = this.queueRepository
+      .createQueryBuilder('command')
+      .innerJoin('command.server', 'server')
+      .select('command.serverId', 'serverId')
+      .addSelect('server.name', 'name')
+      .addSelect('COUNT(*)', 'count')
+      .where('command.status = :status', { status: RconCommandStatus.Failed })
+      .groupBy('command.serverId')
+      .addGroupBy('server.name');
+
+    if (servers) query.andWhere('command.serverId IN (:...servers)', { servers });
+
+    const rows = await query.getRawMany<{ serverId: string; name: string; count: string }>();
+
+    return rows.map((row) => ({ serverId: row.serverId, name: row.name, count: Number(row.count) }));
+  }
+
   async retryFailed(serverId: string): Promise<void> {
     await this.queueRepository.update(
       { serverId, status: RconCommandStatus.Failed },

@@ -15,7 +15,7 @@
           <span class="cases__count u-num">{{ option.count }}</span>
         </template>
       </SelectButton>
-      <USearch v-model="search" :placeholder="t('punishments.search')" @submit="applySearch" />
+      <USearch v-model="search" :placeholder="t('punishments.search')" @search="applySearch" />
       <Select
         :modelValue="filters.category"
         :options="categories"
@@ -63,7 +63,16 @@
       @page="filters.page = $event.page + 1"
     >
       <template #empty>
-        <UEmpty icon="pi pi-shield" :title="t(filters.tab === 'active' ? 'punishments.empty_active' : 'punishments.empty_history')" />
+        <UTableState
+          icon="pi pi-shield"
+          :title="t(filters.tab === 'active' ? 'punishments.empty_active' : 'punishments.empty_history')"
+          :loading="state.loading.value"
+          :loaded="state.loaded.value"
+          :failed="state.failed.value"
+          :query="filters.search"
+          @retry="state.load"
+          @reset="resetSearch"
+        />
       </template>
       <Column :header="t('players.player')">
         <template #body="{ data }"
@@ -154,6 +163,11 @@ function applySearch() {
   filters.page = 1
 }
 
+function resetSearch() {
+  search.value = ''
+  applySearch()
+}
+
 const scope = computed<(PunishmentScope & { label: string }) | null>({
   get: () => scopeOptions.value.find((area) => area.type === filters.scopeType && area.id === filters.scopeId) ?? null,
   set: (area) => {
@@ -164,7 +178,7 @@ const scope = computed<(PunishmentScope & { label: string }) | null>({
 })
 
 function open(row: PunishmentView) {
-  state.selected.value = row
+  state.select(row)
   detailsOpen.value = true
 }
 </script>

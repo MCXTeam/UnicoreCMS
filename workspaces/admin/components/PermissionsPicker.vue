@@ -39,91 +39,20 @@
           </div>
           <UEmpty v-else-if="!visibleGroups.length" key="empty" icon="pi pi-search" :title="t('admin.permissions_empty')" />
           <TransitionGroup v-else key="groups" name="u-list" tag="div" class="permissions__groups">
-            <UCollapse
-              v-for="group in visibleGroups"
-              :key="group.group"
-              :title="group.label"
-              :meta="`${state(group).enabled} / ${state(group).total}`"
-              :modelValue="isOpen(group.group)"
-              @update:modelValue="setOpen(group.group, $event)"
-            >
-              <div class="permissions__bulk">
-                <Button
-                  type="button"
-                  text
-                  size="small"
-                  severity="secondary"
-                  :icon="state(group).all ? 'pi pi-minus-circle' : 'pi pi-check-circle'"
-                  :label="t(state(group).all ? 'admin.permissions_group_clear' : 'admin.permissions_group_select')"
-                  :disabled="disabled || !state(group).managed"
-                  @click="toggleGroup(group)"
-                />
-              </div>
-              <TransitionGroup name="u-list" tag="ul" class="permissions__rows">
-                <li
-                  v-for="entry in group.permissions"
-                  :key="entry.key"
-                  class="permissions__row"
-                  :class="{ 'is-locked': selection.isLocked(entry), 'is-on': isOn(entry.key) }"
-                >
-                  <Checkbox
-                    binary
-                    :inputId="rowId(entry.key)"
-                    :modelValue="isOn(entry.key)"
-                    :disabled="disabled || selection.isLocked(entry)"
-                    @update:modelValue="toggle(entry.key)"
-                  />
-                  <label :for="rowId(entry.key)" class="permissions__text">
-                    <span class="permissions__name" :class="{ 'is-covered': isCovered(entry.key) }">{{ permissionLabel(entry.key) }}</span>
-                    <span class="permissions__key u-mono">{{ entry.key }}</span>
-                  </label>
-                  <span class="permissions__marks">
-                    <i
-                      v-if="permissionHint(entry.key)"
-                      v-tooltip.left="permissionHint(entry.key)"
-                      class="pi pi-info-circle permissions__info"
-                      tabindex="0"
-                      role="img"
-                      :aria-label="permissionHint(entry.key)"
-                    />
-                    <i
-                      v-if="selection.isLocked(entry)"
-                      v-tooltip.left="t('admin.access_requires', { permission: permissionLabel(entry.key) })"
-                      class="pi pi-lock permissions__lock"
-                      tabindex="0"
-                      role="img"
-                      :aria-label="t('admin.access_requires', { permission: permissionLabel(entry.key) })"
-                    />
-                    <UPill
-                      v-if="entry.danger"
-                      tone="wait"
-                      icon="pi pi-exclamation-triangle"
-                      v-tooltip.left="t('admin.permission_danger_hint')"
-                      >{{ t('admin.permission_danger') }}</UPill
-                    >
-                    <UPill v-else-if="entry.granted" tone="info" v-tooltip.left="t('admin.permission_granted_hint')">{{
-                      t('admin.permission_granted')
-                    }}</UPill>
-                    <UPill v-else-if="isCovered(entry.key)" tone="off">{{ t('admin.permission_covered') }}</UPill>
-                    <Transition name="u-fade">
-                      <Button
-                        v-if="entry.scope && isOn(entry.key)"
-                        type="button"
-                        text
-                        size="small"
-                        severity="secondary"
-                        icon="pi pi-server"
-                        :label="scopeIds(entry.key).length ? scopeLabel(entry.key) : undefined"
-                        :disabled="disabled"
-                        :aria-label="`${t(scopeTitleKey(entry.key))}: ${permissionLabel(entry.key)}`"
-                        v-tooltip.left="scopeHint(entry.key)"
-                        @click="openScope($event, entry.key)"
-                      />
-                    </Transition>
-                  </span>
-                </li>
-              </TransitionGroup>
-            </UCollapse>
+            <PermissionsGroup
+              v-for="view in groupViews"
+              :key="view.group.group"
+              :label="view.group.label"
+              :state="view.state"
+              :rows="view.rows"
+              :open="isOpen(view.group.group)"
+              :disabled="disabled"
+              :idPrefix="uid"
+              @update:open="setOpen(view.group.group, $event)"
+              @toggle="toggle"
+              @toggle-group="toggleGroup(view.group)"
+              @scope="openScope"
+            />
           </TransitionGroup>
         </Transition>
       </div>
@@ -155,6 +84,7 @@
 import { isPlayerPermission } from 'unicore-common/permissions'
 import { usePermissionCatalog, type PermissionGroupView, type PermissionScopeOption } from '~/composables/usePermissionCatalog'
 import { createPermissionSelection, matchesPermissionQuery } from '~/utils/permission-selection'
+import type { PermissionRowView } from '~/types/permissions'
 
 const SKELETON_LINES = [0, 1, 2, 3]
 const PUNISHMENT_PREFIX = 'panel.punishments.'
@@ -176,17 +106,8 @@ const props = withDefaults(
 const emit = defineEmits<{ 'update:modelValue': [string[]] }>()
 
 const { t } = useI18n()
-const {
-  groups,
-  permissions,
-  servers,
-  punishments,
-  loaded,
-  failed,
-  load,
-  label: permissionLabel,
-  hint: permissionHint,
-} = usePermissionCatalog()
+const confirm = useConfirmAction()
+const { groups, permissions, servers, punishments, loaded, failed, load, label: permissionLabel } = usePermissionCatalog()
 const uid = useId()
 
 const query = ref('')
@@ -233,7 +154,6 @@ const enabledCount = computed(() => entries.value.filter((entry) => isOn(entry.k
 const hasLocked = computed(() => entries.value.some(selection.value.isLocked))
 const searching = computed(() => Boolean(query.value.trim()))
 
-const rowId = (key: string) => `${uid}-${key}`
 const isOn = (key: string) => selection.value.isOn(patterns.value, key)
 const isCovered = (key: string) => selection.value.isCovered(patterns.value, key)
 const scopeIds = (key: string) => selection.value.scopeIds(patterns.value, key)
@@ -255,6 +175,30 @@ const state = (group: PermissionGroupView) => selection.value.groupState(pattern
 
 const isOpen = (group: string) => searching.value || openGroups.value.has(group)
 
+const groupViews = computed(() =>
+  visibleGroups.value.map((group) => ({
+    group,
+    state: state(group),
+    rows: group.permissions.map<PermissionRowView>((entry) => {
+      const on = isOn(entry.key)
+      return {
+        entry,
+        on,
+        covered: isCovered(entry.key),
+        locked: selection.value.isLocked(entry),
+        scope:
+          entry.scope && on
+            ? {
+                label: scopeIds(entry.key).length ? scopeLabel(entry.key) : undefined,
+                hint: scopeHint(entry.key),
+                title: t(scopeTitleKey(entry.key)),
+              }
+            : null,
+      }
+    }),
+  })),
+)
+
 function setOpen(group: string, open: boolean) {
   if (searching.value) return
 
@@ -273,7 +217,21 @@ function apply(next: string[]) {
 }
 
 const toggle = (key: string) => apply(selection.value.toggle(patterns.value, key))
-const toggleGroup = (group: PermissionGroupView) => apply(selection.value.toggleGroup(patterns.value, fullGroup(group)))
+async function toggleGroup(group: PermissionGroupView) {
+  const entries = fullGroup(group)
+  const risky = selection.value.groupState(patterns.value, entries).all ? [] : selection.value.dangerToEnable(patterns.value, entries)
+  const choice = risky.length
+    ? await confirm.choose({
+        header: t('admin.permissions_danger_group_title'),
+        message: t('admin.permissions_danger_group_message', { list: risky.map((entry) => permissionLabel(entry.key)).join(', ') }),
+        acceptLabel: t('admin.permissions_danger_group_accept'),
+        rejectLabel: t('admin.permissions_danger_group_reject'),
+        danger: true,
+      })
+    : 'reject'
+  if (choice === 'dismiss') return
+  apply(selection.value.toggleGroup(patterns.value, entries, choice === 'accept'))
+}
 const setScope = (key: string, ids: string[]) => apply(selection.value.setScope(patterns.value, key, ids))
 
 const isPunishmentScope = (key: string) => key.startsWith(PUNISHMENT_PREFIX)
@@ -378,87 +336,6 @@ function toggleScope(id: string) {
   gap: 8px;
 }
 
-.permissions__bulk {
-  display: flex;
-  justify-content: flex-end;
-  padding-bottom: 4px;
-}
-
-.permissions__rows {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.permissions__row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  min-width: 0;
-  padding: 6px 8px;
-  border-radius: var(--u-r-inner);
-  transition: background var(--u-dur) var(--u-ease);
-}
-
-.permissions__row:hover {
-  background: var(--u-panel-hover);
-}
-
-.permissions__text {
-  display: flex;
-  flex: 1 1 160px;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  cursor: pointer;
-}
-
-.permissions__row.is-locked .permissions__text {
-  cursor: default;
-}
-
-.permissions__name {
-  font-size: var(--u-t-sm);
-  font-weight: 500;
-  color: var(--u-ink);
-  overflow-wrap: anywhere;
-  transition: color var(--u-dur) var(--u-ease);
-}
-
-.permissions__name.is-covered,
-.permissions__row.is-locked .permissions__name {
-  color: var(--u-ink-2);
-}
-
-.permissions__key {
-  color: var(--u-ink-3);
-  font-size: var(--u-t-xs);
-  overflow-wrap: anywhere;
-}
-
-.permissions__marks {
-  display: flex;
-  flex: none;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.permissions__info,
-.permissions__lock {
-  border-radius: 4px;
-  color: var(--u-ink-3);
-  font-size: 13px;
-  cursor: help;
-}
-
 .permissions__note {
   display: flex;
   align-items: center;
@@ -477,7 +354,7 @@ function toggleScope(id: string) {
 .permissions__servers-title {
   color: var(--u-ink-2);
   font-size: var(--u-t-xs);
-  letter-spacing: 0.03em;
+  letter-spacing: var(--u-tracking-caps);
   text-transform: uppercase;
 }
 

@@ -1,27 +1,28 @@
 import type { WebhookDraft, WebhookKind, WebhookRow } from '~/types/system'
+import { useLoadState } from '~/composables/useLoadState'
 
-export function useWebhooks() {
+export function useWebhooks(search?: Ref<string>) {
   const { $api } = useNuxtApp()
   const notify = useNotify()
   const { t } = useI18n()
   const webhooks = ref<WebhookRow[]>([])
   const kinds = ref<WebhookKind[]>([])
-  const loading = ref(false)
   const saving = ref(false)
-  const loaded = ref(false)
+  const { loading, loaded, failed, run, bindings } = useLoadState()
 
-  async function load() {
-    loading.value = true
-    try {
-      kinds.value = (await $api.get('/admin/webhooks-list')).data
-      webhooks.value = (await $api.get('/admin/webhooks')).data
-      loaded.value = true
-    } catch (error) {
-      notify.error(error)
-    } finally {
-      loading.value = false
-    }
-  }
+  const load = () =>
+    run(
+      async () => ({
+        kinds: (await $api.get<WebhookKind[]>('/admin/webhooks-list')).data,
+        webhooks: (await $api.get<WebhookRow[]>('/admin/webhooks')).data,
+      }),
+      (result) => {
+        kinds.value = result.kinds
+        webhooks.value = result.webhooks
+      },
+    )
+
+  const stateBindings = bindings({ retry: load, search })
 
   async function save(draft: WebhookDraft, creating: boolean) {
     saving.value = true
@@ -44,5 +45,5 @@ export function useWebhooks() {
     return true
   }
 
-  return { webhooks, kinds, loading, saving, loaded, load, save }
+  return { webhooks, kinds, loading, saving, loaded, failed, stateBindings, load, save }
 }

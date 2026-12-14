@@ -1,29 +1,19 @@
 import type { ServerRow } from '~/types/servers'
+import { useLoadState } from '~/composables/useLoadState'
 
 export function useServersList() {
   const { $api } = useNuxtApp()
   const notify = useNotify()
   const servers = ref<ServerRow[]>([]) as Ref<ServerRow[]>
-  const loading = ref(false)
-  const loaded = ref(false)
-  let generation = 0
+  const { loading, loaded, failed, run, bindings } = useLoadState()
 
-  async function load() {
-    const current = ++generation
-    loading.value = true
-
-    try {
-      const { data } = await $api.get<ServerRow[]>('/servers')
-
-      if (current !== generation) return
-      servers.value = data
-      loaded.value = true
-    } catch (error) {
-      if (current === generation) notify.error(error)
-    } finally {
-      if (current === generation) loading.value = false
-    }
-  }
+  const load = () =>
+    run(
+      () => $api.get<ServerRow[]>('/servers'),
+      ({ data }) => {
+        servers.value = data
+      },
+    )
 
   async function reorder(next: ServerRow[]) {
     const previous = servers.value
@@ -49,5 +39,7 @@ export function useServersList() {
     }
   }
 
-  return { servers, loading, loaded, load, reorder, remove }
+  const stateBindings = bindings({ retry: load })
+
+  return { servers, loading, loaded, failed, stateBindings, load, reorder, remove }
 }

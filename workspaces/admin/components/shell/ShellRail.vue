@@ -11,15 +11,17 @@
     <button type="button" class="shell-rail__search" @click="emit('search')">
       <i class="pi pi-search" aria-hidden="true" />
       {{ t('admin.search_short') }}
-      <kbd>Ctrl K</kbd>
+      <UKbd class="shell-rail__kbd" surface="shell">Ctrl K</UKbd>
     </button>
 
-    <nav class="shell-rail__nav">
+    <nav ref="navElement" class="shell-rail__nav">
       <ShellRailGroup
         v-for="group in groups"
         :key="group.id"
         :label="group.label && t(group.label)"
         :open="!group.label || isOpen(group)"
+        :count="groupCounter(group)?.count"
+        :tone="groupCounter(group)?.tone"
         @toggle="toggle(group.id)"
       >
         <ShellRailLink
@@ -29,6 +31,9 @@
           :icon="item.icon"
           :label="t(item.label)"
           :active="isRouteActive(route.path, item.to)"
+          :surface="isRouteActive(route.path, item.to) && !compact ? 'canvas' : 'shell'"
+          :count="counters[item.to]?.count"
+          :tone="counters[item.to]?.tone"
           @click="emit('navigate')"
         />
       </ShellRailGroup>
@@ -46,8 +51,8 @@
 
 <script setup lang="ts">
 import type { NavGroup } from '~/constants/navigation'
-import { isRouteActive, useNavigation } from '~/composables/useNavigation'
-import { RAIL_COLLAPSED_KEY } from '~/constants/appearance'
+import { useNavigation } from '~/composables/useNavigation'
+import { RAIL_COLLAPSED_KEY, RAIL_COMPACT_QUERY, REDUCED_MOTION_QUERY } from '~/constants/appearance'
 
 const emit = defineEmits<{ search: []; navigate: [] }>()
 
@@ -55,11 +60,29 @@ const { t } = useI18n()
 const route = useRoute()
 const groups = useNavigation()
 const siteUrl = useRuntimeConfig().public.baseurl
+const { counters } = useAttention()
+const compact = useMediaQuery(RAIL_COMPACT_QUERY)
 const collapsed = useLocalStorage<string[]>(RAIL_COLLAPSED_KEY, [])
+const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY)
+const navElement = ref<HTMLElement>()
 
 const containsActive = (group: NavGroup) => group.items.some((item) => isRouteActive(route.path, item.to))
 
 const isOpen = (group: NavGroup) => containsActive(group) || !collapsed.value.includes(group.id)
+
+const groupCounter = (group: NavGroup) => sumAttention(group.items.map((item) => counters.value[item.to]))
+
+function revealActive(smooth: boolean) {
+  navElement.value
+    ?.querySelector('[aria-current="page"]')
+    ?.scrollIntoView({ block: 'nearest', behavior: smooth && !reducedMotion.value ? 'smooth' : 'auto' })
+}
+
+watch(
+  () => route.path,
+  () => nextTick(() => revealActive(true)),
+)
+onMounted(() => revealActive(false))
 
 function toggle(id: string) {
   collapsed.value = collapsed.value.includes(id) ? collapsed.value.filter((value) => value !== id) : [...collapsed.value, id]
@@ -85,7 +108,7 @@ function toggle(id: string) {
   padding: 4px 8px 16px;
   color: var(--u-shell-strong);
   font-weight: 650;
-  font-size: 15px;
+  font-size: var(--u-t-lg);
   text-decoration: none;
 }
 
@@ -119,14 +142,8 @@ function toggle(id: string) {
   color: var(--u-shell-ink);
 }
 
-.shell-rail__search kbd {
+.shell-rail__kbd {
   margin-left: auto;
-  white-space: nowrap;
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 5px;
-  border: 1px solid var(--u-shell-line);
-  color: var(--u-shell-ink);
 }
 
 .shell-rail__nav {

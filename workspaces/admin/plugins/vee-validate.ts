@@ -1,4 +1,4 @@
-import { defineRule, configure } from 'vee-validate'
+import { defineRule, configure, Form } from 'vee-validate'
 import * as AllRules from '@vee-validate/rules'
 import { localize, setLocale } from '@vee-validate/i18n'
 import ru from '@vee-validate/i18n/dist/locale/ru.json'
@@ -34,6 +34,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     IS_USERNAME_OR_EMAIL,
     (value: any) => isUsername(value) || (AllRules as any).email(value) === true || t('validation.username_or_email'),
   )
+
+  nuxtApp.vueApp.component('VeeForm', Form)
 
   configure({ generateMessage: localize({ ru: ru as any, en: en as any }) })
 

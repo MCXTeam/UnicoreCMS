@@ -1,6 +1,6 @@
 <template>
   <div class="referals">
-    <UPageHeader :title="t('admin.referals_title')" :count="table.loaded.value ? table.total.value : undefined">
+    <UPageHeader :count="table.loaded.value ? table.total.value : undefined">
       <template #actions>
         <UCan perm="panel.referals.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
@@ -10,11 +10,11 @@
 
     <UPanel flush>
       <UToolbar>
-        <USearch v-model="table.search.value" @submit="table.applySearch()" />
+        <USearch v-model="table.search.value" @search="table.applySearch()" />
       </UToolbar>
       <DataTable v-bind="table.bindings.value" dataKey="userUuid">
         <template #empty>
-          <UEmpty icon="pi pi-share-alt" :title="t('admin.referals_empty')" />
+          <UTableState icon="pi pi-share-alt" :title="t('admin.referals_empty')" v-bind="table.stateBindings.value" />
         </template>
         <Column field="user.username" :header="t('admin.referal_player')" sortable>
           <template #body="{ data }"><ReferalsPlayer :player="data.user" /></template>
@@ -40,12 +40,10 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import type { ReferalRow } from '~/types/referals'
 
 const { t } = useI18n()
-
-useHead({ title: computed(() => t('admin.menu_referals')) })
 
 const table = useLazyTable<ReferalRow>({ url: '/admin/referals' })
 const removal = useBulkRemoval<ReferalRow>({

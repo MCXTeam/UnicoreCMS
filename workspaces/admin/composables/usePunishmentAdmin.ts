@@ -7,6 +7,7 @@ import type {
   PunishmentScopeLike,
   PunishmentView,
 } from '~/types/punishments'
+import { isCanceled } from '~/utils/http'
 import { kindLabelKey } from '~/utils/punishments'
 
 const ADMIN_URL = '/punishments/admin'
@@ -29,6 +30,8 @@ export function usePunishmentAdmin() {
   const { $api } = useNuxtApp()
   const { t } = useI18n()
   const loading = ref(false)
+  const loaded = ref(false)
+  const failed = ref(false)
   const error = ref('')
   const options = ref<PunishmentOptions>(emptyOptions())
   const result = ref<PunishmentPage>(emptyPage())
@@ -80,6 +83,7 @@ export function usePunishmentAdmin() {
     controller = new AbortController()
     const current = ++generation
     loading.value = true
+    failed.value = false
 
     try {
       const response = await $api.get<PunishmentPage>(ADMIN_URL, {
@@ -91,9 +95,12 @@ export function usePunishmentAdmin() {
 
       result.value = response.data
       error.value = ''
+      loaded.value = true
     } catch (failure) {
-      if (mounted && current === generation && (failure as { code?: string }).code !== 'ERR_CANCELED')
+      if (mounted && current === generation && !isCanceled(failure)) {
         error.value = t('punishments.load_error')
+        failed.value = true
+      }
     } finally {
       if (mounted && current === generation) {
         loading.value = false
@@ -153,7 +160,29 @@ export function usePunishmentAdmin() {
     window.removeEventListener('online', load)
   })
 
-  return { loading, error, options, result, filters, selected, api, action, load, reload, scopeLabel, kindLabel, serverName, instanceName }
+  function select(view: PunishmentView | null) {
+    selected.value = view
+  }
+
+  return {
+    loading,
+    loaded,
+    failed,
+    error,
+    options,
+    result,
+    filters,
+    selected,
+    select,
+    api,
+    action,
+    load,
+    reload,
+    scopeLabel,
+    kindLabel,
+    serverName,
+    instanceName,
+  }
 }
 
 export type PunishmentAdmin = ReturnType<typeof usePunishmentAdmin>

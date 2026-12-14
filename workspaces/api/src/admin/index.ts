@@ -1,6 +1,7 @@
 import { warnUnknown } from '../warn'
 
 export * from './form'
+export * from './kit'
 
 export const ADMIN_SLOTS = ['dashboard', 'users.profile', 'store.product.form'] as const
 

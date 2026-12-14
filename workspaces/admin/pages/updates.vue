@@ -1,6 +1,6 @@
 <template>
   <div class="updates" :aria-busy="loading || pending">
-    <UPageHeader :title="t('updates.title')">
+    <UPageHeader>
       <template #actions>
         <Button
           :label="t('admin.refresh')"
@@ -37,8 +37,6 @@
 
 <script setup lang="ts">
 const { t } = useI18n()
-
-useHead({ title: computed(() => t('updates.title')) })
 
 const state = useUpdates()
 const { status, operation, loading, pending, error, setupPending } = state

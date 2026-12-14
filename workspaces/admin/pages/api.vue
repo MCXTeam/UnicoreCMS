@@ -1,6 +1,6 @@
 <template>
   <div class="api">
-    <UPageHeader :title="t('admin.api_title')" :count="loaded ? keys.length : undefined">
+    <UPageHeader :count="loaded ? keys.length : undefined">
       <template #actions>
         <UCan perm="panel.api.manage">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
@@ -11,7 +11,7 @@
     <UPanel flush>
       <DataTable :value="keys" :loading="loading" dataKey="secret">
         <template #empty>
-          <UEmpty icon="pi pi-key" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-key" v-bind="stateBindings" />
         </template>
         <Column sortable field="hint" :header="t('admin.api_key')">
           <template #body="{ data }">
@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { blankApiKey } from '~/constants/api-keys'
 import type { ApiKeyDraft, ApiKeyRow } from '~/types/system'
 
@@ -62,9 +62,7 @@ const PERMISSION = 'panel.api.manage'
 const { t } = useI18n()
 const { dateTime } = useFormat()
 const confirm = useConfirmAction()
-const { keys, servers, loading, saving, loaded, load, create, update, remove } = useApiKeys()
-
-useHead({ title: computed(() => t('admin.menu_api')) })
+const { keys, servers, loading, loaded, stateBindings, saving, load, create, update, remove } = useApiKeys()
 
 const dialog = ref(false)
 const editing = ref<ApiKeyDraft>(blankApiKey())

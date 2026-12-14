@@ -3,16 +3,15 @@
     <div class="updates-rebuild">
       <p class="updates-rebuild__hint u-muted">{{ t('admin.rebuild_hint') }}</p>
       <div class="updates-rebuild__controls">
-        <div v-for="side in THEME_SIDES" :key="side" class="updates-rebuild__check">
-          <Checkbox
-            v-model="sides[side]"
-            :inputId="`${uid}-${side}`"
-            binary
-            :pt="side === THEME_SIDES[0] ? { input: { autofocus: true } } : undefined"
-            :disabled="rebuild.running"
-          />
-          <label :for="`${uid}-${side}`">{{ t(`admin.rebuild_${side}`) }}</label>
-        </div>
+        <UCheck
+          v-for="side in THEME_SIDES"
+          :key="side"
+          v-model="sides[side]"
+          :inputId="`${uid}-${side}`"
+          :autofocus="side === THEME_SIDES[0]"
+          :disabled="rebuild.running"
+          :label="t(`admin.rebuild_${side}`)"
+        />
         <Transition name="u-fade" mode="out-in">
           <UPill v-if="rebuild.running" key="running" tone="info" :label="t('admin.rebuild_running', { side: rebuild.side || '—' })" />
           <UPill v-else-if="rebuild.ok === true" key="done" tone="done" :label="t('admin.rebuild_done')" />
@@ -72,12 +71,6 @@ const { rebuild, sides, chosen, starting, start, stop } = useRebuild(
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 20px;
-}
-
-.updates-rebuild__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .updates-rebuild__log {

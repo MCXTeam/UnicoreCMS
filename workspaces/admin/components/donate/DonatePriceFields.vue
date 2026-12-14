@@ -6,14 +6,11 @@
       field="purchasable"
       v-slot="{ id, disabled }"
     >
-      <div class="donate-price__check">
-        <Checkbox v-model="model.purchasable" :inputId="id" binary :disabled="disabled" />
-        <label :for="id">{{ t('admin.donate_purchasable_on') }}</label>
-      </div>
+      <UCheck v-model="model.purchasable" :inputId="id" :disabled="disabled" :label="t('admin.donate_purchasable_on')" />
     </UField>
 
     <Transition name="u-rise">
-      <div v-if="model.purchasable" class="donate-price__pair">
+      <UFormGrid v-if="model.purchasable">
         <UFormField
           v-model="model.price"
           name="price"
@@ -53,7 +50,7 @@
             @blur="blur()"
           />
         </UFormField>
-      </div>
+      </UFormGrid>
     </Transition>
 
     <UFormField
@@ -94,32 +91,15 @@
       />
     </UFormField>
 
-    <div class="donate-price__check">
-      <Checkbox v-model="model.hidden" :inputId="`${prefix}-hidden`" binary />
-      <label :for="`${prefix}-hidden`">{{ t('admin.hidden_item') }}</label>
-      <i
-        v-tooltip.right="t('admin.hidden_item_hint')"
-        class="pi pi-question-circle"
-        role="img"
-        tabindex="0"
-        :aria-label="t('admin.hidden_item_hint')"
-      />
-    </div>
-    <div class="donate-price__check">
-      <Checkbox v-model="model.giftable" :inputId="`${prefix}-giftable`" binary :disabled="!model.purchasable" />
-      <label :for="`${prefix}-giftable`">{{ t('admin.giftable') }}</label>
-    </div>
-    <div class="donate-price__check">
-      <Checkbox v-model="model.regiftable" :inputId="`${prefix}-regiftable`" binary :disabled="!model.purchasable || !model.giftable" />
-      <label :for="`${prefix}-regiftable`">{{ t('admin.regiftable') }}</label>
-      <i
-        v-tooltip.right="t('admin.regiftable_hint')"
-        class="pi pi-question-circle"
-        role="img"
-        tabindex="0"
-        :aria-label="t('admin.regiftable_hint')"
-      />
-    </div>
+    <UCheck v-model="model.hidden" :inputId="`${prefix}-hidden`" :label="t('admin.hidden_item')" :hint="t('admin.hidden_item_hint')" />
+    <UCheck v-model="model.giftable" :inputId="`${prefix}-giftable`" :disabled="!model.purchasable" :label="t('admin.giftable')" />
+    <UCheck
+      v-model="model.regiftable"
+      :inputId="`${prefix}-regiftable`"
+      :disabled="!model.purchasable || !model.giftable"
+      :label="t('admin.regiftable')"
+      :hint="t('admin.regiftable_hint')"
+    />
   </div>
 </template>
 
@@ -139,28 +119,5 @@ const realDecimals = useRuntimeConfig().public.realDecimals
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.donate-price__pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-@media (max-width: 520px) {
-  .donate-price__pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.donate-price__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.donate-price__check .pi {
-  color: var(--u-ink-3);
-  border-radius: 4px;
 }
 </style>

@@ -35,14 +35,8 @@
         <UField :label="t('admin.order')" :hint="t('admin.order_hint')" v-slot="{ id }">
           <InputNumber v-model="draft.priority" :inputId="id" :useGrouping="false" />
         </UField>
-        <div class="locales-language__check">
-          <Checkbox v-model="draft.enabled" inputId="locale-enabled" binary :disabled="draft.is_default" />
-          <label for="locale-enabled">{{ t('admin.show_on_site') }}</label>
-        </div>
-        <div class="locales-language__check">
-          <Checkbox v-model="draft.is_default" inputId="locale-default" binary />
-          <label for="locale-default">{{ t('admin.default_language') }}</label>
-        </div>
+        <UCheck v-model="draft.enabled" inputId="locale-enabled" :disabled="draft.is_default" :label="t('admin.show_on_site')" />
+        <UCheck v-model="draft.is_default" inputId="locale-default" :label="t('admin.default_language')" />
       </div>
       <template #footer>
         <Button :disabled="saving" :label="t('common.cancel')" severity="secondary" text @click="visible = false" />
@@ -85,11 +79,5 @@ async function submit() {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.locales-language__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 </style>

@@ -63,18 +63,29 @@ test('a permission the admin cannot grant stays untouched', () => {
   assert.equal(selection.isLocked(group.find((entry) => entry.key === 'qa.closed.admin')), true)
 })
 
-test('group selection skips locked and dangerous permissions', () => {
+test('group selection without consent skips dangerous and locked permissions', () => {
   const on = selection.toggleGroup([], group)
   assert.equal(selection.isOn(on, 'qa.safe.one'), true)
   assert.equal(selection.isOn(on, 'qa.safe.two'), true)
   assert.equal(selection.isOn(on, 'qa.risky.wipe'), false)
   assert.equal(selection.isOn(on, 'qa.closed.admin'), false)
   const state = selection.groupState(on, group)
-  assert.equal(state.all, true)
+  assert.equal(state.all, false)
+  assert.equal(state.some, true)
   assert.equal(state.enabled, 3)
   assert.equal(state.total, group.length)
+  assert.deepEqual(plain(selection.dangerToEnable(on, group).map((entry) => entry.key)), ['qa.risky.wipe'])
+})
+
+test('group selection with consent grants dangerous ones and a full group turns off entirely', () => {
+  const on = selection.toggleGroup([], group, true)
+  assert.equal(selection.isOn(on, 'qa.risky.wipe'), true)
+  assert.equal(selection.isOn(on, 'qa.closed.admin'), false)
+  assert.equal(selection.groupState(on, group).all, true)
+  assert.deepEqual(plain(selection.dangerToEnable(on, group)), [])
   const off = selection.toggleGroup(on, group)
   assert.equal(selection.isOn(off, 'qa.safe.one'), false)
+  assert.equal(selection.isOn(off, 'qa.risky.wipe'), false)
   assert.equal(selection.isOn(off, 'qa.default.read'), false)
 })
 

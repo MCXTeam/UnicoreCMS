@@ -43,11 +43,10 @@ import {
 import { PublicUsersDto } from './dto/public-users.dto';
 import { UserUpdateInput } from './dto/user-update.input';
 import { matchPermission, transformPermissions } from '../roles/guards/permisson.guard';
-import { AuditChanges, auditChanges, isPanelPermission, UserField, USER_FIELDS } from 'unicore-common';
+import { AuditChanges, auditChanges, isPanelPermission, UserField, USER_FIELDS, AUDIT_USER_TYPE } from 'unicore-common';
 import { assertRolesGrantable, userPermissionCheck } from '../roles/grant';
 import { SettingsService } from 'src/game/cabinet/settings/providers/settings.service';
 import { TwoFactorService } from 'src/game/cabinet/settings/providers/two_factor.service';
-import { PasswordChangeInput } from 'src/game/cabinet/settings/dto/password-change.input';
 import { PasswordUpdateInput } from 'src/game/cabinet/settings/dto/password-update.input';
 import { Transactional } from 'typeorm-transactional';
 import { DonateWebRoleService } from 'src/game/donate/web-role.service';
@@ -122,10 +121,10 @@ export class UsersService {
 
     this.auditService.record({
       action,
-      actor: actor ? { type: 'user', id: actor.uuid, name: actor.username } : (context?.actor ?? { type: 'system' }),
+      actor: actor ? { type: AUDIT_USER_TYPE, id: actor.uuid, name: actor.username } : (context?.actor ?? { type: 'system' }),
       ip: context?.ip,
       client: context?.client,
-      target: { type: 'user', id: user.uuid, name: user.username },
+      target: { type: AUDIT_USER_TYPE, id: user.uuid, name: user.username },
       changes,
       meta,
     });

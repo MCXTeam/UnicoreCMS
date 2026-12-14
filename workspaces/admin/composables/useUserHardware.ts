@@ -1,4 +1,5 @@
 import type { HardwareDevice } from '~/types/hardware'
+import { isCanceled } from '~/utils/http'
 
 export function useUserHardware(userUuid: Ref<string>) {
   const { $api } = useNuxtApp()
@@ -23,8 +24,8 @@ export function useUserHardware(userUuid: Ref<string>) {
         devices.value = response.data.data
         error.value = ''
       }
-    } catch (failure: any) {
-      if (active && current === generation && failure.code !== 'ERR_CANCELED') error.value = t('hardware.load_error')
+    } catch (failure) {
+      if (active && current === generation && !isCanceled(failure)) error.value = t('hardware.load_error')
     } finally {
       if (current === generation) loading.value = false
     }

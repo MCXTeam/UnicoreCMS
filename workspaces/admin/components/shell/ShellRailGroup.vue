@@ -6,9 +6,13 @@
       class="rail-group__head"
       :aria-expanded="open"
       :aria-controls="bodyId"
+      :aria-label="collapsedCount ? `${label}, ${t('admin.attention_badge', { count: collapsedCount })}` : undefined"
       @click="emit('toggle')"
     >
-      {{ label }}
+      <span class="rail-group__label">{{ label }}</span>
+      <Transition name="u-fade">
+        <UCount v-if="collapsedCount && tone" class="rail-group__count" :value="collapsedCount" :tone="tone" surface="shell" />
+      </Transition>
       <i class="pi pi-chevron-down" :class="{ 'is-closed': !open }" aria-hidden="true" />
     </button>
     <Transition name="u-collapse">
@@ -22,9 +26,15 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ label?: string; open: boolean }>()
+import type { AttentionTone } from '~/types/ui'
+
+const props = defineProps<{ label?: string; open: boolean; count?: number; tone?: AttentionTone }>()
 
 const emit = defineEmits<{ toggle: [] }>()
+
+const { t } = useI18n()
+
+const collapsedCount = computed(() => (props.open ? 0 : (props.count ?? 0)))
 
 const bodyId = useId()
 </script>
@@ -41,7 +51,7 @@ const bodyId = useId()
   height: 28px;
   padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--u-r-tag);
   background: none;
   color: var(--u-shell-mute);
   font: 600 var(--u-t-xs) / 1 var(--u-font);
@@ -53,8 +63,17 @@ const bodyId = useId()
   color: var(--u-shell-ink);
 }
 
+.rail-group__label {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.rail-group__count {
+  margin-right: 8px;
+}
+
 .rail-group__head i {
-  margin-left: auto;
   font-size: 10px;
   transition: transform var(--u-dur) var(--u-ease);
 }
@@ -69,10 +88,11 @@ const bodyId = useId()
 }
 
 .rail-group__items {
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   padding-block: 2px;
 }
 </style>

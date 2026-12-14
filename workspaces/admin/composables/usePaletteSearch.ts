@@ -1,68 +1,51 @@
 import type { Ref } from 'vue'
-import { useAuthStore } from '~/stores/auth'
 import { useNavigation } from '~/composables/useNavigation'
-import { PALETTE_DEBOUNCE_MS, PALETTE_RESULT_LIMIT } from '~/constants/search'
+import { PALETTE_DEBOUNCE_MS, PALETTE_RESULT_LIMIT, PALETTE_SOURCES } from '~/constants/search'
+import type { PaletteGroup, PaletteItem, PaletteSourceDefinition } from '~/types/search'
+import { filterPaletteItems, toPaletteItem } from '~/utils/search'
 
-export interface PaletteItem {
-  key: string
-  label: string
-  meta?: string
-  icon?: string
-  skin?: Record<string, unknown> | null
-  to: string
-}
-
-export interface PaletteGroup {
-  id: string
-  title: string
-  items: PaletteItem[]
-}
-
-interface Source {
-  id: string
-  title: string
-  permission: string
-  load: (query: string) => Promise<PaletteItem[]>
-}
-
-export function usePaletteSearch(query: Ref<string>) {
+export function usePaletteSearch(query: Ref<string>, open: Ref<boolean>) {
   const { $api } = useNuxtApp()
   const { t } = useI18n()
-  const auth = useAuthStore()
   const navigation = useNavigation()
   const remote = ref<PaletteGroup[]>([])
   const loading = ref(false)
   let generation = 0
+  let catalogs = new Map<string, Promise<PaletteItem[]>>()
 
-  const sources: Source[] = [
-    {
-      id: 'users',
-      title: 'admin.menu_users',
-      permission: 'panel.users.read',
-      load: (search) =>
-        $api
-          .get('/users', { params: { search, page: 1, limit: PALETTE_RESULT_LIMIT } })
-          .then(({ data }: any) =>
-            (data.data || []).map((user: any) => ({ key: `user-${user.uuid}`, label: user.username, meta: user.email, skin: user.skin ?? null, to: `/users/${user.uuid}` })),
-          ),
-    },
-    {
-      id: 'products',
-      title: 'admin.menu_catalog',
-      permission: 'panel.store.read',
-      load: (search) =>
-        $api
-          .get('/store/products', { params: { search, page: 1, limit: PALETTE_RESULT_LIMIT } })
-          .then(({ data }: any) =>
-            (data.data || []).map((product: any) => ({ key: `product-${product.id}`, label: product.name, meta: `ID ${product.id}`, icon: 'pi pi-shopping-cart', to: `/store/products?edit=${product.id}` })),
-          ),
-    },
-  ]
+  const pages = computed(() => new Map(navigation.value.flatMap((group) => group.items).map((item) => [item.to, item])))
+
+  async function request(source: PaletteSourceDefinition, params?: Record<string, string | number>) {
+    const { data } = await $api.get(source.url ?? source.path, { params: { ...source.params, ...params } })
+    const icon = pages.value.get(source.path)?.icon
+
+    return source.rows(data).map((row) => toPaletteItem(source, row, icon))
+  }
+
+  function catalogOf(source: PaletteSourceDefinition) {
+    const cached = catalogs.get(source.id)
+
+    if (cached) return cached
+
+    const pending = request(source).catch((error) => {
+      catalogs.delete(source.id)
+      throw error
+    })
+
+    catalogs.set(source.id, pending)
+
+    return pending
+  }
+
+  async function itemsOf(source: PaletteSourceDefinition, search: string) {
+    if (source.mode === 'remote') return request(source, { search, page: 1, limit: PALETTE_RESULT_LIMIT })
+
+    return filterPaletteItems(await catalogOf(source), search, PALETTE_RESULT_LIMIT)
+  }
 
   const sections = computed<PaletteGroup[]>(() => {
     const needle = query.value.trim().toLowerCase()
-    const items = navigation.value
-      .flatMap((group) => group.items)
+    const items = [...pages.value.values()]
       .map((item) => ({ key: `section-${item.to}`, label: t(item.label), icon: item.icon, to: item.to }))
       .filter((item) => !needle || item.label.toLowerCase().includes(needle))
 
@@ -71,7 +54,11 @@ export function usePaletteSearch(query: Ref<string>) {
 
   const search = useDebounceFn(async (value: string) => {
     const current = ++generation
-    const allowed = sources.filter((source) => auth.has(source.permission))
+    const allowed = PALETTE_SOURCES.flatMap((source) => {
+      const page = pages.value.get(source.path)
+
+      return page ? [{ source, title: t(page.label) }] : []
+    })
 
     if (!value || !allowed.length) {
       remote.value = []
@@ -81,11 +68,10 @@ export function usePaletteSearch(query: Ref<string>) {
 
     loading.value = true
     const results = await Promise.all(
-      allowed.map((source) =>
-        source
-          .load(value)
-          .then((items) => ({ id: source.id, title: t(source.title), items }))
-          .catch(() => ({ id: source.id, title: t(source.title), items: [] })),
+      allowed.map(({ source, title }) =>
+        itemsOf(source, value)
+          .then((items) => ({ id: source.id, title, items }))
+          .catch(() => ({ id: source.id, title, items: [] })),
       ),
     )
 
@@ -95,6 +81,10 @@ export function usePaletteSearch(query: Ref<string>) {
   }, PALETTE_DEBOUNCE_MS)
 
   watch(query, (value) => search(value.trim()))
+
+  watch(open, () => {
+    catalogs = new Map()
+  })
 
   const groups = computed(() => [...remote.value, ...sections.value])
 

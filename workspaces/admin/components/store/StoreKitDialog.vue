@@ -1,7 +1,7 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
     <UAccessScope entity="store_kit" :creating="!kit.id">
-      <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="t('admin.kit_dialog')" size="md" closable>
+      <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="header" size="md" closable>
         <template #before>
           <LocaleEditorBar
             v-model="translations.locale"
@@ -37,7 +37,7 @@
         </template>
 
         <template #price>
-          <div class="kit__pair">
+          <UFormGrid>
             <UFormField
               v-model="kit.price"
               name="price"
@@ -77,7 +77,7 @@
                 @blur="blur()"
               />
             </UFormField>
-          </div>
+          </UFormGrid>
           <UFormField
             v-model="kit.virtual_percent"
             name="virtual_percent"
@@ -96,21 +96,8 @@
               @blur="blur()"
             />
           </UFormField>
-          <div class="kit__check">
-            <Checkbox v-model="kit.hidden" inputId="kit-hidden" binary />
-            <label for="kit-hidden">{{ t('admin.hidden_item') }}</label>
-            <i
-              v-tooltip.right="t('admin.hidden_item_hint')"
-              class="pi pi-question-circle"
-              role="img"
-              tabindex="0"
-              :aria-label="t('admin.hidden_item_hint')"
-            />
-          </div>
-          <div class="kit__check">
-            <Checkbox v-model="kit.giftable" inputId="kit-giftable" binary />
-            <label for="kit-giftable">{{ t('admin.giftable') }}</label>
-          </div>
+          <UCheck v-model="kit.hidden" inputId="kit-hidden" :label="t('admin.hidden_item')" :hint="t('admin.hidden_item_hint')" />
+          <UCheck v-model="kit.giftable" inputId="kit-giftable" :label="t('admin.giftable')" />
         </template>
 
         <template #translation>
@@ -155,6 +142,11 @@ const updateScope = useServerScope('panel.store.kits.update')
 const realDecimals = useRuntimeConfig().public.realDecimals
 
 const kit = ref<StoreKit>(blankKit())
+const header = useDialogHeader('admin.dialog_new_kit', visible, () => ({
+  id: kit.value.id,
+  editing: Boolean(kit.value.id),
+  name: kit.value.name,
+}))
 const section = ref('main')
 const busy = ref(false)
 
@@ -226,21 +218,4 @@ async function save() {
 defineExpose({ open })
 </script>
 
-<style scoped>
-.kit__pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.kit__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.kit__check .pi {
-  color: var(--u-ink-3);
-  border-radius: 4px;
-}
-</style>
+<style scoped></style>

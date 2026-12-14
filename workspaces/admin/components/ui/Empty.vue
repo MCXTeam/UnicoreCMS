@@ -1,6 +1,6 @@
 <template>
   <div class="u-empty">
-    <span class="u-empty__icon"><i :class="icon ?? 'pi pi-inbox'" aria-hidden="true" /></span>
+    <span class="u-empty__icon" :class="{ 'is-danger': tone === 'danger' }"><i :class="icon ?? 'pi pi-inbox'" aria-hidden="true" /></span>
     <p class="u-empty__title">{{ title }}</p>
     <p v-if="text" class="u-empty__text">{{ text }}</p>
     <div v-if="$slots.actions" class="u-empty__actions">
@@ -10,7 +10,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ icon?: string; title: string; text?: string }>()
+defineProps<{ icon?: string; title: string; text?: string; tone?: 'neutral' | 'danger' }>()
 
 defineSlots<{ actions?: () => unknown }>()
 </script>
@@ -31,10 +31,17 @@ defineSlots<{ actions?: () => unknown }>()
   width: 48px;
   height: 48px;
   margin-bottom: 4px;
-  border-radius: 14px;
-  background: var(--u-accent-soft);
-  color: var(--u-accent-text);
+  border-radius: var(--u-r-panel);
+  border: 1px solid var(--u-line);
+  background: var(--u-panel-sunken);
+  color: var(--u-ink-2);
   font-size: 20px;
+}
+
+.u-empty__icon.is-danger {
+  border-color: transparent;
+  background: var(--u-danger-soft);
+  color: var(--u-danger-text);
 }
 
 .u-empty__title {

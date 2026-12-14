@@ -1,6 +1,6 @@
 <template>
   <div class="layout">
-    <UPageHeader :title="t('admin.layout_title')">
+    <UPageHeader>
       <template #actions>
         <UCan perm="panel.layout.update">
           <Button
@@ -85,8 +85,6 @@ import { LAYOUT_NARROW_QUERY } from '~/constants/content'
 
 const { t } = useI18n()
 const editor = useLayoutEditor()
-
-useHead({ title: computed(() => t('admin.menu_layout')) })
 
 const blockPane = ref<HTMLElement>()
 

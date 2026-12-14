@@ -103,10 +103,7 @@
             </UField>
           </div>
 
-          <div class="layout-block__check">
-            <Checkbox v-model="selected.grow" inputId="layout-grow" binary :disabled="locked" />
-            <label for="layout-grow">{{ t('admin.layout_grow') }}</label>
-          </div>
+          <UCheck v-model="selected.grow" inputId="layout-grow" :disabled="locked" :label="t('admin.layout_grow')" />
         </section>
 
         <section v-if="hasLinks" class="layout-block__section">
@@ -191,7 +188,7 @@ const blockName = (type: LayoutBlockType) => layoutBlockName(type, t)
   color: var(--u-ink-2);
   font-size: var(--u-t-xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--u-tracking-caps);
   text-transform: uppercase;
 }
 
@@ -199,12 +196,6 @@ const blockName = (type: LayoutBlockType) => layoutBlockName(type, t)
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
-}
-
-.layout-block__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .layout-block__bar {

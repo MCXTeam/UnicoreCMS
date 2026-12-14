@@ -46,8 +46,8 @@ defineSlots<{ default?: () => unknown }>()
 }
 
 .u-selection__count {
-  min-width: 24px;
-  height: 24px;
+  min-width: var(--u-h-xs);
+  height: var(--u-h-xs);
   padding: 0 7px;
   display: inline-grid;
   place-items: center;
@@ -64,7 +64,7 @@ defineSlots<{ default?: () => unknown }>()
   height: 28px;
   margin-left: auto;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--u-r-inner);
   background: none;
   color: var(--u-accent-text);
   cursor: pointer;

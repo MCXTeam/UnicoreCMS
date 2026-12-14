@@ -70,6 +70,13 @@ export class PunishmentViews {
     }));
   }
 
+  async countActivePurchases(request: any): Promise<number> {
+    const qb = this.dataSource.getRepository(PunishmentPurchase).createQueryBuilder('purchase')
+      .innerJoin(PunishmentCase, 'punishment', 'punishment.id = purchase.caseId');
+    await this.restrict(qb, request, 'purchases');
+    return qb.andWhere('purchase.status IN (:...statuses)', { statuses: ACTIVE_PURCHASES }).getCount();
+  }
+
   async purchaseList(query: PunishmentListQuery, request: any) {
     const manager = this.dataSource.manager;
     const qb = manager.getRepository(PunishmentPurchase).createQueryBuilder('purchase')

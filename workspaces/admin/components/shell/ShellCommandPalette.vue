@@ -25,7 +25,7 @@
         @keydown.enter.prevent="open(flat[cursor])"
       />
       <i v-if="loading" class="pi pi-spin pi-spinner palette__spinner" aria-hidden="true" />
-      <kbd>Esc</kbd>
+      <UKbd>Esc</UKbd>
     </div>
     <div class="palette__results" role="listbox">
       <TransitionGroup name="u-fade">
@@ -59,7 +59,8 @@
 </template>
 
 <script setup lang="ts">
-import { usePaletteSearch, type PaletteItem } from '~/composables/usePaletteSearch'
+import { usePaletteSearch } from '~/composables/usePaletteSearch'
+import type { PaletteItem } from '~/types/search'
 
 const visible = defineModel<boolean>('visible', { default: false })
 
@@ -67,7 +68,7 @@ const { t } = useI18n()
 const input = ref<HTMLInputElement>()
 const query = ref('')
 const cursor = ref(0)
-const { groups, loading } = usePaletteSearch(query)
+const { groups, loading } = usePaletteSearch(query, visible)
 
 const flat = computed(() => groups.value.flatMap((group) => group.items))
 const activeId = computed(() => (flat.value[cursor.value] ? `palette-${flat.value[cursor.value].key}` : undefined))
@@ -127,14 +128,6 @@ function reset() {
   color: var(--u-ink-3);
 }
 
-.palette__input kbd {
-  font-size: 11px;
-  color: var(--u-ink-3);
-  border: 1px solid var(--u-line);
-  border-radius: 5px;
-  padding: 1px 6px;
-}
-
 .palette__results {
   max-height: min(60vh, 520px);
   overflow-y: auto;
@@ -179,7 +172,7 @@ function reset() {
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--u-r-inner);
   overflow: hidden;
   image-rendering: pixelated;
 }

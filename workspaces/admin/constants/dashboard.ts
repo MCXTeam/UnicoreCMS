@@ -31,3 +31,5 @@ export const DASHBOARD_PERIODS: Record<DashboardPeriod, DashboardPeriodConfig> =
   month: { label: 'admin.period_month', series: 'month', unit: 'day', format: 'D MMM', lastPointLabel: 'admin.today' },
   year: { label: 'admin.period_year', series: 'months', unit: 'month', format: 'MMM', lastPointLabel: 'admin.this_month' },
 }
+
+export const DASHBOARD_RECENT_PAYMENTS_LIMIT = 5

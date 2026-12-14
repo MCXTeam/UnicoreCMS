@@ -1,6 +1,6 @@
 <template>
   <div class="users">
-    <UPageHeader :title="t('admin.users_title')" :count="table.loaded.value ? table.total.value : undefined">
+    <UPageHeader :count="table.loaded.value ? table.total.value : undefined">
       <template #actions>
         <UCan perm="panel.users.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="creating = true" />
@@ -8,19 +8,44 @@
       </template>
     </UPageHeader>
 
-    <UPanel flush>
+    <UPanel class="users__list" flush>
       <UToolbar>
-        <USearch v-model="table.search.value" @submit="table.applySearch()" />
+        <USearch v-model="table.search.value" @search="table.applySearch()" />
+        <Select
+          class="users__sort"
+          :modelValue="sortValue"
+          :options="sortOptions"
+          optionLabel="label"
+          optionValue="value"
+          :placeholder="t('admin.sorting')"
+          :aria-label="t('admin.sorting')"
+          fluid
+          @update:modelValue="applySort"
+        />
       </UToolbar>
       <USelectionBar v-if="canDeleteMany" :count="selected.length" :clearLabel="t('admin.clear_selection')" @clear="selected = []">
         <Button :label="t('admin.delete')" icon="pi pi-trash" severity="danger" text size="small" @click="removal.removeMany" />
       </USelectionBar>
-      <DataTable v-model:selection="selected" v-bind="table.bindings.value" dataKey="uuid">
+      <DataTable
+        v-model:selection="selected"
+        v-bind="table.bindings.value"
+        class="users-table"
+        dataKey="uuid"
+        :sortField="sortField"
+        :sortOrder="sortOrder"
+        @sort="rememberSort"
+      >
         <template #empty>
-          <UEmpty icon="pi pi-users" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-users" v-bind="table.stateBindings.value" />
         </template>
-        <Column v-if="canDeleteMany" selectionMode="multiple" headerStyle="width: 44px" />
-        <Column field="username" :header="t('admin.username')" sortable>
+        <Column
+          v-if="canDeleteMany"
+          selectionMode="multiple"
+          headerStyle="width: 44px"
+          bodyClass="users__select"
+          :pt="{ headerCell: { 'data-label': t('admin.select_all_rows') } }"
+        />
+        <Column field="username" :header="t('admin.username')" sortable bodyClass="users__player-cell">
           <template #body="{ data }">
             <NuxtLink :to="`/users/${data.uuid}`" class="users__player">
               <SkinView2D class="users__head" :width="32" :height="32" :skin="data.skin" />
@@ -28,22 +53,22 @@
             </NuxtLink>
           </template>
         </Column>
-        <Column field="email" header="Email" sortable>
+        <Column field="email" header="Email" sortable bodyClass="users__email-cell">
           <template #body="{ data }"
-            ><span class="u-muted">{{ data.email }}</span></template
+            ><span class="u-muted users__email">{{ data.email }}</span></template
           >
         </Column>
-        <Column field="created" :header="t('admin.registered_date')" sortable>
+        <Column field="created" :header="t('admin.registered_date')" sortable bodyClass="users__created-cell">
           <template #body="{ data }"
             ><span class="u-num">{{ dateTime(data.created) }}</span></template
           >
         </Column>
-        <Column field="roles" :header="t('admin.roles')">
+        <Column field="roles" :header="t('admin.roles')" bodyClass="users__roles-cell">
           <template #body="{ data }">
             <EntitySummary :items="rolesOf(data)" />
           </template>
         </Column>
-        <Column headerStyle="width: 1%">
+        <Column headerStyle="width: 1%" bodyClass="users__actions-cell">
           <template #body="{ data }">
             <URowActions :actions="actionsFor(data)" :moreLabel="t('admin.more_actions')" />
           </template>
@@ -56,8 +81,10 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { usePermissions } from '~/composables/useAccess'
+import { QUERY_KEYS } from '~/constants/query-actions'
+import { USER_SORT_OPTIONS } from '~/constants/users'
 
 interface UserRow {
   uuid: string
@@ -77,12 +104,29 @@ const { dateTime } = useFormat()
 const notify = useNotify()
 const { can } = usePermissions()
 
-useHead({ title: computed(() => t('admin.menu_users')) })
-
 const table = useLazyTable<UserRow>({ url: '/users' })
 const roles = ref<{ id: string; name: string }[]>([])
 const selected = useSelection<UserRow>(table.items)
 const creating = ref(false)
+
+const sortField = ref<string | undefined>()
+const sortOrder = ref<number | undefined>()
+
+const sortOptions = computed(() => USER_SORT_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })))
+const sortValue = computed(() => (sortField.value ? `${sortField.value}:${sortOrder.value}` : null))
+
+function rememberSort(event: { sortField?: unknown; sortOrder?: number | null }) {
+  sortField.value = event.sortField ? String(event.sortField) : undefined
+  sortOrder.value = event.sortOrder ?? undefined
+}
+
+function applySort(value: string) {
+  const option = USER_SORT_OPTIONS.find((candidate) => candidate.value === value)
+  if (!option) return
+  sortField.value = option.field
+  sortOrder.value = option.order
+  return table.onSort({ sortField: option.field, sortOrder: option.order } as Parameters<typeof table.onSort>[0])
+}
 
 const canDeleteMany = computed(() => can('panel.users.delete.many'))
 
@@ -125,6 +169,11 @@ function actionsFor(user: UserRow): RowAction[] {
   ]
 }
 
+useQueryAction(QUERY_KEYS.search, async (value) => {
+  table.search.value = value
+  await table.applySearch()
+})
+
 onMounted(async () => {
   await table.load()
   try {
@@ -159,12 +208,120 @@ onMounted(async () => {
   flex: none;
   width: 32px;
   height: 32px;
-  border-radius: 7px;
+  border-radius: var(--u-r-inner);
   overflow: hidden;
   image-rendering: pixelated;
 }
 
 .users__name {
   transition: color var(--u-dur) var(--u-ease);
+}
+
+.users__list {
+  container: users-list / inline-size;
+}
+
+.users__sort {
+  display: none;
+}
+
+.users__email {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container users-list (max-width: 40rem) {
+  .users__sort {
+    display: flex;
+  }
+
+  .users-table :deep(.p-datatable-thead > tr:not(:has(input))) {
+    display: none;
+  }
+
+  .users-table :deep(.p-datatable-thead > tr > th.p-datatable-sortable-column) {
+    display: none;
+  }
+
+  .users-table :deep(.p-datatable-tbody > tr) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 4px 0;
+    padding: 10px 14px;
+  }
+
+  .users-table :deep(.p-datatable-tbody > tr > td) {
+    display: block;
+    min-width: 0;
+    text-align: start;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .users-table :deep(.p-datatable-tbody > tr > td::before) {
+    display: none;
+  }
+
+  .users-table :deep(.p-datatable-tbody > tr > td.users__select) {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    margin-inline-end: 12px;
+  }
+
+  .users-table :deep(.p-datatable-thead > tr > th[data-label]) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .users-table :deep(.p-datatable-thead > tr > th[data-label]::after) {
+    content: attr(data-label);
+    color: var(--u-ink-2);
+    font-size: var(--u-t-sm);
+    font-weight: 400;
+  }
+
+  .users-table :deep(.p-datatable-tbody > tr > td.users__player-cell) {
+    grid-column: 2 / 4;
+    grid-row: 1;
+  }
+
+  .users-table :deep(.p-datatable-tbody > tr > td.users__email-cell) {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    font-size: var(--u-t-sm);
+  }
+
+  .users-table :deep(.p-datatable-tbody > tr > td.users__roles-cell) {
+    grid-column: 2 / 4;
+    grid-row: 3;
+    justify-content: flex-start;
+    overflow: visible;
+  }
+
+  .users-table :deep(.p-datatable-tbody > tr > td.users__created-cell) {
+    display: none;
+  }
+
+  .users-table :deep(.p-datatable-tbody > tr > td.users__actions-cell) {
+    grid-column: 4;
+    grid-row: 1 / span 3;
+    margin-inline-start: 8px;
+    overflow: visible;
+  }
+
+  .users-table :deep(.users__player) {
+    max-width: 100%;
+  }
+
+  .users-table :deep(.users__name) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 </style>

@@ -4,8 +4,8 @@
     modal
     :closable="closable"
     :header="header"
-    :style="size ? undefined : { width }"
-    :pt="{ root: { class: ['sectioned-dialog', size && `u-dialog-${size}`, { 'has-sections': hasSections }] }, content: { class: 'sectioned-dialog__body' } }"
+    :style="width ? { width } : undefined"
+    :pt="{ root: { class: ['sectioned-dialog', !width && `u-dialog-${size}`, { 'has-sections': hasSections }] }, content: { class: 'sectioned-dialog__body' } }"
     @update:visible="emit('update:visible', $event)"
   >
     <div class="sectioned-dialog__before"><slot name="before" /></div>
@@ -67,7 +67,7 @@ const props = withDefaults(
     size?: DialogSize
     closable?: boolean
   }>(),
-  { visible: false, header: '', modelValue: null, width: '700px', size: undefined, closable: false },
+  { visible: false, header: '', modelValue: null, width: undefined, size: 'md', closable: false },
 )
 
 const emit = defineEmits<{ 'update:visible': [value: boolean]; 'update:modelValue': [value: string] }>()
@@ -157,6 +157,7 @@ onBeforeUnmount(disconnect)
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow-y: auto;
 }
 
 .sectioned-dialog__before {
@@ -176,14 +177,11 @@ onBeforeUnmount(disconnect)
 .sectioned-dialog__main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  flex: 1;
-  min-height: 0;
 }
 
 .sectioned-dialog__content {
   padding: 20px;
   min-width: 0;
-  overflow-y: auto;
 }
 
 .sectioned-dialog__section {
@@ -273,7 +271,9 @@ onBeforeUnmount(disconnect)
 
 @media (max-width: 1400px) {
   .sectioned-dialog__nav {
-    position: static;
+    position: sticky;
+    top: 0;
+    z-index: 1;
     order: -1;
     width: auto;
     flex-direction: row;

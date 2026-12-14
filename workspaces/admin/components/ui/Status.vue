@@ -1,7 +1,9 @@
 <template>
   <span class="u-status" :class="`is-${tone}`">
     <i class="u-status__icon" :class="icon ?? STATUS_TONE_ICON[tone]" aria-hidden="true" />
-    <slot>{{ label }}</slot>
+    <span class="u-status__label"
+      ><slot>{{ label }}</slot></span
+    >
   </span>
 </template>
 
@@ -19,11 +21,18 @@ defineSlots<{ default?: () => unknown }>()
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
   color: var(--u-ink);
   font-size: var(--u-t-sm);
   font-weight: 500;
   white-space: nowrap;
   transition: color var(--u-dur) var(--u-ease);
+}
+
+.u-status__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .u-status__icon {

@@ -1,6 +1,6 @@
 <template>
   <div class="categories">
-    <UPageHeader :title="t('admin.categories')" :count="table.loaded.value ? table.total.value : undefined">
+    <UPageHeader :count="table.loaded.value ? table.total.value : undefined">
       <template #actions>
         <UCan perm="panel.store.categories.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="editor?.open()" />
@@ -10,14 +10,14 @@
 
     <UPanel flush>
       <UToolbar>
-        <USearch v-model="table.search.value" @submit="table.applySearch()" />
+        <USearch v-model="table.search.value" @search="table.applySearch()" />
       </UToolbar>
       <USelectionBar v-if="canDeleteMany" :count="selected.length" :clearLabel="t('admin.clear_selection')" @clear="selected = []">
         <Button :label="t('admin.delete')" icon="pi pi-trash" severity="danger" text size="small" @click="removal.removeMany" />
       </USelectionBar>
       <DataTable v-model:selection="selected" v-bind="table.bindings.value" dataKey="id">
         <template #empty>
-          <UEmpty icon="pi pi-tags" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-tags" v-bind="table.stateBindings.value" />
         </template>
         <Column v-if="canDeleteMany" selectionMode="multiple" headerStyle="width: 44px" />
         <Column field="id" header="ID" sortable headerStyle="width: 120px">
@@ -53,13 +53,13 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import { ENTITY_LOOKUP_LIMIT, QUERY_KEYS } from '~/constants/query-actions'
+import type { RowAction } from '~/types/ui'
 import type { StoreCategoryRow } from '~/types/store'
 
 const { t } = useI18n()
+const { $api } = useNuxtApp()
 const { can } = usePermissions()
-
-useHead({ title: computed(() => t('admin.menu_categories')) })
 
 const table = useLazyTable<StoreCategoryRow>({ url: '/store/categories' })
 
@@ -111,6 +111,20 @@ function openIcon(category: StoreCategoryRow) {
   iconCategory.value = category
   iconOpen.value = true
 }
+
+async function openFromQuery(value: string) {
+  const id = Number(value)
+  const category =
+    table.items.value.find((row) => row.id === id) ??
+    (await $api
+      .get<{ data: StoreCategoryRow[] }>('/store/categories', { params: { search: id, page: 1, limit: ENTITY_LOOKUP_LIMIT } })
+      .then((response) => response.data.data.find((row) => row.id === id))
+      .catch(() => undefined))
+  if (!category || !can('panel.store.categories.update')) return false
+  await editor.value?.open(category)
+}
+
+useQueryAction(QUERY_KEYS.edit, openFromQuery, table.loaded)
 
 onMounted(table.load)
 </script>

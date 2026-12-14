@@ -21,7 +21,7 @@ withDefaults(defineProps<{ player?: ReferalPlayer | null; size?: number }>(), { 
 
 .referals-player__head {
   flex: none;
-  border-radius: 6px;
+  border-radius: var(--u-r-tag);
   overflow: hidden;
   image-rendering: pixelated;
 }

@@ -38,7 +38,7 @@ defineSlots<{ action?: () => unknown }>()
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--u-r-inner);
   font-size: 14px;
 }
 
@@ -73,7 +73,9 @@ defineSlots<{ action?: () => unknown }>()
 }
 
 .u-attn__action {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
   align-self: center;
 }
 

@@ -1,10 +1,6 @@
 <template>
   <div class="servers">
-    <UPageHeader
-      :title="t('admin.menu_servers')"
-      :subtitle="t('admin.servers_subtitle')"
-      :count="list.loaded.value ? list.servers.value.length : undefined"
-    >
+    <UPageHeader :subtitle="t('admin.servers_subtitle')" :count="list.loaded.value ? list.servers.value.length : undefined">
       <template #actions>
         <UCan perm="panel.servers.issuance">
           <Button :label="t('admin.rcon_issuance')" icon="pi pi-code" severity="secondary" outlined @click="templatesOpen = true" />
@@ -18,7 +14,7 @@
     <UPanel flush>
       <DataTable :value="list.servers.value" :loading="list.loading.value" dataKey="id" :rowClass="rowClass" @row-reorder="onReorder">
         <template #empty>
-          <UEmpty icon="pi pi-server" :title="t('admin.servers_empty')" />
+          <UTableState icon="pi pi-server" :title="t('admin.servers_empty')" v-bind="list.stateBindings.value" />
         </template>
         <Column v-if="canSort" rowReorder headerStyle="width: 44px" headerClass="servers__col-reorder" bodyClass="servers__col-reorder" />
         <Column field="name" :header="t('admin.name')">
@@ -59,13 +55,18 @@
     <ServersDialog ref="dialog" @saved="list.load()" @queue="openQueue" />
     <ServersMediaDialog v-model:visible="mediaOpen" :server="mediaServer" @changed="list.load()" />
     <ServersRconTemplatesDialog v-model:visible="templatesOpen" />
-    <ServersRconQueue v-model:visible="queueOpen" :serverId="queueServerId" />
+    <ServersRconQueue
+      v-model:visible="queueOpen"
+      :serverId="queueServerId"
+      :serverName="queueServerId ? findServer(queueServerId)?.name : undefined"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import type { DataTableRowReorderEvent } from 'primevue/datatable'
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
+import { QUERY_KEYS } from '~/constants/query-actions'
 import { DELIVERY_MODES, DELIVERY_RCON } from '~/constants/servers'
 import { SERVER_STATE } from '~/constants/status/servers'
 import type { ServerRow } from '~/types/servers'
@@ -76,8 +77,6 @@ const notify = useNotify()
 const { can, canOn } = usePermissions()
 const list = useServersList()
 const online = useServerOnline()
-
-useHead({ title: computed(() => t('admin.menu_servers')) })
 
 const dialog = ref<{ open: (row?: ServerRow | null) => Promise<void> }>()
 const mediaOpen = ref(false)
@@ -159,6 +158,24 @@ function remove(server: ServerRow) {
   })
 }
 
+function findServer(id: string) {
+  return list.servers.value.find((server) => server.id === id)
+}
+
+function openQueueFromQuery(id: string) {
+  if (!findServer(id) || !canOn('panel.servers.rcon', id)) return false
+  openQueue(id)
+}
+
+async function openEditorFromQuery(id: string) {
+  const server = findServer(id)
+  if (!server || !canOn('panel.servers.update', id)) return false
+  await dialog.value?.open(server)
+}
+
+useQueryAction(QUERY_KEYS.rcon, openQueueFromQuery, list.loaded)
+useQueryAction(QUERY_KEYS.edit, openEditorFromQuery, list.loaded)
+
 onMounted(() => list.load())
 </script>
 
@@ -180,7 +197,7 @@ onMounted(() => list.load())
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 9px;
+  border-radius: var(--u-r-inner);
   transition:
     filter var(--u-dur) var(--u-ease),
     opacity var(--u-dur) var(--u-ease);

@@ -75,8 +75,8 @@ function change(value: string | undefined) {
 }
 
 .u-color-input__swatch :deep(.p-colorpicker-preview) {
-  width: 24px;
-  height: 24px;
+  width: var(--u-h-xs);
+  height: var(--u-h-xs);
   border: 1px solid var(--u-line-strong);
   border-radius: var(--u-r-inner);
   transition: box-shadow var(--u-dur) var(--u-ease);

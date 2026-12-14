@@ -1,14 +1,7 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
     <UAccessScope entity="store_product" :creating="!product.id">
-      <SectionedDialog
-        v-model:visible="visible"
-        v-model="section"
-        :sections="sections"
-        :header="t('admin.product_dialog')"
-        size="md"
-        closable
-      >
+      <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="header" size="md" closable>
         <template #before>
           <UCallout v-if="formError" tone="danger" class="product__notice">
             <span>{{ formError }}</span>
@@ -118,7 +111,7 @@
         </template>
 
         <template #price>
-          <div class="product__pair">
+          <UFormGrid>
             <UFormField
               v-model="product.price"
               name="price"
@@ -158,7 +151,7 @@
                 @blur="blur()"
               />
             </UFormField>
-          </div>
+          </UFormGrid>
           <UFormField
             v-model="product.virtual_percent"
             name="virtual_percent"
@@ -177,21 +170,8 @@
               @blur="blur()"
             />
           </UFormField>
-          <div class="product__check">
-            <Checkbox v-model="product.hidden" inputId="product-hidden" binary />
-            <label for="product-hidden">{{ t('admin.hidden_item') }}</label>
-            <i
-              v-tooltip.right="t('admin.hidden_item_hint')"
-              class="pi pi-question-circle"
-              role="img"
-              tabindex="0"
-              :aria-label="t('admin.hidden_item_hint')"
-            />
-          </div>
-          <div class="product__check">
-            <Checkbox v-model="product.giftable" inputId="product-giftable" binary />
-            <label for="product-giftable">{{ t('admin.giftable') }}</label>
-          </div>
+          <UCheck v-model="product.hidden" inputId="product-hidden" :label="t('admin.hidden_item')" :hint="t('admin.hidden_item_hint')" />
+          <UCheck v-model="product.giftable" inputId="product-giftable" :label="t('admin.giftable')" />
         </template>
 
         <template #translation>
@@ -255,6 +235,11 @@ const updateScope = useServerScope('panel.store.products.update')
 const realDecimals = useRuntimeConfig().public.realDecimals
 
 const product = ref<StoreProduct>(blankProduct())
+const header = useDialogHeader('admin.dialog_new_product', visible, () => ({
+  id: product.value.id,
+  editing: Boolean(product.value.id),
+  name: product.value.name,
+}))
 const section = ref('main')
 const nbtOpen = ref(false)
 const busy = ref(false)
@@ -422,22 +407,5 @@ defineExpose({ open })
 
 .product__variables code {
   color: var(--u-ink);
-}
-
-.product__pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.product__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.product__check .pi {
-  color: var(--u-ink-3);
-  border-radius: 4px;
 }
 </style>

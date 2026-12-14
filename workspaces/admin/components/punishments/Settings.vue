@@ -5,10 +5,7 @@
         <div class="settings__form">
           <p class="u-muted settings__hint">{{ t('punishments.game_sale_hint') }}</p>
           <UField v-slot="{ id }">
-            <div class="settings__check">
-              <ToggleSwitch v-model="defaults.gameUnbanEnabled" :inputId="id" />
-              <label :for="id">{{ t('punishments.sale_enabled') }}</label>
-            </div>
+            <UCheck v-model="defaults.gameUnbanEnabled" :inputId="id" toggle :label="t('punishments.sale_enabled')" />
           </UField>
           <UField :label="t('punishments.default_price')" v-slot="{ id }">
             <InputNumber
@@ -146,12 +143,6 @@ const saveServer = () => save('/settings/server', { serverId: serverId.value, ..
 
 .settings__hint {
   font-size: var(--u-t-sm);
-}
-
-.settings__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .settings__form :deep(.p-select),

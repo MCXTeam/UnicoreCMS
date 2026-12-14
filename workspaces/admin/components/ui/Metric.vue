@@ -3,6 +3,7 @@
     type="button"
     role="tab"
     class="u-metric"
+    data-no-scale
     :class="{ 'is-on': selected }"
     :aria-selected="selected"
     :tabindex="selected ? 0 : -1"
@@ -108,7 +109,7 @@ const emit = defineEmits<{ select: [] }>()
   font-size: var(--u-t-3xl);
   line-height: 1.15;
   font-weight: 650;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--u-tracking-figure);
   font-variant-numeric: tabular-nums;
 }
 

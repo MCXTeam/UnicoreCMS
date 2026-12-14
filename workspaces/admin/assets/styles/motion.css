@@ -69,8 +69,8 @@
   display: grid;
   overflow: hidden;
   transition:
-    grid-template-rows var(--u-dur-slow) var(--u-ease),
-    opacity var(--u-dur) var(--u-ease);
+    grid-template-rows var(--u-dur) var(--u-ease),
+    opacity var(--u-dur-fast) var(--u-ease);
 }
 
 .u-collapse-enter-from,

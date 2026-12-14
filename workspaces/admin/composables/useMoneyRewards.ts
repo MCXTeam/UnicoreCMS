@@ -1,3 +1,5 @@
+import { useLoadState } from '~/composables/useLoadState'
+
 interface RewardMessages {
   created: string
   updated: string
@@ -21,25 +23,19 @@ export function useMoneyRewards<T extends { id: number }>(url: string, options: 
   const notify = useNotify()
   const keys = { ...DEFAULT_MESSAGES, ...options.messages }
   const items = ref<T[]>([]) as Ref<T[]>
-  const loading = ref(false)
-  const loaded = ref(false)
   const saving = ref(false)
   const search = ref('')
+  const { loading, loaded, failed, run, bindings } = useLoadState()
 
   const rows = computed(() => filterRows(items.value, options.searchFields, search.value))
 
-  async function load() {
-    loading.value = true
-
-    try {
-      items.value = await $api.get<T[]>(url).then((response) => response.data)
-      loaded.value = true
-    } catch (error) {
-      notify.error(error)
-    } finally {
-      loading.value = false
-    }
-  }
+  const load = () =>
+    run(
+      () => $api.get<T[]>(url),
+      (response) => {
+        items.value = response.data
+      },
+    )
 
   async function save(draft: { id: number | null }): Promise<boolean> {
     const { id, ...body } = draft
@@ -61,5 +57,7 @@ export function useMoneyRewards<T extends { id: number }>(url: string, options: 
 
   const { remove } = useBulkRemoval<T>({ url, reload: load, removedKey: keys.deleted })
 
-  return { items, rows, search, loading, loaded, saving, load, save, remove }
+  const stateBindings = bindings({ retry: load, search })
+
+  return { items, rows, search, loading, loaded, failed, stateBindings, saving, load, save, remove }
 }

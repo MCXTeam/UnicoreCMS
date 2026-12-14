@@ -1,3 +1,4 @@
+import { AUDIT_USER_TYPE } from 'unicore-common';
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { DataSource, EntityManager, In } from 'typeorm';
@@ -37,7 +38,7 @@ export class HardwareAdminService {
         canBan: manageable && await matchPermission(['panel.users.hardware.ban'], request), canRevoke: manageable && await matchPermission(['panel.users.hardware.revoke'], request),
       });
     }
-    this.audit.record({ action: 'hardware.read', ...this.audit.context(request), target: { type: 'user', id: userUuid }, meta: { devices: data.length } });
+    this.audit.record({ action: 'hardware.read', ...this.audit.context(request), target: { type: AUDIT_USER_TYPE, id: userUuid }, meta: { devices: data.length } });
     return { data };
   }
 

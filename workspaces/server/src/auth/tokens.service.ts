@@ -1,10 +1,10 @@
-import { UnprocessableEntityException, Injectable, UnauthorizedException, Inject } from '@nestjs/common';
+import { UnprocessableEntityException, Injectable, Inject } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { TokenExpiredError } from 'jsonwebtoken';
 import { User } from 'src/admin/users/entities/user.entity';
 import { UsersService } from 'src/admin/users/users.service';
 import { MoreThanOrEqual, Not, Repository } from 'typeorm';
-import { envConfig } from 'unicore-common';
+import { envConfig, AUDIT_USER_TYPE } from 'unicore-common';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { JWTMinecraftPayload, JWTPayload, JWTRefreshPayload } from './interfaces/jwt-payload';
 import { v4 as uuidv4 } from 'uuid';
@@ -117,7 +117,7 @@ export class TokensService {
     this.auditService.record({
       action: 'auth.token.reuse',
       status: 'failure',
-      actor: { type: 'user', id: rotated.user?.uuid, name: rotated.user?.username },
+      actor: { type: AUDIT_USER_TYPE, id: rotated.user?.uuid, name: rotated.user?.username },
       ip: ip ?? rotated.ip,
       client: clientName(rotated.agent),
       meta: { session: rotated.uuid },
@@ -205,7 +205,7 @@ export class TokensService {
   }
 
   async revokeRefreshTokensByUserOther(user: User, token: string): Promise<void> {
-    var payload: JWTRefreshPayload = null;
+    let payload: JWTRefreshPayload = null;
 
     if (token) {
       try {

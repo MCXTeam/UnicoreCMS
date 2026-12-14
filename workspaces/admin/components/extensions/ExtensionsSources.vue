@@ -33,7 +33,7 @@
             </Column>
           </DataTable>
         </div>
-        <div class="extensions-sources__form">
+        <UFormGrid>
           <UFormField v-model="form.name" name="name" rules="required" :label="t('admin.name')" v-slot="{ id, value, update, blur }">
             <InputText :id="id" :modelValue="value" autocomplete="off" @update:modelValue="update" @blur="blur" />
           </UFormField>
@@ -54,7 +54,7 @@
             :label="t(isGithub ? 'admin.catalog_source_repo' : 'admin.catalog_source_url')"
             :hint="t(isGithub ? 'admin.catalog_source_repo_hint' : 'admin.catalog_source_url_hint')"
             :disabled="form.builtin"
-            class="extensions-sources__wide"
+            class="is-wide"
             v-slot="{ id, value, update, blur, disabled }"
           >
             <InputText
@@ -67,7 +67,7 @@
               @blur="blur"
             />
           </UFormField>
-          <UField :label="t('admin.catalog_token')" :hint="t('admin.catalog_token_hint')" class="extensions-sources__wide" v-slot="{ id }">
+          <UField :label="t('admin.catalog_token')" :hint="t('admin.catalog_token_hint')" class="is-wide" v-slot="{ id }">
             <Password
               v-model="form.token"
               :inputId="id"
@@ -78,13 +78,10 @@
               :placeholder="form.hasToken ? t('admin.catalog_token_keep') : ''"
             />
           </UField>
-          <UField class="extensions-sources__wide" v-slot="{ id }">
-            <div class="extensions-sources__check">
-              <Checkbox v-model="form.enabled" :inputId="id" binary />
-              <label :for="id">{{ t('admin.enabled') }}</label>
-            </div>
+          <UField class="is-wide" v-slot="{ id }">
+            <UCheck v-model="form.enabled" :inputId="id" :label="t('admin.enabled')" />
           </UField>
-        </div>
+        </UFormGrid>
       </div>
       <template #footer>
         <Button v-if="form.id" :label="t('admin.catalog_source_new')" icon="pi pi-plus" severity="secondary" text @click="reset()" />
@@ -104,7 +101,7 @@
 <script setup lang="ts">
 import { Form as VeeForm } from 'vee-validate'
 import { EXTENSION_SOURCE_TYPES, type ExtensionKind } from 'unicore-common/extensions'
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import type { ExtensionSource } from '~/types/extensions'
 
 const props = defineProps<{ kind: ExtensionKind }>()
@@ -143,25 +140,7 @@ function actionsFor(source: ExtensionSource): RowAction[] {
   overflow: hidden;
 }
 
-.extensions-sources__form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
 .extensions-sources__wide {
   grid-column: 1 / -1;
-}
-
-.extensions-sources__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-@media (max-width: 640px) {
-  .extensions-sources__form {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>

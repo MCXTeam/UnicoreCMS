@@ -28,8 +28,6 @@ import { THEME_SIDES } from '~/constants/extensions'
 
 const { t } = useI18n()
 
-useHead({ title: computed(() => t('admin.menu_themes')) })
-
 const { themes, locked, loading, saving, loaded, load, setActive } = useThemes()
 const { removing, remove } = useExtensionRemoval('theme', load)
 

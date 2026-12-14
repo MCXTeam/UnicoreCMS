@@ -1,6 +1,6 @@
 <template>
   <div class="news">
-    <UPageHeader :title="t('admin.news_title')" :count="table.loaded.value ? table.total.value : undefined">
+    <UPageHeader :count="table.loaded.value ? table.total.value : undefined">
       <template #actions>
         <UCan perm="panel.news.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="editor?.open()" />
@@ -10,14 +10,14 @@
 
     <UPanel flush>
       <UToolbar>
-        <USearch v-model="table.search.value" @submit="table.applySearch()" />
+        <USearch v-model="table.search.value" @search="table.applySearch()" />
       </UToolbar>
       <USelectionBar v-if="canDeleteMany" :count="selected.length" :clearLabel="t('admin.clear_selection')" @clear="selected = []">
         <Button :label="t('admin.delete')" icon="pi pi-trash" severity="danger" text size="small" @click="removeMany" />
       </USelectionBar>
       <DataTable v-model:selection="selected" v-bind="table.bindings.value" dataKey="id">
         <template #empty>
-          <UEmpty icon="pi pi-megaphone" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-megaphone" v-bind="table.stateBindings.value" />
         </template>
         <Column v-if="canDeleteMany" selectionMode="multiple" headerStyle="width: 44px" />
         <Column field="id" header="ID" sortable>
@@ -54,15 +54,15 @@
 
 <script setup lang="ts">
 import { NEWS_PANEL_SCOPE } from 'unicore-common/news'
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import { QUERY_KEYS } from '~/constants/query-actions'
+import type { RowAction } from '~/types/ui'
 import type { NewsRow, PublishTarget } from '~/types/content'
 
 const { t } = useI18n()
 const { $api } = useNuxtApp()
 const { dateTime } = useFormat()
+const { can } = usePermissions()
 const { canDeleteMany, canPublish } = useAccess({ canDeleteMany: 'panel.news.delete.many', canPublish: 'panel.news.publish' })
-
-useHead({ title: computed(() => t('admin.menu_news')) })
 
 const table = useLazyTable<NewsRow>({ url: '/news', params: () => ({ scope: NEWS_PANEL_SCOPE }) })
 const editor = ref<{ open: (row?: NewsRow | null) => Promise<void> }>()
@@ -130,7 +130,39 @@ async function loadTargets() {
     .catch(() => [])
 }
 
-onMounted(() => Promise.all([table.load(), loadTargets()]))
+async function findNews(value: string) {
+  const id = Number(value)
+
+  return (
+    table.items.value.find((news) => news.id === id) ??
+    (await $api
+      .get<NewsRow>(`/news/${id}`, { params: { scope: NEWS_PANEL_SCOPE }, silent: true })
+      .then((response) => response.data)
+      .catch(() => null))
+  )
+}
+
+async function openPublishFromQuery(value: string) {
+  const news = await findNews(value)
+  if (!news || !canPublish.value || !targets.value.length) return false
+  openFor(news, publishOpen)
+}
+
+async function openEditorFromQuery(value: string) {
+  const news = await findNews(value)
+  if (!news || !can('panel.news.update')) return false
+  await editor.value?.open(news)
+}
+
+const queryReady = ref(false)
+
+useQueryAction(QUERY_KEYS.publish, openPublishFromQuery, queryReady)
+useQueryAction(QUERY_KEYS.edit, openEditorFromQuery, queryReady)
+
+onMounted(async () => {
+  await Promise.all([table.load(), loadTargets()])
+  queryReady.value = true
+})
 </script>
 
 <style scoped>

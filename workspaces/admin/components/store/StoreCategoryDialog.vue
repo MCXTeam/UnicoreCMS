@@ -1,13 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <SectionedDialog
-      v-model:visible="visible"
-      v-model="section"
-      :sections="sections"
-      :header="t('admin.category_dialog')"
-      size="sm"
-      closable
-    >
+    <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="header" size="sm" closable>
       <template #before>
         <LocaleEditorBar
           v-model="translations.locale"
@@ -56,6 +49,11 @@ const notify = useNotify()
 const translations = useContentTranslations('category')
 
 const category = ref<StoreCategory>(blankCategory())
+const header = useDialogHeader('admin.dialog_new_category', visible, () => ({
+  id: category.value.id,
+  editing: Boolean(category.value.id),
+  name: category.value.name,
+}))
 const section = ref('main')
 const busy = ref(false)
 

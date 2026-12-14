@@ -9,7 +9,7 @@
         </template>
       </nav>
       <h1 class="u-page-head__title">
-        <span class="u-page-head__text">{{ title }}</span>
+        <span class="u-page-head__text">{{ title ?? navigationTitle }}</span>
         <span v-if="count !== undefined" class="u-page-head__count">{{ count }}</span>
         <slot name="meta" />
       </h1>
@@ -25,13 +25,15 @@
 import type { Crumb } from '~/types/ui'
 
 defineProps<{
-  title: string
+  title?: string
   subtitle?: string
   count?: number | string
   crumbs?: Crumb[]
 }>()
 
 defineSlots<{ actions?: () => unknown; meta?: () => unknown }>()
+
+const navigationTitle = useNavigationTitle()
 </script>
 
 <style scoped>
@@ -63,7 +65,7 @@ defineSlots<{ actions?: () => unknown; meta?: () => unknown }>()
 
 .u-page-head__crumb {
   color: var(--u-ink-2);
-  border-radius: 4px;
+  border-radius: var(--u-r-tag);
   transition: color var(--u-dur) var(--u-ease);
 }
 
@@ -81,7 +83,7 @@ a.u-page-head__crumb:hover {
 .u-page-head__count {
   display: inline-flex;
   align-items: center;
-  height: 24px;
+  height: var(--u-h-xs);
   padding: 0 8px;
   border-radius: var(--u-r-tag);
   background: var(--u-neutral-soft);
@@ -103,6 +105,8 @@ a.u-page-head__crumb:hover {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
   margin-left: auto;
 }
 

@@ -1,6 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <SectionedDialog v-model:visible="visible" v-model="section" :sections="SECTIONS" :header="t('admin.api_dialog')" size="lg" closable>
+    <SectionedDialog v-model:visible="visible" v-model="section" :sections="SECTIONS" :header="header" size="lg" closable>
       <template #main>
         <UField v-if="editing" :label="t('admin.api_key_field')" :hint="t('admin.api_key_hint')" v-slot="{ id }">
           <InputText :id="id" class="u-mono" :modelValue="draft.hint ? `${draft.hint}…` : ''" readonly />
@@ -61,6 +61,11 @@ const visible = defineModel<boolean>('visible', { default: false })
 const { t } = useI18n()
 const section = ref('main')
 const draft = ref<ApiKeyDraft>(blankApiKey())
+const header = useDialogHeader('admin.dialog_new_api_key', visible, () => ({
+  id: draft.value.secret,
+  editing: props.editing,
+  name: draft.value.comment,
+}))
 
 watch(visible, (open) => {
   if (!open) return

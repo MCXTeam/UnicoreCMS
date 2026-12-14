@@ -1,22 +1,20 @@
-export type StatusTone = 'done' | 'wait' | 'progress' | 'error' | 'active' | 'new' | 'off'
-export type PillTone = 'done' | 'wait' | 'error' | 'info' | 'off'
-export type MeterTone = 'ok' | 'warn' | 'off'
-export type CalloutTone = 'info' | 'warn' | 'danger' | 'ok'
-export type AttentionTone = 'error' | 'wait' | 'info'
-export type DeltaTone = 'up' | 'down' | 'neutral'
+import type { Ref } from 'vue'
 
-export interface StatusMeta {
-  tone: StatusTone
-  label: string
-  icon?: string
-}
+export type {
+  AttentionTone,
+  CalloutTone,
+  Crumb,
+  DeltaTone,
+  KeyValueItem,
+  MeterTone,
+  PillTone,
+  RowAction,
+  StatusMeta,
+  StatusTone,
+} from 'unicore-api/admin'
 
-export interface Crumb {
-  label: string
-  to?: string
-}
-
-export interface KeyValueItem {
-  label: string
-  value: string | number | null
+export interface LoadStateHandlers {
+  retry: () => unknown
+  reset?: () => unknown
+  search?: Ref<string>
 }

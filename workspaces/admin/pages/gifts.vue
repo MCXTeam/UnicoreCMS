@@ -1,6 +1,6 @@
 <template>
   <div class="gifts">
-    <UPageHeader :title="t('admin.menu_gifts')" :count="loaded ? items.length : undefined">
+    <UPageHeader :count="loaded ? items.length : undefined">
       <template #actions>
         <UCan perm="panel.gifts.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="editor?.open()" />
@@ -25,7 +25,7 @@
         dataKey="id"
       >
         <template #empty>
-          <UEmpty icon="pi pi-gift" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-gift" v-bind="stateBindings" />
         </template>
         <Column v-if="canDeleteMany" selectionMode="multiple" headerStyle="width: 44px" />
         <Column field="id" header="ID" sortable headerStyle="width: 120px">
@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { GIFT_TYPES, UNLIMITED } from '~/constants/gifts'
 import { DEFAULT_ROWS, ROWS_PER_PAGE_OPTIONS } from '~/constants/table'
 import type { GiftRow, GiftType } from '~/types/gifts'
@@ -78,12 +78,10 @@ const { t } = useI18n()
 const { dateTime } = useFormat()
 const { can } = usePermissions()
 
-useHead({ title: computed(() => t('admin.menu_gifts')) })
-
-const { items, loading, loaded, load } = useGifts()
+const search = ref('')
+const { items, loading, loaded, stateBindings, load } = useRemoteList<GiftRow>('/cabinet/gifts', search)
 const { references, load: loadReferences } = useGiftReferences()
 
-const search = ref('')
 const selected = useSelection<GiftRow>(items)
 const editor = ref<{ open: (row?: GiftRow | null) => Promise<void> }>()
 const statsOpen = ref(false)

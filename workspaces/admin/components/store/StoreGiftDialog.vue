@@ -1,6 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <SectionedDialog v-model:visible="visible" v-model="section" :sections="SECTIONS" :header="t('admin.gift_dialog')" size="md" closable>
+    <SectionedDialog v-model:visible="visible" v-model="section" :sections="SECTIONS" :header="header" size="md" closable>
       <template #main>
         <UFormField
           v-model="gift.promocode"
@@ -193,6 +193,11 @@ const { $api } = useNuxtApp()
 const notify = useNotify()
 
 const gift = ref<Gift>(blankGift())
+const header = useDialogHeader('admin.dialog_new_gift', visible, () => ({
+  id: gift.value.id,
+  editing: Boolean(gift.value.id),
+  name: gift.value.promocode,
+}))
 const section = ref('main')
 const busy = ref(false)
 

@@ -25,8 +25,6 @@ import type { ModuleItem } from '~/types/extensions'
 
 const { t } = useI18n()
 
-useHead({ title: computed(() => t('admin.menu_modules')) })
-
 const { canManage } = useAccess({ canManage: PERM_EXTENSIONS_MANAGE })
 const { modules, loading, saving, loaded, load, setEnabled } = useModules()
 const { removing, remove } = useExtensionRemoval('module', load)

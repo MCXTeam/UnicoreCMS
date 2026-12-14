@@ -75,6 +75,7 @@ const visible = defineModel<boolean>('visible', { default: false })
 const { t } = useI18n()
 const { $api } = useNuxtApp()
 const notify = useNotify()
+const { refresh: refreshAttention } = useAttention()
 const { dateTime } = useFormat()
 const { saving, run } = useSaveAction()
 
@@ -113,7 +114,7 @@ async function publish(mode: 'create' | 'update') {
 async function retry(delivery: NewsDelivery) {
   try {
     await $api.post(`/news/deliveries/${delivery.id}/retry`)
-    await loadDeliveries()
+    await Promise.all([loadDeliveries(), refreshAttention()])
   } catch (error) {
     notify.error(error)
   }

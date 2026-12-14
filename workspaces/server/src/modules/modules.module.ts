@@ -18,6 +18,6 @@ import { ConfigModule } from '../admin/config/config.module';
   imports: [ConfigModule, TypeOrmModule.forFeature([ModuleRecord, ExtensionSource])],
   controllers: [ModulesController, ExtensionCatalogController, InstallController, LicenseController],
   providers: [ModulesService, InstallService, RebuildService, ExtensionSourcesService, ExtensionDownloadService, ExtensionCatalogService],
-  exports: [ModulesService],
+  exports: [ModulesService, ExtensionCatalogService],
 })
 export class ModulesModule {}

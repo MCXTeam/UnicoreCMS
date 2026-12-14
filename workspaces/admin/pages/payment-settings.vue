@@ -1,6 +1,6 @@
 <template>
   <div class="payment-settings">
-    <UPageHeader :title="t('admin.payment_settings_title')" :subtitle="t('admin.payment_settings_hint')" />
+    <UPageHeader :subtitle="t('admin.payment_settings_hint')" />
 
     <UPanel v-if="settings.loading">
       <div class="payment-settings__loading"><USkeleton v-for="index in 4" :key="index" height="44px" /></div>
@@ -49,8 +49,6 @@
 import { PAYMENT_SETTINGS_SECTIONS } from '~/constants/money'
 
 const { t } = useI18n()
-
-useHead({ title: computed(() => t('admin.payment_settings_title')) })
 
 const settings = reactive(usePaymentSettings())
 const section = ref<string>(PAYMENT_SETTINGS_SECTIONS[0].key)

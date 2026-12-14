@@ -315,7 +315,7 @@ defineExpose({ close, saving })
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 38px;
+  min-height: var(--u-h-md);
   padding: 0 10px;
   border: 0;
   border-radius: var(--u-r-control);

@@ -1,21 +1,19 @@
-export function useRemoteList<T>(url: string) {
+import { useLoadState } from '~/composables/useLoadState'
+
+export function useRemoteList<T>(url: string, search?: Ref<string>) {
   const { $api } = useNuxtApp()
-  const notify = useNotify()
   const items = ref<T[]>([]) as Ref<T[]>
-  const loading = ref(true)
-  const loaded = ref(false)
+  const { loading, loaded, failed, run, bindings } = useLoadState(true)
 
-  async function load() {
-    loading.value = true
-    try {
-      items.value = (await $api.get(url)).data
-      loaded.value = true
-    } catch (error) {
-      notify.error(error)
-    } finally {
-      loading.value = false
-    }
-  }
+  const load = () =>
+    run(
+      () => $api.get<T[]>(url),
+      (response) => {
+        items.value = response.data
+      },
+    )
 
-  return { items, loading, loaded, load }
+  const stateBindings = bindings({ retry: load, search })
+
+  return { items, loading, loaded, failed, stateBindings, load }
 }

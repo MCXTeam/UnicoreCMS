@@ -111,6 +111,7 @@ const props = defineProps<{ state: PunishmentAdmin; active: boolean }>()
 const state = props.state
 
 const { t } = useI18n()
+const { refresh: refreshAttention } = useAttention()
 const { dateTime, money } = useFormat()
 
 const rows = ref<PunishmentPurchaseRow[]>([])
@@ -196,7 +197,7 @@ async function refund() {
     await state.action('post', `/purchases/${selected.value.id}/resolve`, { action: 'REFUND', reason: reason.value })
     refundOpen.value = false
     selected.value = null
-    await load()
+    await Promise.all([load(), refreshAttention()])
   } catch {
     failure.value = state.error.value
   } finally {

@@ -47,7 +47,7 @@
             <template #[`value-${RELATED_INDEX}`]>
               <span v-for="(account, index) in device.users" :key="account.uuid">
                 <span v-if="index">, </span>
-                <NuxtLink :to="`/users/${account.uuid}`">{{ account.username }}</NuxtLink>
+                <NuxtLink :to="playerPath(account.uuid)">{{ account.username }}</NuxtLink>
               </span>
             </template>
           </UKeyValue>
@@ -67,7 +67,7 @@
                   {{ ban.reason }}
                   <span class="u-muted">
                     ·
-                    <NuxtLink v-if="ban.actorUuid" :to="`/users/${ban.actorUuid}`">{{ ban.actorName || t('hardware.moderator') }}</NuxtLink>
+                    <NuxtLink v-if="ban.actorUuid" :to="playerPath(ban.actorUuid)">{{ ban.actorName || t('hardware.moderator') }}</NuxtLink>
                     <template v-else>Gravit</template>
                   </span>
                 </p>
@@ -76,7 +76,7 @@
                   {{ dateTime(ban.revokedAt) }} · {{ ban.revokeReason }}
                   <template v-if="ban.revokedByUuid">
                     ·
-                    <NuxtLink :to="`/users/${ban.revokedByUuid}`">{{ ban.revokedByName || t('hardware.moderator') }}</NuxtLink>
+                    <NuxtLink :to="playerPath(ban.revokedByUuid)">{{ ban.revokedByName || t('hardware.moderator') }}</NuxtLink>
                   </template>
                 </p>
               </li>
@@ -147,6 +147,7 @@
 </template>
 
 <script setup lang="ts">
+import { playerPath } from '~/utils/players'
 import type { HardwareDevice, HardwareDialog } from '~/types/hardware'
 
 const RELATED_INDEX = 10

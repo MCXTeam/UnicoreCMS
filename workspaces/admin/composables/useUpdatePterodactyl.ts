@@ -1,5 +1,6 @@
 import { PTERODACTYL_ERROR_PREFIX } from '~/constants/updates'
 import type { PterodactylPlan } from '~/types/updates'
+import { isCanceled } from '~/utils/http'
 
 type PterodactylAction = 'inspect' | 'apply'
 
@@ -45,8 +46,7 @@ export function useUpdatePterodactyl(onRestarting: () => void) {
         onRestarting()
       }
     } catch (failure) {
-      const code = (failure as { code?: string }).code
-      if (alive && code !== 'ERR_CANCELED') {
+      if (alive && !isCanceled(failure)) {
         const key = (failure as { response?: { data?: { message?: unknown } } }).response?.data?.message
         error.value = t(typeof key === 'string' && key.startsWith(PTERODACTYL_ERROR_PREFIX) ? key : 'updates.ptero.failed')
       }

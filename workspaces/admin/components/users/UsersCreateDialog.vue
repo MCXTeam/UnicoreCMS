@@ -39,10 +39,7 @@
             />
           </UFormField>
           <UField field="activated" v-slot="{ id, disabled }">
-            <div class="user-create__check">
-              <Checkbox v-model="user.activated" :inputId="id" binary :disabled="disabled" />
-              <label :for="id">{{ t('admin.activated_email') }}</label>
-            </div>
+            <UCheck v-model="user.activated" :inputId="id" :disabled="disabled" :label="t('admin.activated_email')" />
           </UField>
           <UFormField
             v-model="user.password"
@@ -100,10 +97,7 @@
             <PermissionsPicker v-model="user.perms" :label="t('admin.rights')" :disabled="disabled" />
           </UField>
           <UField v-if="canEdit('user', 'superuser', true)" field="superuser" v-slot="{ id }">
-            <div class="user-create__check">
-              <Checkbox v-model="user.superuser" :inputId="id" binary />
-              <label :for="id">{{ t('admin.superuser') }}</label>
-            </div>
+            <UCheck v-model="user.superuser" :inputId="id" :label="t('admin.superuser')" />
           </UField>
         </template>
 
@@ -191,12 +185,6 @@ async function save() {
 </script>
 
 <style scoped>
-.user-create__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .user-create__password {
   display: flex;
   gap: 8px;

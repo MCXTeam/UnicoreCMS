@@ -45,10 +45,7 @@
           />
         </UField>
         <UField v-slot="{ id }">
-          <div class="groups__check">
-            <ToggleSwitch v-model="form.enabled" :inputId="id" />
-            <label :for="id">{{ t('punishments.auto_share') }}</label>
-          </div>
+          <UCheck v-model="form.enabled" :inputId="id" toggle :label="t('punishments.auto_share')" />
         </UField>
         <UField :label="t('punishments.members')" :hint="t('punishments.primary_hint')" v-slot="{ id }">
           <MultiSelect
@@ -79,14 +76,17 @@
               />
             </div>
             <div class="groups__member-kinds">
-              <label v-for="kind in form.kinds" :key="kind" class="groups__check">
-                <Checkbox binary :modelValue="primary[key]?.includes(kind)" @update:modelValue="setPrimary(key, kind, $event)" />
-                <span>{{ state.kindLabel(kind) }}</span>
-              </label>
+              <UCheck
+                v-for="kind in form.kinds"
+                :key="kind"
+                :modelValue="primary[key]?.includes(kind)"
+                :label="state.kindLabel(kind)"
+                @update:modelValue="setPrimary(key, kind, $event)"
+              />
             </div>
           </div>
         </TransitionGroup>
-        <div class="groups__pair">
+        <UFormGrid>
           <UField :label="t('punishments.sale_enabled')" v-slot="{ id }">
             <Select
               v-model="form.unban.enabled"
@@ -107,7 +107,7 @@
               :maxFractionDigits="PUNISHMENT_PRICE_FRACTION_DIGITS"
             />
           </UField>
-        </div>
+        </UFormGrid>
         <UCallout tone="info">{{ t('punishments.membership_hint') }}</UCallout>
         <Transition name="u-rise">
           <UCallout v-if="failure" tone="danger">{{ failure }}</UCallout>
@@ -311,10 +311,7 @@ async function save() {
   gap: 8px;
 }
 
-.groups__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.groups__member-kinds {
   font-size: var(--u-t-sm);
 }
 
@@ -342,12 +339,6 @@ async function save() {
   overflow-wrap: anywhere;
 }
 
-.groups__pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
 .groups__form :deep(.p-select),
 .groups__form :deep(.p-multiselect),
 .groups__form :deep(.p-inputnumber) {
@@ -356,11 +347,5 @@ async function save() {
 
 .groups__remove {
   margin-right: auto;
-}
-
-@media (max-width: 640px) {
-  .groups__pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>

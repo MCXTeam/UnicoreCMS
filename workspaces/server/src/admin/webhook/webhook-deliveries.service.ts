@@ -210,6 +210,24 @@ export class WebhookDeliveriesService {
     }
   }
 
+  async countFailedByNews(): Promise<{ newsId: number; title: string; count: number }[]> {
+    const rows = await this.deliveriesRepository
+      .createQueryBuilder('delivery')
+      .innerJoin(News, 'news', 'news.id = delivery.newsId')
+      .select('delivery.newsId', 'newsId')
+      .addSelect('news.title', 'title')
+      .addSelect('COUNT(*)', 'count')
+      .where('delivery.status = :status AND delivery.action = :action', {
+        status: WebhookDeliveryStatus.Failed,
+        action: WebhookDeliveryAction.Publish,
+      })
+      .groupBy('delivery.newsId')
+      .addGroupBy('news.title')
+      .getRawMany<{ newsId: number; title: string; count: string }>();
+
+    return rows.map((row) => ({ newsId: Number(row.newsId), title: row.title, count: Number(row.count) }));
+  }
+
   async retry(id: number): Promise<WebhookDelivery> {
     const delivery = await this.deliveriesRepository.findOneBy({ id });
 

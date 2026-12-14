@@ -1,10 +1,10 @@
 <template>
   <div class="logs">
-    <UPageHeader :title="t('admin.logs_title')" :count="table.loaded.value ? table.total.value : undefined" />
+    <UPageHeader :count="table.loaded.value ? table.total.value : undefined" />
 
     <UPanel flush>
       <UToolbar>
-        <USearch v-model="table.search.value" @submit="table.applySearch()" />
+        <USearch v-model="table.search.value" class="logs__search" @search="table.applySearch()" />
         <AutoComplete
           v-model="player"
           class="logs__filter"
@@ -74,19 +74,16 @@
         @sort="table.onSort"
       >
         <template #empty>
-          <UEmpty icon="pi pi-history" :title="t('admin.logs_empty')" />
+          <UTableState icon="pi pi-history" :title="t('admin.logs_empty')" v-bind="table.stateBindings.value" />
         </template>
         <Column field="action" :header="t('admin.logs_action')" sortable>
           <template #body="{ data }">
-            <div class="logs__action">
-              <i v-if="data.status === 'failure'" class="pi pi-exclamation-triangle logs__warn" aria-hidden="true" />
-              <strong>{{ actionLabel(data.action) }}</strong>
-            </div>
+            <strong>{{ actionLabel(data.action) }}</strong>
           </template>
         </Column>
         <Column field="created" :header="t('admin.date')" sortable>
           <template #body="{ data }">
-            <span class="u-num">{{ dateTime(data.created) }}</span>
+            <span class="u-num logs__date">{{ dateTime(data.created) }}</span>
           </template>
         </Column>
         <Column field="class" :header="t('admin.logs_class')" sortable>
@@ -99,16 +96,12 @@
         </Column>
         <Column field="targetName" :header="t('admin.logs_target')">
           <template #body="{ data }">
-            <div v-if="data.targetType" class="logs__target">
-              <span>{{ data.targetName || data.targetId }}</span>
-              <span class="u-muted">{{ translatedOr(t, `audit.target.${data.targetType}`, data.targetType) }}</span>
-            </div>
-            <span v-else class="u-muted">—</span>
+            <SystemLogTarget :log="data" />
           </template>
         </Column>
         <Column :header="t('admin.logs_status')">
           <template #body="{ data }">
-            <UPill :tone="LOG_STATUS_TONE[data.status as AuditLog['status']]" :label="t(`audit.status.${data.status}`)" />
+            <UStatus :tone="statusOf(data).tone" :label="t(statusOf(data).label)" />
           </template>
         </Column>
         <Column headerStyle="width: 1%">
@@ -125,19 +118,19 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
-import { LOG_CLASS_TONE, LOG_STATUS_TONE, LOG_STATUSES } from '~/constants/logs'
+import type { RowAction } from '~/types/ui'
+import { AUDIT_STATUSES } from 'unicore-common/audit'
+import { LOG_CLASS_TONE } from '~/constants/logs'
+import { LOG_STATUS_META } from '~/constants/status/logs'
 import { ROWS_PER_PAGE_OPTIONS } from '~/constants/table'
 import type { AuditLog } from '~/types/system'
-import { translatedOr } from '~/utils/logs'
 
 const { t } = useI18n()
 const { dateTime } = useFormat()
 const { table, filters, player, players, classOptions, actionOptions, actionLabel, classLabel, searchPlayers, init } = useAuditLog()
 
-useHead({ title: computed(() => t('admin.logs_title')) })
-
-const statusOptions = computed(() => LOG_STATUSES.map((value) => ({ value, label: t(`audit.status.${value}`) })))
+const statusOptions = computed(() => AUDIT_STATUSES.map((value) => ({ value, label: t(LOG_STATUS_META[value].label) })))
+const statusOf = (log: AuditLog) => LOG_STATUS_META[log.status]
 const selected = ref<AuditLog | null>(null)
 const detailsOpen = ref(false)
 
@@ -169,9 +162,23 @@ onMounted(init)
   gap: 20px;
 }
 
+.logs .logs__search {
+  flex: 1 1 220px;
+}
+
 .logs__filter {
-  flex: 0 1 190px;
+  flex: 1 1 160px;
   min-width: 0;
+}
+
+@media (min-width: 641px) {
+  .logs .logs__search {
+    max-width: 280px;
+  }
+
+  .logs__filter {
+    max-width: 200px;
+  }
 }
 
 .logs__player {
@@ -189,18 +196,7 @@ onMounted(init)
   image-rendering: pixelated;
 }
 
-.logs__action {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.logs__warn {
-  color: var(--u-warn-text);
-}
-
-.logs__target {
-  display: flex;
-  flex-direction: column;
+.logs__date {
+  white-space: nowrap;
 }
 </style>

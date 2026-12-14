@@ -15,7 +15,7 @@ export const EXTENSIONS_GROUP_ID = 'extensions'
 export const CORE_NAVIGATION: NavGroup[] = [
   {
     id: 'overview',
-    items: [{ label: 'admin.menu_dashboard', icon: 'pi pi-chart-bar', to: '/' }],
+    items: [{ label: 'admin.menu_overview', icon: 'pi pi-chart-bar', to: '/' }],
   },
   {
     id: 'accounts',

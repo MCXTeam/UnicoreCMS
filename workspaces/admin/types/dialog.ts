@@ -1,1 +1,1 @@
-export type DialogSize = 'sm' | 'md' | 'lg' | 'xl'
+export type { DialogSize } from 'unicore-api/admin'

@@ -1,6 +1,6 @@
 <template>
   <div class="donate-periods">
-    <UPageHeader :title="t('admin.menu_periods')" :count="loaded ? items.length : undefined">
+    <UPageHeader :count="loaded ? items.length : undefined">
       <template #actions>
         <UCan perm="panel.donate.periods.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="editor?.open()" />
@@ -22,7 +22,7 @@
         dataKey="id"
       >
         <template #empty>
-          <UEmpty icon="pi pi-clock" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-clock" v-bind="list.stateBindings.value" />
         </template>
         <Column field="id" header="ID" sortable>
           <template #body="{ data }"
@@ -53,15 +53,13 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { DONATE_URLS } from '~/constants/donate'
 import { DEFAULT_ROWS, ROWS_PER_PAGE_OPTIONS } from '~/constants/table'
 import type { DonatePeriodRow } from '~/types/donate'
 
 const { t } = useI18n()
 const { $utils } = useNuxtApp()
-
-useHead({ title: computed(() => t('admin.menu_periods')) })
 
 const list = useDonateList<DonatePeriodRow>({ url: DONATE_URLS.periods })
 const { items, rows, search, loading, loaded } = list

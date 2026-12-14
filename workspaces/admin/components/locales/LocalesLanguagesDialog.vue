@@ -31,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import type { LocaleRow } from '~/types/content'
 
 const props = defineProps<{ locales: LocaleRow[]; canManage: boolean }>()

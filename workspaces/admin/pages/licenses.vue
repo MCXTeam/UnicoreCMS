@@ -1,6 +1,6 @@
 <template>
   <div class="licenses">
-    <UPageHeader :title="t('licensing.title')" :subtitle="t('licensing.hint')" :count="loaded ? entries.length : undefined">
+    <UPageHeader :subtitle="t('licensing.hint')" :count="loaded ? entries.length : undefined">
       <template #actions>
         <UCan :perm="PERM_EXTENSIONS_MANAGE">
           <Button :label="t('licensing.activate')" icon="pi pi-key" :disabled="loading || !configured" @click="openActivation()" />
@@ -72,15 +72,13 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { PERM_EXTENSIONS_MANAGE } from '~/constants/extensions'
 import type { ActivationPayload, LicenseEntry, TransferResult } from '~/types/licenses'
 import { licenseReasonKey } from '~/utils/licenses'
 
 const { t } = useI18n()
 const { dateTime } = useFormat()
-
-useHead({ title: computed(() => t('licensing.title')) })
 
 const { entries, configured, loading, loaded, pending, error, load, checkNow, activate, transfer, clearError } = useLicenses()
 

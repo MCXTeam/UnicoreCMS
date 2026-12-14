@@ -1,6 +1,6 @@
 <template>
   <div class="products">
-    <UPageHeader :title="t('admin.products')" :count="table.loaded.value ? table.total.value : undefined">
+    <UPageHeader :count="table.loaded.value ? table.total.value : undefined">
       <template #actions>
         <template v-if="canImport || canExport">
           <Button
@@ -23,7 +23,7 @@
 
     <UPanel flush>
       <UToolbar>
-        <USearch v-model="table.search.value" @submit="applyFilters" />
+        <USearch v-model="table.search.value" @search="applyFilters" />
         <StoreServerPicker
           v-model="filterServers"
           class="products__filter"
@@ -77,7 +77,7 @@
       </USelectionBar>
       <DataTable v-model:selection="selected" v-bind="table.bindings.value" :sortField="sortField" :sortOrder="sortOrder" dataKey="id">
         <template #empty>
-          <UEmpty icon="pi pi-shopping-cart" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-shopping-cart" v-bind="table.stateBindings.value" />
         </template>
         <Column v-if="canBulk" selectionMode="multiple" headerStyle="width: 44px" />
         <Column field="name" :header="t('admin.name')" sortable>
@@ -134,9 +134,9 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
+import { QUERY_KEYS } from '~/constants/query-actions'
 import { PRODUCT_VISIBILITY } from '~/constants/status/store'
-import { sortTransform } from '~/helpers'
 import type { StoreEntity, StoreProductRow, StoreServer } from '~/types/store'
 
 const DEFAULT_SORT = 'id:DESC'
@@ -144,12 +144,9 @@ const SORT_FIELDS = ['id', 'name', 'price', 'sale']
 
 const { t } = useI18n()
 const { $api, $moment } = useNuxtApp()
-const route = useRoute()
 const notify = useNotify()
 const { money } = useFormat()
 const { can, canOn } = usePermissions()
-
-useHead({ title: computed(() => t('admin.products')) })
 
 const filterServers = ref<StoreServer[] | null>(null)
 const filterCategories = ref<StoreEntity[] | null>(null)
@@ -273,19 +270,21 @@ async function exportItems() {
   }
 }
 
-async function openFromQuery() {
-  const id = Number(route.query.edit)
-  if (!id) return
-  await navigateTo({ query: { ...route.query, edit: undefined } }, { replace: true })
-  try {
-    const row = table.items.value.find((product) => product.id === id) ?? (await $api.get<StoreProductRow>(`/store/products/${id}`)).data
-    if (canOn('panel.store.products.update', row.servers)) await editor.value?.open(row)
-  } catch {
-    notify.warn(t('admin.product_not_found'))
-  }
+async function openProduct(value: string) {
+  const id = Number(value)
+  const row =
+    table.items.value.find((product) => product.id === id) ??
+    (await $api
+      .get<StoreProductRow>(`/store/products/${id}`, { silent: true })
+      .then((response) => response.data)
+      .catch(() => null))
+  if (!row || !canOn('panel.store.products.update', row.servers)) return false
+  await editor.value?.open(row)
 }
 
-watch(() => route.query.edit, openFromQuery)
+const queryReady = ref(false)
+
+useQueryAction(QUERY_KEYS.edit, openProduct, queryReady)
 
 onMounted(async () => {
   const [, loaded] = await Promise.all([
@@ -296,7 +295,7 @@ onMounted(async () => {
       .catch((error) => notify.error(error)),
   ])
   servers.value = loaded ?? []
-  await openFromQuery()
+  queryReady.value = true
 })
 </script>
 

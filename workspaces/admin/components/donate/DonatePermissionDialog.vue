@@ -1,14 +1,7 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
     <UAccessScope entity="donate_permission" :creating="!updating">
-      <SectionedDialog
-        v-model:visible="visible"
-        v-model="section"
-        :sections="sections"
-        :header="t('admin.permission_dialog')"
-        size="md"
-        closable
-      >
+      <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="header" size="md" closable>
         <template #before>
           <LocaleEditorBar
             v-model="translations.locale"
@@ -136,6 +129,11 @@ const { form, visible, section, saving, updating, translations, serverChoices, o
     attached: (permission) => idsOf(permission.servers),
   },
 })
+const header = useDialogHeader('admin.dialog_new_permission', visible, () => ({
+  id: form.value.id,
+  editing: updating.value,
+  name: form.value.name,
+}))
 
 const sections = computed(() => donateSections(translations.isDefault))
 const serverOptions = computed(() => serverChoices(props.servers))

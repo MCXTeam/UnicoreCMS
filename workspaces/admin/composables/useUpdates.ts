@@ -1,6 +1,7 @@
 import { isAxiosError } from 'axios'
 import { UPDATE_PENDING_JOB_STATES, UPDATE_POLL_ACTIVE_MS, UPDATE_POLL_IDLE_MS } from '~/constants/updates'
 import type { AdoptionPreview, UpdateRelease, UpdateStatus } from '~/types/updates'
+import { isCanceled } from '~/utils/http'
 import { hasOutstandingOperation, isEditableOperation, isSetupPending } from '~/utils/updates'
 
 export type UpdatesState = ReturnType<typeof useUpdates>
@@ -43,7 +44,7 @@ export function useUpdates() {
         adoption.value = last.result
       error.value = last?.state === 'failed' ? message(`updates.error.${last.error}`) : ''
     } catch (failure) {
-      if (alive && controller === requestController && (!isAxiosError(failure) || failure.code !== 'ERR_CANCELED')) {
+      if (alive && controller === requestController && !isCanceled(failure)) {
         error.value = t('updates.runner_unavailable')
       }
     } finally {

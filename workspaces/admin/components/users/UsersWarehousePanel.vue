@@ -48,7 +48,7 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { scopedServers, useServerScope } from '~/composables/useAccess'
 import { USER_ACCESS } from '~/constants/users'
 import type { StockKind, UserServer, WarehouseItem } from '~/types/users'

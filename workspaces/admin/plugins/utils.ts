@@ -7,7 +7,8 @@ import { setActiveModules } from 'unicore-api/admin'
 import { useConfigStore } from '~/stores/config'
 import { useLocale } from '~/composables/useLocale'
 import { TOAST_LIFE } from '~/constants/feedback'
-import { HTTP_STATUS } from '~/constants/http'
+import { HTTP_STATUS, REQUEST_FAILURE_KEYS } from '~/constants/http'
+import { requestFailureOf } from '~/utils/http'
 
 export default defineNuxtPlugin(async (nuxtApp) => {
   const parser = new UAParser()
@@ -40,15 +41,19 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
       const issue = passwordIssueFrom(error)
       const key = serverMessageKey(error)
+      const failure = requestFailureOf(error)
       const message = error?.response?.data?.message
       const text = Array.isArray(message) ? message.join('. ') : message
+      const translate = (messageKey: string) => String((nuxtApp as any).$t?.(messageKey) ?? fallback)
       const detail = issue
-        ? String((nuxtApp as any).$t?.(passwordIssueKey(issue)) ?? fallback)
+        ? translate(passwordIssueKey(issue))
         : key
-          ? String((nuxtApp as any).$t?.(key) ?? fallback)
-          : text && text !== error?.response?.data?.error
-            ? text
-            : fallback
+          ? translate(key)
+          : failure
+            ? translate(REQUEST_FAILURE_KEYS[failure])
+            : text && text !== error?.response?.data?.error
+              ? text
+              : fallback
 
       nuxtApp.vueApp.config.globalProperties.$toast?.add({ severity: 'error', detail, life: TOAST_LIFE.error })
     },

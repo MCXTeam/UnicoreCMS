@@ -1,6 +1,6 @@
 <template>
   <div class="pages">
-    <UPageHeader :title="t('admin.pages_title')" :count="list.loaded.value ? list.items.value.length : undefined">
+    <UPageHeader :count="list.loaded.value ? list.items.value.length : undefined">
       <template #actions>
         <UCan perm="panel.pages.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="editor?.open()" />
@@ -14,7 +14,7 @@
       </UToolbar>
       <DataTable :value="visiblePages" :loading="list.loading.value" :rows="DEFAULT_ROWS" paginator dataKey="id">
         <template #empty>
-          <UEmpty icon="pi pi-file" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-file" v-bind="list.stateBindings.value" />
         </template>
         <Column field="id" header="ID" sortable>
           <template #body="{ data }"
@@ -44,16 +44,14 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { DEFAULT_ROWS } from '~/constants/table'
 import type { PageRow } from '~/types/content'
 
 const { t } = useI18n()
 
-useHead({ title: computed(() => t('admin.menu_pages')) })
-
-const list = useRemoteList<PageRow>('/pages')
 const search = ref('')
+const list = useRemoteList<PageRow>('/pages', search)
 const editor = ref<{ open: (row?: PageRow | null) => Promise<void> }>()
 
 const visiblePages = computed(() => {

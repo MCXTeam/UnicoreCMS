@@ -1,6 +1,6 @@
 <template>
   <div class="kits">
-    <UPageHeader :title="t('admin.menu_kits')" :count="table.loaded.value ? table.total.value : undefined">
+    <UPageHeader :count="table.loaded.value ? table.total.value : undefined">
       <template #actions>
         <UCan perm="panel.store.kits.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="openEditor()" />
@@ -10,7 +10,7 @@
 
     <UPanel flush>
       <UToolbar>
-        <USearch v-model="table.search.value" @submit="table.applySearch()" />
+        <USearch v-model="table.search.value" @search="table.applySearch()" />
         <StoreServerPicker
           v-model="filterServers"
           class="kits__filter"
@@ -36,7 +36,7 @@
       </USelectionBar>
       <DataTable v-model:selection="selected" v-bind="table.bindings.value" dataKey="id">
         <template #empty>
-          <UEmpty icon="pi pi-box" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-box" v-bind="table.stateBindings.value" />
         </template>
         <Column v-if="canDeleteMany" selectionMode="multiple" headerStyle="width: 44px" />
         <Column field="id" header="ID" sortable headerStyle="width: 120px">
@@ -88,7 +88,8 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import { QUERY_KEYS } from '~/constants/query-actions'
+import type { RowAction } from '~/types/ui'
 import type { StoreEntity, StoreKitRow, StoreServer } from '~/types/store'
 
 const { t } = useI18n()
@@ -96,8 +97,6 @@ const { $api } = useNuxtApp()
 const notify = useNotify()
 const { money } = useFormat()
 const { can, canOn } = usePermissions()
-
-useHead({ title: computed(() => t('admin.menu_kits')) })
 
 const filterServers = ref<StoreServer[] | null>(null)
 const filterCategories = ref<StoreEntity[] | null>(null)
@@ -113,6 +112,7 @@ const table = useLazyTable<StoreKitRow>({
 })
 
 const servers = ref<StoreServer[]>([])
+const queryReady = ref(false)
 const selected = useSelection<StoreKitRow>(table.items)
 const editor = ref<{ open: (row?: StoreKitRow | null, defaults?: object) => Promise<void> }>()
 const iconOpen = ref(false)
@@ -148,6 +148,20 @@ function openEditor(kit: StoreKitRow | null = null) {
   return editor.value?.open(kit, { servers: filterServers.value, categories: filterCategories.value })
 }
 
+async function openFromQuery(value: string) {
+  const id = Number(value)
+  const kit =
+    table.items.value.find((row) => row.id === id) ??
+    (await $api
+      .get<StoreKitRow>(`/store/kits/${id}`, { silent: true })
+      .then((response) => response.data)
+      .catch(() => null))
+  if (!kit || !canOn('panel.store.kits.update', kit.servers)) return false
+  await openEditor(kit)
+}
+
+useQueryAction(QUERY_KEYS.edit, openFromQuery, queryReady)
+
 function openIcon(kit: StoreKitRow) {
   iconKit.value = kit
   iconOpen.value = true
@@ -162,6 +176,7 @@ onMounted(async () => {
       .catch((error) => notify.error(error)),
   ])
   servers.value = loaded ?? []
+  queryReady.value = true
 })
 </script>
 

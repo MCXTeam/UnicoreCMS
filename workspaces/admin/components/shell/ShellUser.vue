@@ -19,6 +19,7 @@
 </template>
 
 <script setup lang="ts">
+import { playerPath } from '~/utils/players'
 import type { MenuItem } from 'primevue/menuitem'
 import { useAuthStore } from '~/stores/auth'
 import { useLocale, useLocales } from '~/composables/useLocale'
@@ -42,7 +43,7 @@ const roleLabel = computed(() => {
 const checked = (active: boolean) => (active ? 'pi pi-check' : 'pi pi-fw')
 
 const items = computed<MenuItem[]>(() => [
-  { label: t('admin.profile'), icon: 'pi pi-user', command: () => navigateTo(`/users/${auth.user?.uuid}`) },
+  { label: t('admin.profile'), icon: 'pi pi-user', command: () => auth.user && navigateTo(playerPath(auth.user.uuid)) },
   { separator: true },
   ...COLOR_MODES.map((mode) => ({
     label: t(mode.label),
@@ -93,7 +94,7 @@ async function logout() {
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--u-r-inner);
   overflow: hidden;
   image-rendering: pixelated;
   background: var(--u-shell-raised);

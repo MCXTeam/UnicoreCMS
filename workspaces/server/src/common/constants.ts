@@ -338,3 +338,5 @@ export const SCHEMA_LOCK_NAME = 'unicore_schema';
 export const SCHEMA_LOCK_TIMEOUT = 60;
 export const SCHEMA_LOCK_ATTEMPTS = 2;
 export const SCHEMA_MIGRATIONS_TABLE = 'unicore_migrations';
+
+export const ATTENTION_SOURCE_TIMEOUT_MS = 3000;

@@ -8,7 +8,7 @@ const solid = (background: string, hover: string, active: string, color: string)
   color,
   hoverColor: color,
   activeColor: color,
-  focusRing: { color: '{emerald.500}', shadow: 'none' },
+  focusRing: { color: '{brand.500}', shadow: 'none' },
 })
 
 const quiet = {
@@ -21,7 +21,7 @@ const quiet = {
   color: '{text.color}',
   hoverColor: '{text.hover.color}',
   activeColor: '{text.hover.color}',
-  focusRing: { color: '{emerald.500}', shadow: 'none' },
+  focusRing: { color: '{brand.500}', shadow: 'none' },
 }
 
 const statusSolid = (tone: 'danger' | 'warn' | 'info', color: string) =>
@@ -76,11 +76,11 @@ export const COMPONENT_TOKENS = {
       borderRadius: '{form.field.border.radius}',
       gap: '8px',
       paddingX: '14px',
-      paddingY: '7px',
+      paddingY: '8px',
       iconOnlyWidth: '{control.height.md}',
       label: { fontWeight: '550' },
       sm: { fontSize: '13px', paddingX: '10px', paddingY: '6px', iconOnlyWidth: '{control.height.sm}' },
-      lg: { fontSize: '15px', paddingX: '18px', paddingY: '10px', iconOnlyWidth: '{control.height.lg}' },
+      lg: { fontSize: '16px', paddingX: '18px', paddingY: '12px', iconOnlyWidth: '{control.height.lg}' },
       focusRing: { width: '{focus.ring.width}', style: '{focus.ring.style}', offset: '{focus.ring.offset}' },
     },
     colorScheme: { light: buttonScheme('#ffffff'), dark: buttonScheme('#ffffff') },
@@ -115,7 +115,7 @@ export const COMPONENT_TOKENS = {
       selectedColor: '{accent.text}',
       width: '{control.height.sm}',
       height: '{control.height.sm}',
-      borderRadius: '8px',
+      borderRadius: '{border.radius.md}',
     },
   },
   dialog: {
@@ -125,22 +125,24 @@ export const COMPONENT_TOKENS = {
     content: { padding: '20px' },
     footer: { padding: '14px 20px', gap: '8px' },
   },
-  tag: { root: { fontSize: '12px', fontWeight: '600', padding: '3px 8px', gap: '6px', borderRadius: '{border.radius.sm}', roundedBorderRadius: '999px' } },
-  tooltip: { root: { maxWidth: '18rem', padding: '7px 10px', borderRadius: '8px', gutter: '6px' } },
-  toast: { root: { width: '22.5rem', borderRadius: '12px', borderWidth: '0' } },
+  chip: { root: { paddingX: '10px', gap: '6px' } },
+  tag: { root: { fontSize: '12px', fontWeight: '600', padding: '0 8px', gap: '6px', borderRadius: '{border.radius.sm}', roundedBorderRadius: '999px' } },
+  tooltip: { root: { maxWidth: '18rem', padding: '6px 10px', borderRadius: '{border.radius.sm}', gutter: '6px' } },
+  toast: { root: { width: '22.5rem', borderRadius: '{border.radius.lg}', borderWidth: '0' }, content: { padding: '12px 14px', gap: '10px' } },
   card: { root: { borderRadius: '{border.radius.lg}', shadow: 'none' }, body: { padding: '18px', gap: '16px' }, title: { fontSize: '16px', fontWeight: '600' } },
   tabs: {
     tablist: { background: 'transparent' },
-    tab: { padding: '10px 12px', fontWeight: '550', margin: '0' },
+    tab: { padding: '10px 12px', fontWeight: '550', margin: '0', activeColor: '{accent.text}' },
+    navButton: { background: 'var(--u-tabs-surface)', shadow: '0 0 12px 12px var(--u-tabs-surface)' },
     tabpanel: { background: 'transparent', padding: '16px 0 0 0' },
     activeBar: { height: '2px', background: '{accent.graphic}' },
   },
-  checkbox: { root: { width: '18px', height: '18px', borderRadius: '5px' }, icon: { size: '12px' } },
+  checkbox: { root: { width: '18px', height: '18px', borderRadius: '{border.radius.xs}' }, icon: { size: '12px' } },
   toggleswitch: { root: { width: '36px', height: '20px', borderRadius: '999px', gap: '2px' }, handle: { size: '16px' } },
   selectbutton: { root: { borderRadius: '{border.radius.md}' } },
   togglebutton: {
-    root: { padding: '0', borderRadius: '7px', gap: '8px', fontWeight: '550' },
-    content: { padding: '5px 12px', borderRadius: '7px', checkedShadow: '0 1px 2px rgba(20, 28, 25, 0.12), 0 0 0 1px {content.border.color}' },
+    root: { padding: '0', borderRadius: '{border.radius.sm}', gap: '8px', fontWeight: '550' },
+    content: { padding: '0 12px', borderRadius: '{border.radius.sm}', checkedShadow: '0 1px 2px rgba(20, 28, 25, 0.12), 0 0 0 1px {content.border.color}' },
     colorScheme: {
       light: {
         root: { background: 'transparent', checkedBackground: 'transparent', hoverBackground: 'transparent', borderColor: 'transparent', checkedBorderColor: 'transparent', color: '{text.muted.color}', hoverColor: '{text.color}', checkedColor: '{text.color}' },

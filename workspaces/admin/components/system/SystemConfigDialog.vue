@@ -1,6 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <Dialog class="u-dialog-sm" v-model:visible="visible" modal :header="t('admin.config_dialog')">
+    <Dialog class="u-dialog-sm" v-model:visible="visible" modal :header="header">
       <div class="config-dialog">
         <UFormField
           v-model="draft.key"
@@ -63,6 +63,11 @@ const visible = defineModel<boolean>('visible', { default: false })
 
 const { t } = useI18n()
 const draft = ref<ConfigEntry>(blankConfigEntry())
+const header = useDialogHeader('admin.dialog_new_setting', visible, () => ({
+  id: props.entry.key,
+  editing: !props.creating,
+  name: props.entry.key,
+}))
 
 const valueHint = computed(() => {
   const hint = configHint(draft.value.key).hint

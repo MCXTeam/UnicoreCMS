@@ -32,7 +32,7 @@ defineProps<{ label: string; value: string; sub?: string }>()
   font-size: var(--u-t-3xl);
   line-height: 1.15;
   font-weight: 650;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--u-tracking-figure);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

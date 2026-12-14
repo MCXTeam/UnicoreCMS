@@ -74,6 +74,12 @@ export interface AuditLog {
   meta: Record<string, unknown> | null
 }
 
+export interface LogTarget {
+  label: string
+  raw: boolean
+  to?: string
+}
+
 export interface AuditPlayer {
   uuid: string
   username: string

@@ -133,6 +133,25 @@
     </div>
 
     <div class="kit__grid">
+      <UPanel title="Флажки">
+        <div class="kit__stack">
+          <UCheck v-model="checkA" label="Показывать на сайте" />
+          <UCheck v-model="checkB" label="Скрытый товар" hint="Товар не виден в каталоге, но доступен по ссылке." />
+          <UCheck v-model="checkA" toggle label="Переключатель" />
+          <UCheck :modelValue="true" disabled label="Недоступно" />
+        </div>
+      </UPanel>
+
+      <UPanel title="Сетка формы">
+        <UFormGrid>
+          <UField label="Название" v-slot="{ id }"><InputText :id="id" model-value="Стартовый набор" /></UField>
+          <UField label="Цена" v-slot="{ id }"><InputText :id="id" model-value="1 250" /></UField>
+          <UField class="is-wide" label="Описание" v-slot="{ id }"><InputText :id="id" model-value="Занимает всю ширину" /></UField>
+        </UFormGrid>
+      </UPanel>
+    </div>
+
+    <div class="kit__grid">
       <UPanel title="Пустое состояние">
         <UEmpty title="Покупок пока нет" text="Когда игроки начнут покупать товары, они появятся здесь.">
           <template #actions><Button label="Добавить товар" icon="pi pi-plus" size="small" /></template>
@@ -237,6 +256,8 @@ const details = [
 const query = ref('')
 const selected = ref(2)
 const open = ref(false)
+const checkA = ref(true)
+const checkB = ref(false)
 </script>
 
 <style scoped>

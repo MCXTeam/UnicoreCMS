@@ -1,7 +1,7 @@
 <template>
   <UPanel as="form" :title="t('admin.payment_rates_title')" :subtitle="t('admin.payment_rates_hint')" @submit.prevent="emit('save')">
     <div class="rates">
-      <div class="rates__grid">
+      <UFormGrid>
         <UField :label="t('admin.payment_rate_source')" :perm="PAYMENT_SETTINGS_PERMISSION" v-slot="{ id, disabled }">
           <Select
             :modelValue="rates.mode"
@@ -16,7 +16,7 @@
         <UField :label="t('admin.payment_base_currency')" v-slot="{ id }">
           <InputText :id="id" :modelValue="rates.baseCurrency" readonly />
         </UField>
-      </div>
+      </UFormGrid>
 
       <Transition name="u-fade" mode="out-in">
         <div v-if="rates.mode === 'cbr'" key="cbr" class="rates__section">
@@ -40,7 +40,7 @@
           <UKeyValue v-if="snapshot" :items="snapshotItems" />
         </div>
         <div v-else key="manual" class="rates__section">
-          <div class="rates__grid">
+          <UFormGrid>
             <UField
               v-for="code in manualCodes"
               :key="code"
@@ -72,7 +72,7 @@
                 </UCan>
               </div>
             </UField>
-          </div>
+          </UFormGrid>
           <UCan :perm="PAYMENT_SETTINGS_PERMISSION">
             <UField :label="t('admin.payment_rate_add')" v-slot="{ id }">
               <div class="rates__input rates__add">
@@ -148,12 +148,6 @@ function addCurrency() {
   gap: 20px;
 }
 
-.rates__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
 .rates__section {
   display: flex;
   flex-direction: column;
@@ -187,11 +181,5 @@ function addCurrency() {
 .rates__add :deep(.p-inputtext) {
   flex: 0 1 96px;
   text-transform: uppercase;
-}
-
-@media (max-width: 640px) {
-  .rates__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>

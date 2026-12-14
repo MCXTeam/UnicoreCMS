@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { AuditService, REQUIRE_2FA, clientName } from '@common';
 import { events } from 'unicore-api';
-import { USER_FIELDS } from 'unicore-common';
+import { USER_FIELDS, AUDIT_USER_TYPE } from 'unicore-common';
 import { User } from 'src/admin/users/entities/user.entity';
 import { UsersService } from 'src/admin/users/users.service';
 import { TokensService } from './tokens.service';
@@ -151,7 +151,7 @@ export class AuthService {
 
     this.auditService.record({
       action: 'auth.register',
-      actor: { type: 'user', id: user.uuid, name: user.username },
+      actor: { type: AUDIT_USER_TYPE, id: user.uuid, name: user.username },
       ip,
       client: clientName(agent),
       meta: { activationRequired },

@@ -1,6 +1,6 @@
 <template>
   <div class="bonuses">
-    <UPageHeader :title="t('admin.payment_bonuses_title')" :count="rewards.loaded ? rewards.items.length : undefined">
+    <UPageHeader :count="rewards.loaded ? rewards.items.length : undefined">
       <template #actions>
         <UCan :perm="BONUS_PAYMENT_PERMISSIONS.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
@@ -14,7 +14,7 @@
       </UToolbar>
       <DataTable :value="rewards.rows" :loading="rewards.loading" dataKey="id">
         <template #empty>
-          <UEmpty icon="pi pi-percentage" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-percentage" v-bind="rewards.stateBindings" />
         </template>
         <Column field="id" header="ID" sortable>
           <template #body="{ data }"
@@ -52,14 +52,12 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { BONUS_PAYMENT_PERMISSIONS, PAYMENT_BONUS_ENDPOINT } from '~/constants/money'
 import type { PaymentBonusDraft, PaymentBonusRow } from '~/types/money'
 
 const { t } = useI18n()
 const { money } = useFormat()
-
-useHead({ title: computed(() => t('admin.payment_bonuses_title')) })
 
 const rewards = reactive(useMoneyRewards<PaymentBonusRow>(PAYMENT_BONUS_ENDPOINT, { searchFields: ['id', 'amount', 'bonus'] }))
 const current = ref<PaymentBonusRow | null>(null)

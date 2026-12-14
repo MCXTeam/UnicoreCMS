@@ -32,7 +32,8 @@
 
 <script setup lang="ts">
 import type { ExtensionKind } from 'unicore-common/extensions'
-import { PERM_EXTENSIONS_MANAGE, type ExtensionTab } from '~/constants/extensions'
+import { EXTENSION_TABS, PERM_EXTENSIONS_MANAGE, type ExtensionTab } from '~/constants/extensions'
+import { QUERY_KEYS } from '~/constants/query-actions'
 
 const props = defineProps<{ title: string; kind: ExtensionKind; loading: boolean; reload: () => Promise<void>; count?: number }>()
 
@@ -41,6 +42,11 @@ const { t } = useI18n()
 const tab = ref<ExtensionTab>('installed')
 const installOpen = ref(false)
 const rebuild = useExtensionRebuild(props.reload)
+
+useQueryAction(QUERY_KEYS.tab, (value) => {
+  const next = EXTENSION_TABS.find((candidate) => candidate === value)
+  if (next) tab.value = next
+})
 </script>
 
 <style scoped>

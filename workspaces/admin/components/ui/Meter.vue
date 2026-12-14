@@ -56,17 +56,6 @@ const resolvedTone = computed<MeterTone>(() => props.tone ?? (ratio.value >= FUL
   background: var(--u-warn);
 }
 
-.u-meter.is-off {
-  background: none;
-}
-
-.u-meter.is-off::before {
-  content: '';
-  position: absolute;
-  inset: 3px 0 auto;
-  border-top: 2px dashed var(--u-danger);
-}
-
 .u-meter__mark {
   position: absolute;
   top: -3px;

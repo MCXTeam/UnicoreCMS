@@ -33,10 +33,7 @@
               />
             </UFormField>
             <UField field="activated" v-slot="{ id, disabled }">
-              <div class="users-form__check">
-                <Checkbox v-model="draft.activated" :inputId="id" binary :disabled="disabled" />
-                <label :for="id">{{ t('admin.activated_email') }}</label>
-              </div>
+              <UCheck v-model="draft.activated" :inputId="id" :disabled="disabled" :label="t('admin.activated_email')" />
             </UField>
           </div>
         </UPanel>
@@ -67,10 +64,7 @@
               <PermissionsPicker v-model="draft.perms" :label="t('admin.rights')" :disabled="disabled" />
             </UField>
             <UField v-if="canEdit('user', 'superuser')" field="superuser" v-slot="{ id }">
-              <div class="users-form__check">
-                <Checkbox v-model="draft.superuser" :inputId="id" binary />
-                <label :for="id">{{ t('admin.superuser') }}</label>
-              </div>
+              <UCheck v-model="draft.superuser" :inputId="id" :label="t('admin.superuser')" />
             </UField>
           </div>
           <template #footer>
@@ -161,12 +155,6 @@ async function save() {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.users-form__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .users-form__pills {

@@ -1,8 +1,10 @@
 <template>
   <div class="dashboard">
-    <UPageHeader :title="t('admin.menu_dashboard')" :subtitle="today">
+    <UPageHeader :subtitle="today">
       <template #actions>
-        <SelectButton v-model="period" :options="periodOptions" optionLabel="label" optionValue="value" :allowEmpty="false" />
+        <Transition name="u-fade">
+          <SelectButton v-if="metrics.length" v-model="period" :options="periodOptions" optionLabel="label" optionValue="value" :allowEmpty="false" />
+        </Transition>
         <Button as="a" href="https://docs.unicorecms.ru/" target="_blank" rel="noopener noreferrer" text :label="t('admin.docs')" icon="pi pi-external-link" iconPos="right" />
       </template>
     </UPageHeader>
@@ -33,7 +35,7 @@
       <div class="dashboard__loading"><USkeleton v-for="index in 4" :key="index" height="72px" /></div>
     </UPanel>
 
-    <div class="dashboard__grid">
+    <div v-if="hasGridBlocks" class="dashboard__grid">
       <UPanel v-if="canSeeOnline" :title="t('admin.servers_status')" flush>
         <template #header-meta>
           <span v-if="totalOnline !== null" class="u-muted u-num">{{ t('admin.players_online', { count: totalOnline }) }}</span>
@@ -48,13 +50,22 @@
         <div v-else class="dashboard__loading"><USkeleton v-for="index in 3" :key="index" height="40px" /></div>
       </UPanel>
 
-      <UPanel v-if="canSeeOnline && attention.length" :title="t('admin.attention_title')" flush>
-        <template #header-meta><UPill tone="error" :label="String(attention.length)" /></template>
-        <UAttentionItem v-for="item in attention" :key="item.key" :tone="item.tone" :icon="item.icon" :title="item.title" :meta="item.meta">
-          <template v-if="canOpen(item.to)" #action><Button as="router-link" :to="item.to" size="small" severity="secondary" :label="t('admin.open')" /></template>
-        </UAttentionItem>
-      </UPanel>
+      <div v-if="attentionItems.length || canSeeTopups" class="dashboard__stack">
+        <UPanel v-if="attentionItems.length" :title="t('admin.attention_title')" flush>
+          <template #header-meta><UPill :tone="attentionItems[0].tone" :label="String(attentionItems.length)" /></template>
+          <TransitionGroup name="u-list" tag="div" class="dashboard__attention">
+            <UAttentionItem v-for="item in attentionItems" :key="item.key" :tone="item.tone" :icon="item.icon" :title="item.title" :meta="item.meta">
+              <template v-if="canOpen(item.path)" #action><Button as="router-link" :to="item.to" size="small" severity="secondary" :label="t('admin.open')" /></template>
+            </UAttentionItem>
+          </TransitionGroup>
+        </UPanel>
+        <DashboardRecentPayments v-if="canSeeTopups" />
+      </div>
     </div>
+
+    <Transition name="u-fade">
+      <DashboardLimited v-if="showLimited" />
+    </Transition>
 
     <ExtensionSlot name="dashboard" />
   </div>
@@ -63,6 +74,9 @@
 <script setup lang="ts">
 import { DASHBOARD_STAT_PERMISSIONS } from 'unicore-common/dashboard'
 import { DASHBOARD_METRICS, DASHBOARD_PERIODS, type DashboardPeriod, type DashboardSection } from '~/constants/dashboard'
+import { REVENUE_PERMISSIONS } from '~/constants/money'
+import type { AttentionEntry } from '~/types/attention'
+import { serverDownAttention, sortAttentionItems } from '~/utils/attention'
 import { formatCompact } from '~/utils/number'
 
 interface StatPoint {
@@ -82,6 +96,7 @@ const { can } = usePermissions()
 const canOpen = useRouteAccess()
 
 const canSeeOnline = computed(() => can(DASHBOARD_STAT_PERMISSIONS.online_records))
+const canSeeTopups = computed(() => canOpen('/revenue') && can(REVENUE_PERMISSIONS.payments))
 
 const stats = ref<Partial<Record<DashboardSection, StatsSection>> | null>(null)
 const statsLoading = ref(true)
@@ -120,18 +135,16 @@ const chart = computed(() => {
   }
 })
 
-const attention = computed(() =>
-  servers.value
-    .filter((entry) => !entry.online)
-    .map((entry) => ({
-      key: `server-${entry.server.id}`,
-      tone: 'error' as const,
-      icon: 'pi pi-server',
-      title: t('admin.attention_server_down', { name: entry.server.name }),
-      meta: t('admin.attention_server_down_hint'),
-      to: '/servers',
-    })),
-)
+const { items: attentionSignals } = useAttention()
+
+const serverDownItems = computed<AttentionEntry[]>(() => (canSeeOnline.value ? serverDownAttention(servers.value, t) : []))
+
+const attentionItems = computed(() => sortAttentionItems<AttentionEntry>([...serverDownItems.value, ...attentionSignals.value]))
+
+const hasStatBlocks = computed(() => canSeeOnline.value || canSeeTopups.value)
+const hasGridBlocks = computed(() => hasStatBlocks.value || attentionItems.value.length > 0)
+
+const showLimited = computed(() => !statsLoading.value && !metrics.value.length && !hasStatBlocks.value)
 
 watch(
   metrics,
@@ -174,7 +187,15 @@ onMounted(async () => {
   grid-column: 1 / -1;
 }
 
-.dashboard__servers {
+.dashboard__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dashboard__servers,
+.dashboard__attention {
   position: relative;
 }
 

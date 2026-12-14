@@ -9,7 +9,7 @@
       <span class="server-row__line">
         <UStatus v-if="!entry.online" :tone="SERVER_STATE.down.tone" :label="t(SERVER_STATE.down.label)" />
         <span v-else class="u-muted">{{ t('admin.chart_online') }}</span>
-        <b class="u-num">{{ entry.online ? entry.players : '—' }} / {{ entry.maxplayers || '—' }}</b>
+        <b class="u-num" data-no-stretch>{{ entry.online ? entry.players : '—' }} / {{ entry.maxplayers || '—' }}</b>
       </span>
       <UMeter
         :value="entry.online ? entry.players || 0 : 0"
@@ -59,7 +59,7 @@ const { t } = useI18n()
 .server-row__icon {
   width: 40px;
   height: 40px;
-  border-radius: 9px;
+  border-radius: var(--u-r-inner);
 }
 
 .server-row.is-down .server-row__icon {

@@ -1,6 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <Dialog class="u-dialog-sm" v-model:visible="visible" modal :header="t('admin.period_dialog')">
+    <Dialog class="u-dialog-sm" v-model:visible="visible" modal :header="header">
       <div class="period-dialog">
         <LocaleEditorBar
           v-model="translations.locale"
@@ -69,7 +69,7 @@ const emit = defineEmits<{ saved: [] }>()
 
 const { t } = useI18n()
 
-const { form, visible, saving, translations, open, save } = useDonateEditor<DonatePeriod>({
+const { form, visible, saving, updating, translations, open, save } = useDonateEditor<DonatePeriod>({
   url: DONATE_URLS.periods,
   translationEntity: 'period',
   blank: blankPeriod,
@@ -79,6 +79,11 @@ const { form, visible, saving, translations, open, save } = useDonateEditor<Dona
   onSaved: () => emit('saved'),
   fetchDetail: false,
 })
+const header = useDialogHeader('admin.dialog_new_period', visible, () => ({
+  id: form.value.id,
+  editing: updating.value,
+  name: form.value.name,
+}))
 
 defineExpose({ open })
 </script>

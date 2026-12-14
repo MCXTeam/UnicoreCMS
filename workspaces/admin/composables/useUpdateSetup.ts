@@ -1,6 +1,6 @@
-import { isAxiosError } from 'axios'
 import { SETUP_POLL_MS, SETUP_RESTART_POLL_MS, SETUP_WORKING_STATES } from '~/constants/updates'
 import type { SetupDiscovery } from '~/types/updates'
+import { isCanceled } from '~/utils/http'
 
 export function useUpdateSetup(onConnected: () => void) {
   const { $api } = useNuxtApp()
@@ -32,7 +32,7 @@ export function useUpdateSetup(onConnected: () => void) {
       error.value = response.data.error ? t(`updates.error.${response.data.error}`) : ''
       if (response.data.state === 'ready') onConnected()
     } catch (failure) {
-      if (alive && (!isAxiosError(failure) || failure.code !== 'ERR_CANCELED')) error.value = t('updates.setup.check_failed')
+      if (alive && !isCanceled(failure)) error.value = t('updates.setup.check_failed')
     } finally {
       if (alive) {
         busy.value = false

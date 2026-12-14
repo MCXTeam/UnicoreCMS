@@ -48,7 +48,7 @@ const retry = () => reloadNuxtApp({ persistState: false })
   width: 48px;
   height: 48px;
   margin-bottom: 8px;
-  border-radius: 14px;
+  border-radius: var(--u-r-panel);
   background: var(--u-accent-soft);
   color: var(--u-accent-text);
   font-size: 20px;

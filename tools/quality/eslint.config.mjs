@@ -30,7 +30,14 @@ export default [
     plugins: { vue },
     rules: vueRules,
   },
-  { files: ['workspaces/{admin,client}/{pages,layouts}/**/*.vue'], rules: { 'vue/multi-word-component-names': 'off' } },
+  {
+    files: [
+      'workspaces/{admin,client}/{pages,layouts}/**/*.vue',
+      'workspaces/{admin,client}/components/*/**/*.vue',
+      'workspaces/{admin,client}/error.vue',
+    ],
+    rules: { 'vue/multi-word-component-names': 'off' },
+  },
   { files: ['workspaces/updater/src/files.mjs', 'workspaces/api/licensing-src/sdk.cjs'], rules: { 'no-control-regex': 'off' } },
   {
     files: [

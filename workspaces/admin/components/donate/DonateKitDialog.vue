@@ -1,6 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <Dialog class="u-dialog-md" v-model:visible="visible" modal :header="t('admin.kit_dialog')">
+    <Dialog class="u-dialog-md" v-model:visible="visible" modal :header="header">
       <div class="kit-dialog">
         <LocaleEditorBar
           v-model="translations.locale"
@@ -38,7 +38,7 @@ const emit = defineEmits<{ saved: [] }>()
 
 const { t } = useI18n()
 
-const { form, visible, saving, translations, open, save } = useDonateEditor<DonateKit>({
+const { form, visible, saving, updating, translations, open, save } = useDonateEditor<DonateKit>({
   url: DONATE_URLS.kits,
   translationEntity: 'group_kit',
   blank: blankKit,
@@ -48,6 +48,11 @@ const { form, visible, saving, translations, open, save } = useDonateEditor<Dona
   onSaved: () => emit('saved'),
   fetchDetail: false,
 })
+const header = useDialogHeader('admin.dialog_new_kit', visible, () => ({
+  id: form.value.id,
+  editing: updating.value,
+  name: form.value.name,
+}))
 
 defineExpose({ open })
 </script>

@@ -1,31 +1,28 @@
 import type { RoleForm, RoleRow } from '~/types/roles'
 import { roleCreatePayload, roleUpdatePayload } from '~/utils/role'
+import { useLoadState } from '~/composables/useLoadState'
 import { isConflict } from '~/utils/http'
 
 const ROLES_URL = '/admin/roles'
 
-export function useRoleAdmin() {
+export function useRoleAdmin(search?: Ref<string>) {
   const { $api } = useNuxtApp()
   const { t } = useI18n()
   const notify = useNotify()
   const confirm = useConfirmAction()
   const roles = ref<RoleRow[]>([])
-  const loading = ref(true)
-  const loaded = ref(false)
   const saving = ref(false)
+  const { loading, loaded, failed, run, bindings } = useLoadState(true)
 
-  async function load() {
-    loading.value = true
+  const load = () =>
+    run(
+      () => $api.get<RoleRow[]>(ROLES_URL),
+      (response) => {
+        roles.value = response.data
+      },
+    )
 
-    try {
-      roles.value = (await $api.get<RoleRow[]>(ROLES_URL)).data
-      loaded.value = true
-    } catch (error) {
-      notify.error(error)
-    } finally {
-      loading.value = false
-    }
-  }
+  const stateBindings = bindings({ retry: load, search })
 
   async function save(request: () => Promise<unknown>, successKey: string, failureKey: (error: unknown) => string): Promise<boolean> {
     saving.value = true
@@ -79,5 +76,5 @@ export function useRoleAdmin() {
     })
   }
 
-  return { roles, loading, loaded, saving, load, create, update, remove }
+  return { roles, loading, loaded, failed, stateBindings, saving, load, create, update, remove }
 }

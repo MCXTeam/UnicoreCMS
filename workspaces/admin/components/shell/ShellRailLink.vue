@@ -1,31 +1,46 @@
 <template>
-  <NuxtLink :to="to" class="rail-link" :class="{ 'is-active': active }" :aria-current="active ? 'page' : undefined">
+  <NuxtLink
+    :to="to"
+    class="rail-link"
+    :class="{ 'is-active': active }"
+    :aria-current="active ? 'page' : undefined"
+    :aria-label="count ? `${label}, ${t('admin.attention_badge', { count })}` : undefined"
+  >
     <i :class="icon" aria-hidden="true" />
     <span class="rail-link__label">{{ label }}</span>
-    <span v-if="count" class="rail-link__count" :class="tone && `is-${tone}`">{{ count }}</span>
+    <Transition name="u-fade">
+      <UCount v-if="count && tone" class="rail-link__count" :value="count" :tone="tone" :surface="surface" />
+    </Transition>
   </NuxtLink>
 </template>
 
 <script setup lang="ts">
+import type { AttentionTone } from '~/types/ui'
+
 defineProps<{
   to: string
   icon: string
   label: string
   active: boolean
   count?: number
-  tone?: 'warn' | 'danger'
+  tone?: AttentionTone
+  surface: 'canvas' | 'shell'
 }>()
+
+const { t } = useI18n()
 </script>
 
 <style scoped>
 .rail-link {
+  --rail-gap: 16px;
+  --rail-pad: 10px;
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   height: 34px;
-  padding: 0 10px;
-  margin-right: 16px;
+  padding: 0 var(--rail-pad);
+  margin-right: var(--rail-gap);
   border-radius: var(--u-r-control);
   color: var(--u-shell-ink);
   font-size: var(--u-t-md);
@@ -64,31 +79,11 @@ defineProps<{
 
 .rail-link__count {
   margin-left: auto;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  background: var(--u-shell-raised);
-  color: var(--u-shell-ink);
-}
-
-.rail-link__count.is-warn {
-  background: var(--u-shell-warn-soft);
-  color: var(--u-shell-warn);
-}
-
-.rail-link__count.is-danger {
-  background: var(--u-shell-danger-soft);
-  color: var(--u-shell-danger);
 }
 
 .rail-link.is-active {
   margin-right: 0;
+  padding-right: calc(var(--rail-pad) + var(--rail-gap));
   border-radius: var(--u-r-control) 0 0 var(--u-r-control);
   background: var(--u-canvas);
   color: var(--u-accent-text);
@@ -96,11 +91,6 @@ defineProps<{
 }
 
 .rail-link.is-active i {
-  color: var(--u-accent-text);
-}
-
-.rail-link.is-active .rail-link__count {
-  background: var(--u-accent-soft);
   color: var(--u-accent-text);
 }
 
@@ -126,7 +116,8 @@ defineProps<{
 
 @media (max-width: 900px) {
   .rail-link.is-active {
-    margin-right: 16px;
+    margin-right: var(--rail-gap);
+    padding-right: var(--rail-pad);
     border-radius: var(--u-r-control);
     background: var(--u-shell-raised);
     color: var(--u-shell-strong);

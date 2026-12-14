@@ -1,6 +1,7 @@
 import { moduleActive } from 'unicore-api/admin'
 import { useAuthStore } from '~/stores/auth'
 import { useRouteAccess } from '~/composables/useNavigation'
+import { FORBIDDEN_FROM_QUERY, FORBIDDEN_PAGE } from '~/constants/access'
 
 const publicPages = ['/login']
 const PASSWORD_PAGE = '/password'
@@ -24,8 +25,8 @@ export default defineNuxtRouteMiddleware((to) => {
 
   if (to.path === PASSWORD_PAGE) return navigateTo('/')
 
-  if (to.path !== '/' && !useRouteAccess()(to.path)) {
-    return navigateTo('/')
+  if (to.path !== '/' && to.path !== FORBIDDEN_PAGE && !useRouteAccess()(to.path)) {
+    return navigateTo({ path: FORBIDDEN_PAGE, query: { [FORBIDDEN_FROM_QUERY]: to.path } })
   }
 
   const module = MODULE_PATH.exec(to.path)

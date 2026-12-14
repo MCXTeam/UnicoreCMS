@@ -1,6 +1,6 @@
 <template>
   <div class="votes">
-    <UPageHeader :title="t('admin.votes_title')" :count="rewards.loaded ? rewards.items.length : undefined">
+    <UPageHeader :count="rewards.loaded ? rewards.items.length : undefined">
       <template #actions>
         <UCan :perm="VOTE_PERMISSIONS.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
@@ -14,7 +14,7 @@
       </UToolbar>
       <DataTable :value="rewards.rows" :loading="rewards.loading" dataKey="id">
         <template #empty>
-          <UEmpty icon="pi pi-star" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-star" v-bind="rewards.stateBindings" />
         </template>
         <Column field="id" header="ID" sortable>
           <template #body="{ data }"
@@ -42,14 +42,12 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { VOTE_GIFTS_ENDPOINT, VOTE_PERMISSIONS } from '~/constants/money'
 import type { VoteGiftDraft, VoteGiftRow } from '~/types/money'
 
 const { t } = useI18n()
 const { money } = useFormat()
-
-useHead({ title: computed(() => t('admin.votes_title')) })
 
 const rewards = reactive(useMoneyRewards<VoteGiftRow>(VOTE_GIFTS_ENDPOINT, { searchFields: ['id', 'place', 'bonus'] }))
 const current = ref<VoteGiftRow | null>(null)

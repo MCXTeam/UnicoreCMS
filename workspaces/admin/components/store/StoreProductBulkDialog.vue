@@ -18,7 +18,7 @@
               :placeholder="draft.categories.length ? t('admin.choose_categories') : t('admin.unchanged')"
             />
           </UField>
-          <div class="bulk__row">
+          <UFormGrid>
             <UFormField
               v-model="draft.price"
               name="price"
@@ -60,7 +60,7 @@
                 @blur="blur()"
               />
             </UFormField>
-          </div>
+          </UFormGrid>
         </div>
         <template #footer>
           <Button :disabled="saving" :label="t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="visible = false" />
@@ -140,12 +140,6 @@ function confirmSave() {
 .bulk {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.bulk__row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
 </style>

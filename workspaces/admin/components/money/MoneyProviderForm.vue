@@ -15,19 +15,16 @@
     </template>
     <div class="provider-form">
       <UField :perm="PAYMENT_SETTINGS_PERMISSION" v-slot="{ id, disabled }">
-        <div class="provider-form__check">
-          <Checkbox
-            :modelValue="draft.enabled"
-            :inputId="id"
-            binary
-            :disabled="disabled"
-            @update:modelValue="draft = { ...draft, enabled: $event }"
-          />
-          <label :for="id">{{ t('admin.payment_enable') }}</label>
-        </div>
+        <UCheck
+          :modelValue="draft.enabled"
+          :inputId="id"
+          :disabled="disabled"
+          :label="t('admin.payment_enable')"
+          @update:modelValue="draft = { ...draft, enabled: $event }"
+        />
       </UField>
       <UCallout v-if="hintKey" tone="info">{{ t(hintKey) }}</UCallout>
-      <div class="provider-form__grid">
+      <UFormGrid>
         <UField
           v-for="field in fields"
           :key="field.key"
@@ -69,7 +66,7 @@
             @update:modelValue="setValue(field.key, $event ?? '')"
           />
         </UField>
-      </div>
+      </UFormGrid>
       <UField :label="t('admin.payment_callback')" :hint="t('admin.payment_callback_hint')" v-slot="{ id }">
         <Textarea
           :id="id"
@@ -132,23 +129,5 @@ function setValue(key: string, value: string) {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.provider-form__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.provider-form__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-@media (max-width: 640px) {
-  .provider-form__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>

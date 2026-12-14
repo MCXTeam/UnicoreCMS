@@ -1,9 +1,10 @@
+import { AUDIT_USER_TYPE } from 'unicore-common';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { InjectConnection, InjectRepository } from '@nestjs/typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
 import { AuditService, creditUserBalance, debitUserBalance } from '@common';
 import { User } from 'src/admin/users/entities/user.entity';
 import { ServersService } from 'src/game/servers/servers.service';
-import { Connection, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Money } from './entities/money.entity';
 import { Server } from 'src/game/servers/entities/server.entity';
 import { UsersService } from 'src/admin/users/users.service';
@@ -143,7 +144,7 @@ export class MoneyService {
       actor,
       ip,
       client,
-      target: { type: 'user', id: user.uuid, name: user.username },
+      target: { type: AUDIT_USER_TYPE, id: user.uuid, name: user.username },
       changes: { [field]: [before, after] },
       meta: { server },
     });
@@ -155,8 +156,9 @@ export class MoneyService {
     if (!user) throw new NotFoundException();
 
     if (input.type == MoneyTransferType.Money) {
+      let user_money: Money;
       try {
-        var user_money = await this.findOneByUserAndServer(input.server, user);
+        user_money = await this.findOneByUserAndServer(input.server, user);
       } catch {
         throw new NotFoundException();
       }
@@ -183,9 +185,11 @@ export class MoneyService {
   async payCommand(input: MoneyPayCommandInput) {
     if (input.target_uuid == input.user_uuid) throw new BadRequestException();
 
+    let target_money: Money;
+    let user_money: Money;
     try {
-      var target_money = await this.findOneByUserUuidAndServer(input.server_id, input.target_uuid);
-      var user_money = await this.findOneByUserUuidAndServer(input.server_id, input.user_uuid);
+      target_money = await this.findOneByUserUuidAndServer(input.server_id, input.target_uuid);
+      user_money = await this.findOneByUserUuidAndServer(input.server_id, input.user_uuid);
     } catch {
       throw new NotFoundException();
     }
@@ -217,7 +221,7 @@ export class MoneyService {
   @Transactional()
   async deposit(input: MoneyWDInput) {
     try {
-      var user_money = await this.findOneByUserUuidAndServer(input.server_id, input.user_uuid);
+      await this.findOneByUserUuidAndServer(input.server_id, input.user_uuid);
     } catch {
       throw new NotFoundException();
     }
@@ -234,7 +238,7 @@ export class MoneyService {
   @Transactional()
   async withdraw(input: MoneyWDInput) {
     try {
-      var user_money = await this.findOneByUserUuidAndServer(input.server_id, input.user_uuid);
+      await this.findOneByUserUuidAndServer(input.server_id, input.user_uuid);
     } catch {
       throw new NotFoundException();
     }
@@ -298,9 +302,11 @@ export class MoneyService {
     if (user.username == input.username) throw new BadRequestException();
 
     if (input.type == MoneyTransferType.Money) {
+      let target_money: Money;
+      let user_money: Money;
       try {
-        var target_money = await this.findOneByUserAndServer(input.server, input.username);
-        var user_money = await this.findOneByUserAndServer(input.server, user);
+        target_money = await this.findOneByUserAndServer(input.server, input.username);
+        user_money = await this.findOneByUserAndServer(input.server, user);
       } catch {
         throw new NotFoundException();
       }
@@ -321,7 +327,7 @@ export class MoneyService {
 
       return true;
     } else {
-      var target_user = await this.usersService.getByUsername(input.username);
+      const target_user = await this.usersService.getByUsername(input.username);
 
       if (!target_user) throw new NotFoundException();
 
@@ -348,8 +354,9 @@ export class MoneyService {
     const cfg = await this.configService.load();
 
     if (input.type == MoneyExchangeType.Buy) {
+      let user_money: Money;
       try {
-        var user_money = await this.findOneByUserAndServer(input.server, user);
+        user_money = await this.findOneByUserAndServer(input.server, user);
       } catch {
         throw new NotFoundException();
       }
@@ -382,9 +389,10 @@ export class MoneyService {
 
       return true;
     } else {
+      let user_money_to: Money;
       try {
-        var user_money_from = await this.findOneByUserAndServer(input.from_server, user);
-        var user_money_to = await this.findOneByUserAndServer(input.server, user);
+        await this.findOneByUserAndServer(input.from_server, user);
+        user_money_to = await this.findOneByUserAndServer(input.server, user);
       } catch {
         throw new NotFoundException();
       }

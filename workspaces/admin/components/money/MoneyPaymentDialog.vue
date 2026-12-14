@@ -45,17 +45,7 @@
             showClear
           />
         </UField>
-        <div class="payment-dialog__check">
-          <Checkbox v-model="draft.paid" :inputId="paidId" binary />
-          <label :for="paidId">{{ t('admin.payments_paid') }}</label>
-          <i
-            v-tooltip.right="t('admin.payments_paid_hint')"
-            class="pi pi-question-circle payment-dialog__hint"
-            tabindex="0"
-            role="img"
-            :aria-label="t('admin.payments_paid_hint')"
-          />
-        </div>
+        <UCheck v-model="draft.paid" :label="t('admin.payments_paid')" :hint="t('admin.payments_paid_hint')" />
       </div>
       <template #footer>
         <Button :disabled="saving" :label="t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="visible = false" />
@@ -79,7 +69,6 @@ const { t } = useI18n()
 const { $api } = useNuxtApp()
 const notify = useNotify()
 const realDecimals = useRuntimeConfig().public.realDecimals
-const paidId = useId()
 
 const draft = ref<PaymentDraft>(blankPaymentDraft())
 const players = ref<PaymentPlayer[]>([])
@@ -126,17 +115,5 @@ async function save() {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.payment-dialog__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.payment-dialog__hint {
-  color: var(--u-ink-3);
-  cursor: help;
-  border-radius: 4px;
 }
 </style>

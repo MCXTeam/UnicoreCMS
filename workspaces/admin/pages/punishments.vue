@@ -1,6 +1,6 @@
 <template>
   <div class="punishments">
-    <UPageHeader :title="t('punishments.title')" />
+    <UPageHeader />
 
     <Transition name="u-rise">
       <UCallout v-if="state.error.value" tone="danger">{{ state.error.value }}</UCallout>
@@ -27,11 +27,10 @@
 
 <script setup lang="ts">
 import { PUNISHMENT_SECTIONS } from '~/constants/punishments'
+import { QUERY_KEYS } from '~/constants/query-actions'
 
 const { t } = useI18n()
 const state = usePunishmentAdmin()
-
-useHead({ title: computed(() => t('punishments.title')) })
 
 const section = ref<string>(PUNISHMENT_SECTIONS.cases)
 
@@ -42,6 +41,10 @@ const sections = computed(() => [
   { value: PUNISHMENT_SECTIONS.instances, label: t('punishments.instances') },
   ...(state.options.value.canManageSettings ? [{ value: PUNISHMENT_SECTIONS.settings, label: t('punishments.settings') }] : []),
 ])
+
+useQueryAction(QUERY_KEYS.section, (value) => {
+  if (sections.value.some((tab) => tab.value === value)) section.value = value
+})
 </script>
 
 <style scoped>

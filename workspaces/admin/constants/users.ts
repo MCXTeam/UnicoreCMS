@@ -18,6 +18,9 @@ export const USER_FIELD_ACCESS = {
   canEditPassword: 'password',
 } as const
 
+export const USER_MAIN_COLUMN_MIN = 420
+export const USER_MAIN_GAP = 20
+
 export const USER_TAB = {
   main: 'main',
   hardware: 'hardware',
@@ -63,3 +66,11 @@ export const USER_STOCK: Record<StockKind, { headerKey: string; labelKey: string
   }
 
 export const WEB_PERMISSION_TYPE = 'web'
+
+export const USER_SORT_OPTIONS = [
+  { value: 'created:-1', field: 'created', order: -1, labelKey: 'admin.users_sort_new' },
+  { value: 'created:1', field: 'created', order: 1, labelKey: 'admin.users_sort_old' },
+  { value: 'username:1', field: 'username', order: 1, labelKey: 'admin.users_sort_name_asc' },
+  { value: 'username:-1', field: 'username', order: -1, labelKey: 'admin.users_sort_name_desc' },
+  { value: 'email:1', field: 'email', order: 1, labelKey: 'admin.users_sort_email' },
+] as const

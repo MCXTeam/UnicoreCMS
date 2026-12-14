@@ -94,9 +94,9 @@ const lockReason = computed(() =>
 }
 
 .u-field__lock {
-  font-size: 12px;
+  font-size: var(--u-t-xs);
   color: var(--u-ink-3);
-  border-radius: 4px;
+  border-radius: var(--u-r-tag);
   cursor: help;
 }
 

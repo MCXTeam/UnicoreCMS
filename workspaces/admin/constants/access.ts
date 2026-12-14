@@ -3,6 +3,9 @@ import { adminAccess } from 'unicore-api/admin'
 
 export const SUPERUSER_ONLY = 'superuser'
 
+export const FORBIDDEN_PAGE = '/forbidden'
+export const FORBIDDEN_FROM_QUERY = 'from'
+
 export type RouteAccess = typeof SUPERUSER_ONLY | AdminRouteAccess
 
 export function routeAccess(path: string): RouteAccess | null {

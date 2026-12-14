@@ -1,5 +1,7 @@
 import { useDefaultLocale, useLocale, useLocaleCookie, useLocales, useMessages } from '~/composables/useLocale'
 
+const MISSING_KEY_REFRESH_MS = 60_000
+
 export default defineNuxtPlugin(async (nuxtApp) => {
   const { $api } = nuxtApp as any
   const locales = useLocales()
@@ -30,8 +32,19 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
   useHead({ htmlAttrs: { lang: locale } })
 
+  let refreshedAt = 0
+
+  function refreshForMissing() {
+    const now = Date.now()
+    if (!import.meta.client || now - refreshedAt < MISSING_KEY_REFRESH_MS) return
+    refreshedAt = now
+    void load(locale.value)
+  }
+
   function t(key: string, params?: Record<string, string | number>): string {
-    const message = messages.value[key] ?? key
+    const known = messages.value[key]
+    if (known === undefined && Object.keys(messages.value).length) refreshForMissing()
+    const message = known ?? key
 
     if (!params) return message
 

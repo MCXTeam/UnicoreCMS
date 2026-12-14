@@ -1,12 +1,13 @@
 import { computed, type ComputedRef } from 'vue'
 import { anyScope, canEditField, fieldPermission, satisfiesPermission, type PermissionEntity } from 'unicore-common/permissions'
 import { useAuthStore } from '~/stores/auth'
+import type { PermissionRequirement } from 'unicore-api/admin'
 
 export type ServerRef = string | { id: string }
 
 export type ServerScopeArg = ServerRef | ServerRef[] | null | undefined
 
-export type AccessRequirement = string | readonly string[]
+export type AccessRequirement = PermissionRequirement
 
 export type AccessMode = 'any' | 'all'
 

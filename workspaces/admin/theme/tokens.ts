@@ -6,7 +6,7 @@ const ramp = (name: string) =>
 const surface = (name: string) => ({ 0: '#ffffff', ...ramp(name) })
 
 const statusLight = {
-  ok: { color: '{emerald.500}', text: '{emerald.800}', background: '#e1f3e8' },
+  ok: { color: '{success.500}', text: '{success.800}', background: '#e1f3e8' },
   warn: { color: '#d99a1e', text: '#8a5a0b', background: '#fbf1dc' },
   danger: { color: '#c63f44', hoverColor: '#ad3439', text: '#b3343a', background: '#fbe9ea' },
   info: { color: '#3f74b8', text: '#2f5d99', background: '#e7eef8' },
@@ -14,7 +14,7 @@ const statusLight = {
 }
 
 const statusDark = {
-  ok: { color: '{emerald.400}', text: '#6fdca0', background: 'rgba(60, 196, 124, 0.14)' },
+  ok: { color: '{success.400}', text: '#6fdca0', background: 'rgba(60, 196, 124, 0.14)' },
   warn: { color: '#e8ae3c', text: '#f0c063', background: 'rgba(232, 174, 60, 0.14)' },
   danger: { color: '#c63f44', hoverColor: '#d9535a', text: '#f08589', background: 'rgba(229, 87, 92, 0.15)' },
   info: { color: '#6ea0e6', text: '#8ab4ec', background: 'rgba(110, 160, 230, 0.15)' },
@@ -23,7 +23,8 @@ const statusDark = {
 
 export const ADMIN_TOKENS = {
   primitive: {
-    emerald: EMERALD,
+    brand: EMERALD,
+    success: EMERALD,
     stone: STONE,
     deepslate: DEEPSLATE,
     borderRadius: { none: '0', xs: '4px', sm: '6px', md: '10px', lg: '14px', xl: '20px' },
@@ -32,8 +33,8 @@ export const ADMIN_TOKENS = {
     transitionDuration: '180ms',
     disabledOpacity: '0.45',
     iconSize: '1rem',
-    focusRing: { width: '2px', style: 'solid', color: '{emerald.500}', offset: '2px', shadow: 'none' },
-    primary: ramp('emerald'),
+    focusRing: { width: '2px', style: 'solid', color: '{brand.500}', offset: '2px', shadow: 'none' },
+    primary: ramp('brand'),
     motion: {
       duration: { fast: '120ms', base: '180ms', slow: '240ms', enter: '220ms', leave: '160ms' },
       ease: { out: 'cubic-bezier(0.22, 1, 0.36, 1)', inOut: 'cubic-bezier(0.65, 0, 0.35, 1)' },
@@ -43,26 +44,26 @@ export const ADMIN_TOKENS = {
     rail: { width: '240px' },
     formField: {
       paddingX: '12px',
-      paddingY: '7px',
+      paddingY: '8px',
       sm: { fontSize: '13px', paddingX: '10px', paddingY: '6px' },
-      lg: { fontSize: '15px', paddingX: '16px', paddingY: '10px' },
+      lg: { fontSize: '16px', paddingX: '16px', paddingY: '12px' },
       borderRadius: '{border.radius.md}',
       focusRing: { width: '0', style: 'none', color: 'transparent', offset: '0', shadow: '0 0 0 3px {accent.soft}' },
     },
-    list: { option: { borderRadius: '8px', padding: '8px 10px' }, padding: '6px', gap: '2px' },
-    navigation: { item: { borderRadius: '8px', padding: '8px 10px', gap: '10px' }, list: { padding: '6px', gap: '2px' } },
+    list: { option: { borderRadius: '{border.radius.sm}', padding: '8px 10px' }, padding: '6px', gap: '2px' },
+    navigation: { item: { borderRadius: '{border.radius.sm}', padding: '8px 10px', gap: '10px' }, list: { padding: '6px', gap: '2px' } },
     content: { borderRadius: '{border.radius.lg}' },
     overlay: {
-      select: { borderRadius: '12px', shadow: '{elevation.pop}' },
-      popover: { borderRadius: '12px', padding: '6px', shadow: '{elevation.pop}' },
+      select: { borderRadius: '{border.radius.lg}', shadow: '{elevation.pop}' },
+      popover: { borderRadius: '{border.radius.lg}', padding: '6px', shadow: '{elevation.pop}' },
       modal: { borderRadius: '{border.radius.lg}', padding: '20px', shadow: '{elevation.dialog}' },
       navigation: { shadow: '{elevation.pop}' },
     },
     colorScheme: {
       light: {
         surface: surface('stone'),
-        primary: { color: '{emerald.700}', contrastColor: '#ffffff', hoverColor: '#086b3c', activeColor: '#075a33' },
-        highlight: { background: '#e1f3e8', focusBackground: '#d2edde', color: '{emerald.800}', focusColor: '{emerald.900}' },
+        primary: { color: '{brand.700}', contrastColor: '#ffffff', hoverColor: '{brand.800}', activeColor: '{brand.900}' },
+        highlight: { background: '{brand.100}', focusBackground: 'color-mix(in srgb, {brand.200} 45%, {brand.100})', color: '{brand.800}', focusColor: '{brand.900}' },
         mask: { background: 'rgba(17, 21, 20, 0.55)', color: '{stone.200}' },
         formField: {
           background: '{stone.0}',
@@ -72,14 +73,14 @@ export const ADMIN_TOKENS = {
           filledFocusBackground: '{stone.0}',
           borderColor: '{stone.400}',
           hoverBorderColor: '{stone.600}',
-          focusBorderColor: '{emerald.500}',
+          focusBorderColor: '{brand.500}',
           invalidBorderColor: '{status.danger.color}',
           color: '{stone.900}',
           disabledColor: '{stone.700}',
           placeholderColor: '{stone.600}',
           invalidPlaceholderColor: '{status.danger.text}',
           floatLabelColor: '{stone.600}',
-          floatLabelFocusColor: '{emerald.700}',
+          floatLabelFocusColor: '{brand.700}',
           floatLabelActiveColor: '{stone.600}',
           floatLabelInvalidColor: '{status.danger.text}',
           iconColor: '{stone.600}',
@@ -125,9 +126,9 @@ export const ADMIN_TOKENS = {
           submenuLabel: { background: 'transparent', color: '{text.muted.color}' },
           submenuIcon: { color: '{stone.600}', focusColor: '{stone.700}', activeColor: '{stone.700}' },
         },
-        shell: { background: '#23282a', raisedBackground: '#2e3437', borderColor: '#394043', color: '#d3dbd8', mutedColor: '#8d9994', strongColor: '#ffffff', okColor: '{emerald.300}', warnColor: '#f0c063', dangerColor: '#f39a9d', infoColor: '#8ab4ec', warnBackground: 'rgba(232, 174, 60, 0.18)', dangerBackground: 'rgba(229, 87, 92, 0.2)' },
+        shell: { background: '#23282a', raisedBackground: '#2e3437', borderColor: '#394043', color: '#d3dbd8', mutedColor: '#95a19c', strongColor: '#ffffff', okColor: '{success.300}', warnColor: '#f0c063', dangerColor: '#f39a9d', infoColor: '#8ab4ec', warnBackground: 'rgba(232, 174, 60, 0.18)', dangerBackground: 'rgba(229, 87, 92, 0.2)' },
         canvas: { background: '{stone.200}' },
-        accent: { graphic: '{emerald.500}', track: '#dbe5e0', soft: '#e1f3e8', softHover: '#d2edde', text: '{emerald.800}', selection: '#c3ead3' },
+        accent: { graphic: '{brand.500}', track: '#dbe5e0', soft: '{brand.100}', softHover: 'color-mix(in srgb, {brand.200} 45%, {brand.100})', text: '{brand.800}', selection: '{brand.200}' },
         status: statusLight,
         elevation: {
           pop: '0 12px 32px -8px rgba(20, 28, 25, 0.28), 0 2px 6px rgba(20, 28, 25, 0.08)',
@@ -136,8 +137,8 @@ export const ADMIN_TOKENS = {
       },
       dark: {
         surface: surface('deepslate'),
-        primary: { color: '{emerald.400}', contrastColor: '#06160d', hoverColor: '#52d08c', activeColor: '#2fae6b' },
-        highlight: { background: 'rgba(60, 196, 124, 0.14)', focusBackground: 'rgba(60, 196, 124, 0.2)', color: '#6fdca0', focusColor: '#8fe6b6' },
+        primary: { color: '{brand.400}', contrastColor: '{brand.950}', hoverColor: '{brand.300}', activeColor: '{brand.500}' },
+        highlight: { background: 'color-mix(in srgb, {brand.400} 14%, transparent)', focusBackground: 'color-mix(in srgb, {brand.400} 20%, transparent)', color: '{brand.300}', focusColor: '{brand.200}' },
         mask: { background: 'rgba(5, 7, 6, 0.7)', color: '{deepslate.100}' },
         formField: {
           background: '#1a1e1f',
@@ -147,14 +148,14 @@ export const ADMIN_TOKENS = {
           filledFocusBackground: '#1a1e1f',
           borderColor: '{deepslate.500}',
           hoverBorderColor: '{deepslate.400}',
-          focusBorderColor: '{emerald.500}',
+          focusBorderColor: '{brand.500}',
           invalidBorderColor: '{status.danger.color}',
           color: '{deepslate.50}',
           disabledColor: '{deepslate.300}',
           placeholderColor: '{deepslate.300}',
           invalidPlaceholderColor: '{status.danger.text}',
           floatLabelColor: '{deepslate.300}',
-          floatLabelFocusColor: '{emerald.400}',
+          floatLabelFocusColor: '{brand.400}',
           floatLabelActiveColor: '{deepslate.300}',
           floatLabelInvalidColor: '{status.danger.text}',
           iconColor: '{deepslate.300}',
@@ -200,9 +201,9 @@ export const ADMIN_TOKENS = {
           submenuLabel: { background: 'transparent', color: '{text.muted.color}' },
           submenuIcon: { color: '{deepslate.300}', focusColor: '{deepslate.200}', activeColor: '{deepslate.200}' },
         },
-        shell: { background: '#141718', raisedBackground: '#1e2224', borderColor: '#2b3133', color: '#cfd8d4', mutedColor: '#8e9a95', strongColor: '#ffffff', okColor: '{emerald.300}', warnColor: '#f0c063', dangerColor: '#f39a9d', infoColor: '#8ab4ec', warnBackground: 'rgba(232, 174, 60, 0.18)', dangerBackground: 'rgba(229, 87, 92, 0.2)' },
+        shell: { background: '#141718', raisedBackground: '#1e2224', borderColor: '#2b3133', color: '#cfd8d4', mutedColor: '#8e9a95', strongColor: '#ffffff', okColor: '{success.300}', warnColor: '#f0c063', dangerColor: '#f39a9d', infoColor: '#8ab4ec', warnBackground: 'rgba(232, 174, 60, 0.18)', dangerBackground: 'rgba(229, 87, 92, 0.2)' },
         canvas: { background: '{deepslate.900}' },
-        accent: { graphic: '{emerald.400}', track: '#30373a', soft: 'rgba(60, 196, 124, 0.14)', softHover: 'rgba(60, 196, 124, 0.2)', text: '#4fd08a', selection: 'rgba(60, 196, 124, 0.32)' },
+        accent: { graphic: '{brand.400}', track: '#30373a', soft: 'color-mix(in srgb, {brand.400} 14%, transparent)', softHover: 'color-mix(in srgb, {brand.400} 20%, transparent)', text: '{brand.300}', selection: 'color-mix(in srgb, {brand.400} 32%, transparent)' },
         status: statusDark,
         elevation: {
           pop: '0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.3)',

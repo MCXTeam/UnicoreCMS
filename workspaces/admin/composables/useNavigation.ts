@@ -8,26 +8,37 @@ const flattenExtensions = (items: AdminMenuItem[]): NavItem[] =>
     item.items ? flattenExtensions(item.items) : item.to ? [{ label: item.label, icon: item.icon || 'pi pi-box', to: item.to }] : [],
   )
 
-export function isRouteActive(path: string, to: string) {
-  return to === '/' ? path === '/' : path === to || path.startsWith(to + '/')
-}
-
 export function useRouteAccess() {
   const auth = useAuthStore()
   return (path: string) => auth.can(routeAccess(path))
 }
 
-export function useNavigation() {
-  const canOpen = useRouteAccess()
-
+export function useAllNavigation() {
   return computed<NavGroup[]>(() => {
     const extensions = flattenExtensions(adminMenu())
-    const groups = extensions.length
+
+    return extensions.length
       ? [...CORE_NAVIGATION, { id: EXTENSIONS_GROUP_ID, label: 'admin.menu_extensions', items: extensions }]
       : CORE_NAVIGATION
+  })
+}
 
-    return groups
-      .map((group) => ({ ...group, items: group.items.filter((item) => canOpen(item.to)) }))
-      .filter((group) => group.items.length)
+export function useNavigation() {
+  const canOpen = useRouteAccess()
+  const all = useAllNavigation()
+
+  return computed<NavGroup[]>(() =>
+    all.value.map((group) => ({ ...group, items: group.items.filter((item) => canOpen(item.to)) })).filter((group) => group.items.length),
+  )
+}
+
+export function useNavigationTitle() {
+  const groups = useNavigation()
+  const route = useRoute()
+  const { t } = useI18n()
+
+  return computed(() => {
+    const item = navigationItemFor(groups.value, route.path)
+    return item ? t(item.label) : ''
   })
 }

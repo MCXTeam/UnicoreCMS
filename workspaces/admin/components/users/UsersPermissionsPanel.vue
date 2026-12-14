@@ -39,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { scopedServers, useServerScope } from '~/composables/useAccess'
 import { USER_ACCESS, USER_GRANTS, WEB_PERMISSION_TYPE } from '~/constants/users'
 import type { DonatePeriod, DonatePermission, UserPermissionGrant, UserServer } from '~/types/users'

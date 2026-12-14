@@ -1,16 +1,14 @@
 <template>
-  <NuxtLink v-if="uuid && canOpen" :to="`/users/${uuid}`" class="money-player">{{ username }}</NuxtLink>
+  <NuxtLink v-if="link" :to="link" class="money-player">{{ username }}</NuxtLink>
   <span v-else-if="username" class="money-player">{{ username }}</span>
   <span v-else class="u-muted">—</span>
 </template>
 
 <script setup lang="ts">
-import { usePermissions } from '~/composables/useAccess'
+const props = defineProps<{ uuid?: string | null; username?: string | null }>()
 
-defineProps<{ uuid?: string | null; username?: string | null }>()
-
-const { can } = usePermissions()
-const canOpen = computed(() => can('panel.users.read'))
+const playerLink = usePlayerLink()
+const link = computed(() => playerLink(props.uuid))
 </script>
 
 <style scoped>

@@ -1,6 +1,6 @@
 <template>
   <div class="webhooks">
-    <UPageHeader :title="t('admin.webhooks_title')" :count="loaded ? webhooks.length : undefined">
+    <UPageHeader :count="loaded ? webhooks.length : undefined">
       <template #actions>
         <UCan perm="panel.webhooks.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
@@ -25,7 +25,7 @@
         dataKey="id"
       >
         <template #empty>
-          <UEmpty icon="pi pi-send" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-send" v-bind="stateBindings" />
         </template>
         <Column v-if="canDeleteMany" selectionMode="multiple" headerStyle="width: 44px" />
         <Column sortable field="id" header="ID">
@@ -55,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { usePermissions } from '~/composables/useAccess'
 import { ROWS_PER_PAGE_OPTIONS, DEFAULT_ROWS } from '~/constants/table'
 import { blankWebhook } from '~/constants/webhooks'
@@ -63,11 +63,9 @@ import type { WebhookDraft, WebhookRow } from '~/types/system'
 
 const { t } = useI18n()
 const { can } = usePermissions()
-const { webhooks, kinds, loading, saving, loaded, load, save } = useWebhooks()
-
-useHead({ title: computed(() => t('admin.menu_webhooks')) })
-
 const search = ref('')
+const { webhooks, kinds, loading, saving, loaded, stateBindings, load, save } = useWebhooks(search)
+
 const dialog = ref(false)
 const editing = ref<WebhookDraft>(blankWebhook())
 

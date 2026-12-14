@@ -3,7 +3,7 @@
     <div v-if="log" class="log-details">
       <div class="log-details__head">
         <strong class="log-details__action">{{ actionLabel }}</strong>
-        <UPill :tone="LOG_STATUS_TONE[log.status]" :label="t(`audit.status.${log.status}`)" />
+        <UStatus :tone="LOG_STATUS_META[log.status].tone" :label="t(LOG_STATUS_META[log.status].label)" />
       </div>
       <UKeyValue v-if="context.length" :items="context" />
       <section v-if="changes.length" class="log-details__block">
@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { LOG_STATUS_TONE } from '~/constants/logs'
+import { LOG_STATUS_META } from '~/constants/status/logs'
 import type { AuditLog } from '~/types/system'
 import type { KeyValueItem } from '~/types/ui'
 import { changeRows, plainValue, translatedOr } from '~/utils/logs'

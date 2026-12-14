@@ -1,14 +1,7 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
     <UAccessScope entity="server" :creating="!updateMode">
-      <SectionedDialog
-        v-model:visible="visible"
-        v-model="section"
-        :sections="sections"
-        :header="t('admin.server_dialog')"
-        size="md"
-        closable
-      >
+      <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="header" size="md" closable>
         <template #before>
           <LocaleEditorBar
             v-model="translations.locale"
@@ -20,7 +13,7 @@
         </template>
 
         <template #main>
-          <div class="server-dialog__pair">
+          <UFormGrid>
             <UFormField
               v-model="server.id"
               name="id"
@@ -56,18 +49,8 @@
             <UField :label="t('admin.slogan')" v-slot="{ id }">
               <InputText :id="id" v-model="server.slogan" />
             </UField>
-          </div>
-          <div class="server-dialog__check">
-            <Checkbox v-model="server.wipe" inputId="server-wipe" binary />
-            <label for="server-wipe">{{ t('admin.server_wipe') }}</label>
-            <i
-              v-tooltip.right="t('admin.server_wipe_hint')"
-              class="pi pi-question-circle"
-              role="img"
-              tabindex="0"
-              :aria-label="t('admin.server_wipe_hint')"
-            />
-          </div>
+          </UFormGrid>
+          <UCheck v-model="server.wipe" inputId="server-wipe" :label="t('admin.server_wipe')" :hint="t('admin.server_wipe_hint')" />
           <UField :label="t('admin.menu_mods')" v-slot="{ id }">
             <AutoComplete
               v-model="server.mods"
@@ -119,7 +102,7 @@
         </template>
 
         <template #query>
-          <div class="server-dialog__pair">
+          <UFormGrid>
             <UFormField
               v-model="server.query.host"
               name="query_host"
@@ -146,7 +129,7 @@
                 @blur="blur"
               />
             </UFormField>
-          </div>
+          </UFormGrid>
           <div class="server-dialog__block">
             <div>
               <h4 class="server-dialog__subhead">{{ t('admin.instances_label') }}</h4>
@@ -177,7 +160,7 @@
           </UField>
           <Transition name="u-rise">
             <div v-if="server.delivery_mode === DELIVERY_RCON" class="server-dialog__rcon">
-              <div class="server-dialog__pair">
+              <UFormGrid>
                 <UField :label="t('admin.rcon_host')" field="rcon" v-slot="{ id, disabled }">
                   <InputText
                     :id="id"
@@ -199,7 +182,7 @@
                     @update:modelValue="rconTest.invalidate()"
                   />
                 </UField>
-              </div>
+              </UFormGrid>
               <UField :label="t('admin.rcon_password')" field="rcon" v-slot="{ id, disabled }">
                 <Password
                   v-model="server.rcon.password"
@@ -283,6 +266,11 @@ const section = ref('main')
 const updateMode = ref(false)
 const saving = ref(false)
 const server = ref<ServerForm>(blankServer())
+const header = useDialogHeader('admin.dialog_new_server', visible, () => ({
+  id: server.value.id,
+  editing: updateMode.value,
+  name: server.value.name,
+}))
 const modSuggestions = ref<ServerMod[]>([])
 
 const sections = computed(() => SERVER_SECTIONS.map((item) => ({ ...item, hidden: item.original !== translations.isDefault })))
@@ -354,23 +342,6 @@ defineExpose({ open })
 </script>
 
 <style scoped>
-.server-dialog__pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.server-dialog__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.server-dialog__check .pi {
-  color: var(--u-ink-3);
-  border-radius: 4px;
-}
-
 .server-dialog__mod {
   display: flex;
   align-items: center;
@@ -412,11 +383,5 @@ defineExpose({ open })
 
 .server-dialog__queue {
   margin-left: auto;
-}
-
-@media (max-width: 560px) {
-  .server-dialog__pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>

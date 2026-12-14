@@ -65,10 +65,7 @@
           </p>
           <template v-if="plan.allowed">
             <p class="updates-ptero__text u-muted">{{ t('updates.ptero.confirm_description') }}</p>
-            <div class="updates-ptero__check">
-              <Checkbox v-model="confirmed" :inputId="`${uid}-confirm`" binary />
-              <label :for="`${uid}-confirm`">{{ t('updates.ptero.confirm') }}</label>
-            </div>
+            <UCheck v-model="confirmed" :inputId="`${uid}-confirm`" :label="t('updates.ptero.confirm')" />
             <div class="updates-ptero__row">
               <Button type="button" :label="t('updates.ptero.apply')" :disabled="!confirmed || busy" :loading="busy" @click="apply" />
             </div>
@@ -133,13 +130,6 @@ function changed(update: (value: string) => void, value: string | undefined) {
 
 .updates-ptero__name {
   font-weight: 600;
-}
-
-.updates-ptero__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: var(--u-t-sm);
 }
 
 .updates-ptero code {

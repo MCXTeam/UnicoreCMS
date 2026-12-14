@@ -2,14 +2,15 @@ import { Controller, Get, Query, Req } from '@nestjs/common';
 import { Permissions } from '../roles/decorators/permission.decorator';
 import { matchPermission } from '../roles/guards/permisson.guard';
 import { allowedServers } from '../roles/server-scope';
+import { AttentionService } from './attention.service';
 import { DashboardService } from './dashboard.service';
 import { RevenueQuery } from './dto/revenue.dto';
-import { anyScope, DashboardStatSection, DASHBOARD_STAT_PERMISSIONS, DASHBOARD_STAT_SECTIONS } from 'unicore-common';
+import { anyScope, AttentionSignal, DashboardStatSection, DASHBOARD_STAT_PERMISSIONS, DASHBOARD_STAT_SECTIONS } from 'unicore-common';
 
 @Permissions(['panel.access'])
 @Controller('admin/dashboard')
 export class DashboardController {
-  constructor(private dahboardService: DashboardService) {}
+  constructor(private dahboardService: DashboardService, private attentionService: AttentionService) {}
 
   @Get('stats')
   async stats(@Req() request: any) {
@@ -23,6 +24,19 @@ export class DashboardController {
       allowed.filter(Boolean) as DashboardStatSection[],
       await allowedServers(request, 'panel.dashboard.purchases'),
     );
+  }
+
+  @Get('attention')
+  async attention(@Req() request: any): Promise<AttentionSignal[]> {
+    const [rconAllowed, rconServers, purchases, webhooks, extensions] = await Promise.all([
+      matchPermission([anyScope('panel.servers.rcon')], request),
+      allowedServers(request, 'panel.servers.rcon'),
+      matchPermission([['panel.punishments.purchases', 'panel.punishments.purchases.*'], { or: true }], request),
+      matchPermission(['panel.news.publish'], request),
+      matchPermission(['panel.extensions.read'], request),
+    ]);
+
+    return this.attentionService.signals({ rconServers: rconAllowed ? rconServers : false, purchases, webhooks, extensions }, request);
   }
 
   @Permissions(['panel.access', 'panel.revenue.access', 'panel.revenue.read.*'])

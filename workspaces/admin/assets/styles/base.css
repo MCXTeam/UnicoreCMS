@@ -19,6 +19,7 @@
   --u-panel: var(--p-content-background);
   --u-panel-hover: var(--p-content-hover-background);
   --u-panel-sunken: var(--p-content-sunken-background);
+  --u-tabs-surface: var(--u-canvas);
   --u-input: var(--p-form-field-background);
   --u-line: var(--p-content-border-color);
   --u-line-strong: var(--p-content-strong-border-color);
@@ -53,17 +54,20 @@
 
   --u-shadow-pop: var(--p-elevation-pop);
   --u-shadow-dialog: var(--p-elevation-dialog);
-  --u-focus: 0 0 0 2px var(--u-panel), 0 0 0 4px var(--p-emerald-500);
+  --u-focus: 0 0 0 2px var(--u-panel), 0 0 0 4px var(--p-brand-500);
 
   --u-r-frame: var(--p-border-radius-xl);
   --u-r-panel: var(--p-border-radius-lg);
   --u-r-control: var(--p-border-radius-md);
   --u-r-tag: var(--p-border-radius-sm);
-  --u-r-inner: 7px;
+  --u-r-inner: var(--p-border-radius-sm);
 
+  --u-h-2xs: 20px;
+  --u-h-xs: 24px;
   --u-h-sm: var(--p-control-height-sm);
   --u-h-md: var(--p-control-height-md);
   --u-h-lg: var(--p-control-height-lg);
+  --u-control-line: 18px;
 
   --u-t-xs: 12px;
   --u-t-sm: 13px;
@@ -72,6 +76,8 @@
   --u-t-xl: 20px;
   --u-t-2xl: 24px;
   --u-t-3xl: 28px;
+  --u-tracking-caps: 0.04em;
+  --u-tracking-figure: -0.02em;
 
   --u-ease: var(--p-motion-ease-out);
   --u-ease-in-out: var(--p-motion-ease-in-out);
@@ -121,6 +127,10 @@ body {
 :where(button, input, select, textarea) {
   font: inherit;
   color: inherit;
+}
+
+:where(b, strong) {
+  font-weight: 650;
 }
 
 h1,
@@ -214,7 +224,7 @@ img {
 
 .u-mono {
   font-family: var(--u-mono);
-  font-size: 0.92em;
+  font-size: var(--u-t-sm);
 }
 
 .u-muted {

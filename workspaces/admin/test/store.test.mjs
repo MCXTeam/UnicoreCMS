@@ -100,20 +100,20 @@ function loaders(api, notices) {
     useNuxtApp: () => ({ $api: api }),
     useNotify: () => ({ error: (error) => notices.push({ severity: 'error', error }) }),
   }
-  return createLoader({ globals })('composables/useGifts.ts')
+  return (file) => createLoader({ globals })(file)
 }
 
 test('gifts: failed loading releases the spinner and reports the error', async () => {
   const notices = []
-  const { useGifts } = loaders(
+  const { useRemoteList } = loaders(
     {
       get: async () => {
         throw Error('Network Error')
       },
     },
     notices,
-  )
-  const list = useGifts()
+  )('composables/useRemoteList.ts')
+  const list = useRemoteList('/cabinet/gifts')
   await assert.doesNotReject(list.load())
   assert.equal(list.loading.value, false)
   assert.equal(list.loaded.value, false)
@@ -121,8 +121,8 @@ test('gifts: failed loading releases the spinner and reports the error', async (
 })
 
 test('gifts: successful loading fills the list', async () => {
-  const { useGifts } = loaders({ get: async () => ({ data: [{ id: 1 }] }) }, [])
-  const list = useGifts()
+  const { useRemoteList } = loaders({ get: async () => ({ data: [{ id: 1 }] }) }, [])('composables/useRemoteList.ts')
+  const list = useRemoteList('/cabinet/gifts')
   await list.load()
   assert.equal(list.items.value.length, 1)
   assert.equal(list.loaded.value, true)
@@ -139,7 +139,7 @@ test('gift references: one failing list reports the error and keeps the previous
       },
     },
     notices,
-  )
+  )('composables/useGiftReferences.ts')
   const loader = useGiftReferences()
   await assert.doesNotReject(loader.load())
   assert.deepEqual(plain(loader.references.value.servers), [])

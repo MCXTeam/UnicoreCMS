@@ -37,7 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { PERM_EXTENSIONS_MANAGE, THEME_SECTIONS, type ThemeSide } from '~/constants/extensions'
 import type { ThemeItem } from '~/types/extensions'
 import { localizedText, themeStatusMeta } from '~/utils/extensions'

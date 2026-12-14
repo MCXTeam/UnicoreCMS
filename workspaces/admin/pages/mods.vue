@@ -1,6 +1,6 @@
 <template>
   <div class="mods">
-    <UPageHeader :title="t('admin.menu_mods')" :count="table.loaded.value ? table.total.value : undefined">
+    <UPageHeader :count="table.loaded.value ? table.total.value : undefined">
       <template #actions>
         <UCan perm="panel.mods.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="dialog?.open()" />
@@ -10,14 +10,14 @@
 
     <UPanel flush>
       <UToolbar>
-        <USearch v-model="table.search.value" @submit="table.applySearch()" />
+        <USearch v-model="table.search.value" @search="table.applySearch()" />
       </UToolbar>
       <USelectionBar v-if="canDeleteMany" :count="selected.length" :clearLabel="t('admin.clear_selection')" @clear="selected = []">
         <Button :label="t('admin.delete')" icon="pi pi-trash" severity="danger" text size="small" @click="removeMany" />
       </USelectionBar>
       <DataTable v-model:selection="selected" v-bind="table.bindings.value" dataKey="id">
         <template #empty>
-          <UEmpty icon="pi pi-box" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-box" v-bind="table.stateBindings.value" />
         </template>
         <Column v-if="canDeleteMany" selectionMode="multiple" headerStyle="width: 44px" />
         <Column field="id" header="ID" sortable headerStyle="width: 96px">
@@ -53,13 +53,11 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import type { ModRow } from '~/types/servers'
 
 const { t } = useI18n()
 const { can } = usePermissions()
-
-useHead({ title: computed(() => t('admin.menu_mods')) })
 
 const table = useLazyTable<ModRow>({ url: '/servers/mods' })
 const dialog = ref<{ open: (row?: ModRow | null) => Promise<void> }>()

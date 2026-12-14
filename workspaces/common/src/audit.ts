@@ -45,8 +45,10 @@ export function auditClassMeta(value: string): AuditClassMeta | null {
   return state.classes.get(value) ?? null;
 }
 
+export const AUDIT_USER_TYPE = "user";
+
 export const AUDIT_ACTOR_TYPES = [
-  "user",
+  AUDIT_USER_TYPE,
   "system",
   "integration",
   "payment",

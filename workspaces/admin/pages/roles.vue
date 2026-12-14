@@ -1,6 +1,6 @@
 <template>
   <div class="roles">
-    <UPageHeader :title="t('admin.roles_title')" :count="loaded ? roles.length : undefined">
+    <UPageHeader :count="loaded ? roles.length : undefined">
       <template #actions>
         <UCan perm="panel.roles.create">
           <Button :label="t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
@@ -14,7 +14,7 @@
       </UToolbar>
       <DataTable :value="filtered" :loading="loading" :rows="ROLES_PAGE_SIZE" :paginator="filtered.length > ROLES_PAGE_SIZE" dataKey="id">
         <template #empty>
-          <UEmpty icon="pi pi-id-card" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-id-card" v-bind="stateBindings" />
         </template>
         <Column field="id" header="ID" sortable>
           <template #body="{ data }"
@@ -55,17 +55,17 @@
 
 <script setup lang="ts">
 import { roleNameStyle } from 'unicore-common/roles'
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import { QUERY_KEYS } from '~/constants/query-actions'
+import type { RowAction } from '~/types/ui'
 import type { RoleRow } from '~/types/roles'
 
 const ROLES_PAGE_SIZE = 50
 
 const { t } = useI18n()
-const { roles, loading, loaded, saving, load, create, update, remove } = useRoleAdmin()
-
-useHead({ title: computed(() => t('admin.menu_roles')) })
-
+const { can } = usePermissions()
 const search = ref('')
+const { roles, loading, loaded, stateBindings, saving, load, create, update, remove } = useRoleAdmin(search)
+
 const dialog = ref(false)
 const editingId = ref<string | null>(null)
 
@@ -104,6 +104,14 @@ function actionsFor(role: RoleRow): RowAction[] {
     },
   ]
 }
+
+function openFromQuery(id: string) {
+  const role = roles.value.find((row) => row.id === id)
+  if (!role?.grantable || !can('panel.roles.update')) return false
+  openDialog(role)
+}
+
+useQueryAction(QUERY_KEYS.edit, openFromQuery, loaded)
 
 onMounted(load)
 </script>

@@ -23,19 +23,8 @@
 
 <script setup lang="ts">
 import type { MenuItem } from 'primevue/menuitem'
-import { usePermissions, type AccessRequirement } from '~/composables/useAccess'
-
-export interface RowAction {
-  key: string
-  label: string
-  icon: string
-  to?: string
-  command?: () => unknown
-  perm?: AccessRequirement
-  allowed?: boolean
-  inline?: boolean
-  danger?: boolean
-}
+import { usePermissions } from '~/composables/useAccess'
+import type { RowAction } from '~/types/ui'
 
 const props = defineProps<{ actions: RowAction[]; moreLabel: string }>()
 

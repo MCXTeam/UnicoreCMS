@@ -1,6 +1,6 @@
 <template>
   <div class="config">
-    <UPageHeader :title="t('settings.title')" :subtitle="t('settings.description')" />
+    <UPageHeader :subtitle="t('settings.description')" />
     <SettingsPanel :editable="canUpdate" />
     <UCollapse v-if="canUpdate" v-model="advancedOpen" :title="t('settings.advanced_title')">
       <div class="config__advanced">
@@ -20,8 +20,6 @@ const advancedSeen = ref(false)
 watch(advancedOpen, (open) => {
   if (open) advancedSeen.value = true
 })
-
-useHead({ title: computed(() => t('settings.title')) })
 </script>
 
 <style scoped>

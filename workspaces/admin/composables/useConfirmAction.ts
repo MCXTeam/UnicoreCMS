@@ -13,6 +13,8 @@ interface ConfirmOptions extends ConfirmDialogOptions {
   accept: () => unknown
 }
 
+type ConfirmChoice = 'accept' | 'reject' | 'dismiss'
+
 interface ConfirmHandlers {
   accept: () => unknown
   reject?: () => unknown
@@ -42,9 +44,11 @@ export function useConfirmAction() {
     ask({ header: t('admin.confirm_delete'), acceptLabel: t('admin.delete'), ...options, danger: true })
   }
 
-  function decide(options: ConfirmDialogOptions): Promise<boolean> {
-    return new Promise((resolve) => open(options, { accept: () => resolve(true), reject: () => resolve(false), onHide: () => resolve(false) }))
+  function choose(options: ConfirmDialogOptions): Promise<ConfirmChoice> {
+    return new Promise((resolve) => open(options, { accept: () => resolve('accept'), reject: () => resolve('reject'), onHide: () => resolve('dismiss') }))
   }
 
-  return { ask, remove, decide }
+  const decide = async (options: ConfirmDialogOptions) => (await choose(options)) === 'accept'
+
+  return { ask, remove, decide, choose }
 }

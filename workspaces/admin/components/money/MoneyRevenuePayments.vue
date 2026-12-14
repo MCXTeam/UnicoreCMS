@@ -60,7 +60,7 @@
 
 <script setup lang="ts">
 import { PAYMENT_STATUSES, type PaymentStatus } from 'unicore-common/payments'
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { REVENUE_PERMISSIONS } from '~/constants/money'
 import { ROWS_PER_PAGE_OPTIONS } from '~/constants/table'
 import { PAYMENT_STATUS_META } from '~/constants/status/money'

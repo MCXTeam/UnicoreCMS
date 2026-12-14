@@ -59,12 +59,23 @@ const crumbs = computed<Crumb[]>(() => [{ label: t('admin.menu_users'), to: '/us
   image-rendering: pixelated;
 }
 
+.users-header__head :deep(canvas) {
+  width: 100%;
+  height: 100%;
+}
+
 .users-header__main {
   display: flex;
   flex-direction: column;
   flex: 1;
   gap: 8px;
   min-width: 0;
+}
+
+.users-header__main :deep(.u-page-head__text),
+.users-header__main :deep(.u-page-head__sub) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .users-header__meta {

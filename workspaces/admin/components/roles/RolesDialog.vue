@@ -1,6 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <SectionedDialog v-model:visible="visible" v-model="section" :sections="SECTIONS" :header="t('admin.role_dialog')" size="md" closable>
+    <SectionedDialog v-model:visible="visible" v-model="section" :sections="SECTIONS" :header="header" size="md" closable>
       <template #main>
         <UFormField
           v-model="role.id"
@@ -22,7 +22,7 @@
         >
           <InputText :id="id" :modelValue="value" autocomplete="off" @update:modelValue="update" @blur="blur" />
         </UFormField>
-        <div class="roles-dialog__pair">
+        <UFormGrid>
           <UFormField
             v-model="role.priority"
             name="priority"
@@ -50,13 +50,10 @@
               @blur="blur"
             />
           </UFormField>
-        </div>
+        </UFormGrid>
         <p class="roles-dialog__note u-muted">{{ t('admin.referal_percent_hint') }}</p>
         <UField :hint="t('admin.staff_role_hint')" v-slot="{ id }">
-          <div class="roles-dialog__check">
-            <Checkbox v-model="role.staff" :inputId="id" binary />
-            <label :for="id">{{ t('admin.staff') }}</label>
-          </div>
+          <UCheck v-model="role.staff" :inputId="id" :label="t('admin.staff')" />
         </UField>
       </template>
 
@@ -73,14 +70,11 @@
           <UColorInput v-model="role.color" :inputId="id" :placeholder="t('admin.role_color_empty')" :disabled="disabled" />
         </UField>
         <UField :hint="t('admin.role_badge_hint')" v-slot="{ id }">
-          <div class="roles-dialog__check">
-            <Checkbox v-model="role.badge" :inputId="id" binary />
-            <label :for="id">{{ t('admin.role_badge') }}</label>
-          </div>
+          <UCheck v-model="role.badge" :inputId="id" :label="t('admin.role_badge')" />
         </UField>
         <Transition name="u-rise">
           <div v-if="role.badge" class="roles-dialog__badge">
-            <div class="roles-dialog__pair">
+            <UFormGrid>
               <UField :label="t('admin.role_badge_color')" v-slot="{ id, disabled }">
                 <UColorInput v-model="role.badge_color" :inputId="id" :placeholder="ROLE_BADGE_DEFAULT_COLOR" :disabled="disabled" />
               </UField>
@@ -92,7 +86,7 @@
                   :disabled="disabled"
                 />
               </UField>
-            </div>
+            </UFormGrid>
             <UField :label="t('admin.role_badge_effect')" :hint="t('admin.role_badge_effect_hint')" v-slot="{ id }">
               <Select
                 v-model="role.badge_effect"
@@ -217,6 +211,11 @@ const role = ref<RoleForm>(blankRole())
 const picker = ref<{ choose: () => void }>()
 
 const updating = computed(() => Boolean(props.source))
+const header = useDialogHeader('admin.dialog_new_role', visible, () => ({
+  id: role.value.id,
+  editing: updating.value,
+  name: role.value.name,
+}))
 const canGrantPanel = computed(() => can('panel.roles.grant.panel'))
 const gradient = computed(() => hasGradient(role.value.badge_effect))
 const effects = computed(() => ROLE_BADGE_EFFECTS.map((value) => ({ value, label: t(ROLE_BADGE_EFFECT_LABELS[value]) })))
@@ -254,22 +253,10 @@ async function removeImage() {
 </script>
 
 <style scoped>
-.roles-dialog__pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
 .roles-dialog__note {
   margin-top: -8px;
   font-size: var(--u-t-xs);
   line-height: 1.4;
-}
-
-.roles-dialog__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .roles-dialog__preview {
@@ -295,11 +282,5 @@ async function removeImage() {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-@media (max-width: 640px) {
-  .roles-dialog__pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>

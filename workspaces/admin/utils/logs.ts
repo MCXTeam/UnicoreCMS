@@ -1,4 +1,6 @@
-import type { AuditFilters, AuditPlayer } from '~/types/system'
+import { AUDIT_USER_TYPE } from 'unicore-common/audit'
+import { playerPath } from '~/utils/players'
+import type { AuditFilters, AuditLog, AuditPlayer, LogTarget } from '~/types/system'
 import type { Translate } from '~/types/i18n'
 
 export function plainValue(value: unknown): string {
@@ -28,4 +30,18 @@ export function logQuery(filters: AuditFilters, player: AuditPlayer | string | n
   const id = logPlayerId(player)
   if (id) params.player = id
   return params
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function logTarget(log: Pick<AuditLog, 'targetType' | 'targetName' | 'targetId'>): LogTarget | null {
+  const name = log.targetName?.trim()
+  const id = log.targetId?.trim()
+  const userId = log.targetType === AUDIT_USER_TYPE && id && UUID_PATTERN.test(id) ? id : null
+  const to = userId ? playerPath(userId) : undefined
+
+  if (name) return { label: name, raw: false, to }
+  if (id) return { label: id, raw: true, to }
+
+  return null
 }

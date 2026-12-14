@@ -1,6 +1,6 @@
 <template>
   <div class="revenue">
-    <UPageHeader :title="t('admin.menu_revenue')" :subtitle="t('admin.revenue_subtitle')">
+    <UPageHeader :subtitle="t('admin.revenue_subtitle')">
       <template #actions>
         <UCan :perm="[REVENUE_PERMISSIONS.payments, REVENUE_PERMISSIONS.createPayment]" mode="all">
           <Button :label="t('admin.payments_create')" icon="pi pi-plus" @click="openPaymentDialog" />
@@ -51,8 +51,6 @@ import { REVENUE_PERMISSIONS } from '~/constants/money'
 
 const { t } = useI18n()
 const { can } = usePermissions()
-
-useHead({ title: computed(() => t('admin.revenue_title')) })
 
 const canReport = computed(() => can(REVENUE_PERMISSIONS.servers))
 const canItems = computed(() => can(REVENUE_PERMISSIONS.items))

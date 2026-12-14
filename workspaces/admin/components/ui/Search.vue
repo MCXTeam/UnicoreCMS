@@ -9,21 +9,53 @@
       :disabled="disabled"
       type="search"
       autocomplete="off"
-      @keydown.enter="emit('submit')"
+      @input="schedule"
+      @keydown.enter="submitNow"
     />
   </IconField>
 </template>
 
 <script setup lang="ts">
+import { SEARCH_DEBOUNCE_MS } from '~/constants/search'
+
 const props = withDefaults(defineProps<{ placeholder?: string; inputId?: string; disabled?: boolean; fluid?: boolean }>(), {
   placeholder: undefined,
   inputId: undefined,
 })
 
-const emit = defineEmits<{ submit: [] }>()
+const emit = defineEmits<{ search: []; submit: [] }>()
 const model = defineModel<string | null>({ default: '' })
 
 const { t } = useI18n()
+
+const normalized = () => (model.value ?? '').trim()
+
+let sent = normalized()
+let typing = false
+
+function emitSearch() {
+  typing = false
+  const value = normalized()
+  if (value === sent) return
+  sent = value
+  emit('search')
+}
+
+const scheduleSearch = useDebounceFn(emitSearch, SEARCH_DEBOUNCE_MS)
+
+function schedule() {
+  typing = true
+  scheduleSearch()
+}
+
+function submitNow() {
+  emitSearch()
+  emit('submit')
+}
+
+watch(model, () => {
+  if (!typing) sent = normalized()
+})
 
 const label = computed(() => props.placeholder ?? t('admin.search'))
 </script>

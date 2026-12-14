@@ -1,6 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="t('admin.mod_dialog')" size="md" closable>
+    <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="header" size="md" closable>
       <template #before>
         <LocaleEditorBar
           v-model="translations.locale"
@@ -51,6 +51,11 @@ const visible = ref(false)
 const section = ref('main')
 const saving = ref(false)
 const mod = ref<ModForm>(blankMod())
+const header = useDialogHeader('admin.dialog_new_mod', visible, () => ({
+  id: mod.value.id,
+  editing: mod.value.id !== null,
+  name: mod.value.name,
+}))
 
 const sections = computed(() => MOD_SECTIONS.map((item) => ({ ...item, hidden: item.original !== translations.isDefault })))
 

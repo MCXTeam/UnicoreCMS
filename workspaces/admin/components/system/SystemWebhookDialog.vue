@@ -1,13 +1,6 @@
 <template>
   <VeeForm v-slot="{ meta }" as="div">
-    <SectionedDialog
-      v-model:visible="visible"
-      v-model="section"
-      :sections="sections"
-      :header="t('admin.webhook_dialog')"
-      size="md"
-      closable
-    >
+    <SectionedDialog v-model:visible="visible" v-model="section" :sections="sections" :header="header" size="md" closable>
       <template #main>
         <UFormField v-model="draft.name" name="name" :label="t('admin.name')" rules="required" v-slot="{ id, value, update, blur }">
           <InputText :id="id" :modelValue="value" autocomplete="off" @update:modelValue="update" @blur="blur" />
@@ -86,16 +79,10 @@
 
       <template #publish>
         <UField :hint="t('admin.webhook_auto_publish_hint')" v-slot="{ id }">
-          <div class="webhook-dialog__check">
-            <Checkbox v-model="draft.auto_publish" :inputId="id" binary />
-            <label :for="id">{{ t('admin.webhook_auto_publish') }}</label>
-          </div>
+          <UCheck v-model="draft.auto_publish" :inputId="id" :label="t('admin.webhook_auto_publish')" />
         </UField>
         <UField :hint="t('admin.webhook_update_on_edit_hint')" v-slot="{ id }">
-          <div class="webhook-dialog__check">
-            <Checkbox v-model="draft.update_on_edit" :inputId="id" binary />
-            <label :for="id">{{ t('admin.webhook_update_on_edit') }}</label>
-          </div>
+          <UCheck v-model="draft.update_on_edit" :inputId="id" :label="t('admin.webhook_update_on_edit')" />
         </UField>
       </template>
 
@@ -134,6 +121,11 @@ const visible = defineModel<boolean>('visible', { default: false })
 const { t } = useI18n()
 const section = ref('main')
 const draft = ref<WebhookDraft>(blankWebhook())
+const header = useDialogHeader('admin.dialog_new_webhook', visible, () => ({
+  id: draft.value.id,
+  editing: draft.value.id !== null,
+  name: draft.value.name,
+}))
 
 const typeOptions = computed(() =>
   props.kinds.map((kind) => ({ id: kind.id, label: t(`admin.webhook_type_${kind.id}`), description: t(kind.description) })),
@@ -173,11 +165,5 @@ watch(
   flex-direction: column;
   gap: 2px;
   white-space: normal;
-}
-
-.webhook-dialog__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 </style>

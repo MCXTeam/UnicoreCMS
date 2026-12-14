@@ -55,26 +55,26 @@ export function createPermissionSelection(entries: PermissionCatalogEntry[]) {
     return next
   }
 
-  function controlled(group: PermissionCatalogEntry[]): PermissionCatalogEntry[] {
-    const unlocked = group.filter((entry) => !isLocked(entry))
-    const safe = unlocked.filter((entry) => !entry.danger)
+  const grantableOf = (group: PermissionCatalogEntry[]) => group.filter((entry) => !isLocked(entry))
 
-    return safe.length ? safe : unlocked
+  function dangerToEnable(patterns: string[], group: PermissionCatalogEntry[]): PermissionCatalogEntry[] {
+    return grantableOf(group).filter((entry) => entry.danger && !isOn(patterns, entry.key))
   }
 
   function groupState(patterns: string[], group: PermissionCatalogEntry[]) {
-    const managed = controlled(group)
+    const managed = grantableOf(group)
     const enabled = group.filter((entry) => isOn(patterns, entry.key)).length
     const all = managed.length > 0 && managed.every((entry) => isOn(patterns, entry.key))
 
     return { total: group.length, enabled, all, some: !all && enabled > 0, managed: managed.length }
   }
 
-  function toggleGroup(patterns: string[], group: PermissionCatalogEntry[]): string[] {
+  function toggleGroup(patterns: string[], group: PermissionCatalogEntry[], includeDanger = false): string[] {
     const turnOn = !groupState(patterns, group).all
+    const targets = grantableOf(group).filter((entry) => !turnOn || includeDanger || !entry.danger)
     let next = [...patterns]
 
-    for (const entry of controlled(group)) if (isOn(next, entry.key) !== turnOn) next = toggle(next, entry.key)
+    for (const entry of targets) if (isOn(next, entry.key) !== turnOn) next = toggle(next, entry.key)
 
     return next
   }
@@ -98,7 +98,7 @@ export function createPermissionSelection(entries: PermissionCatalogEntry[]) {
     return setScope(patterns, key, collapseAll && next.length === allIds.length ? [] : next)
   }
 
-  return { isLocked, scopeIds, isOn, isCovered, toggle, groupState, toggleGroup, setScope, toggleScopeId }
+  return { isLocked, scopeIds, isOn, isCovered, toggle, groupState, dangerToEnable, toggleGroup, setScope, toggleScopeId }
 }
 
 export type PermissionSelection = ReturnType<typeof createPermissionSelection>

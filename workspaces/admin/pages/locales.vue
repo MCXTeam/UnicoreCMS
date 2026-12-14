@@ -1,6 +1,6 @@
 <template>
   <div class="locales">
-    <UPageHeader :title="t('admin.translations')" :count="messages.keys.value.length || undefined">
+    <UPageHeader :count="messages.keys.value.length || undefined">
       <template #actions>
         <Button :label="t('admin.languages')" icon="pi pi-globe" severity="secondary" outlined @click="languagesOpen = true" />
         <UCan perm="panel.locales.update">
@@ -42,7 +42,13 @@
       </UToolbar>
       <DataTable :value="rows" :loading="messages.loading.value" :rows="DEFAULT_ROWS" paginator dataKey="key">
         <template #empty>
-          <UEmpty icon="pi pi-language" :title="t('admin.no_keys')" />
+          <UTableState
+            icon="pi pi-language"
+            :title="t('admin.no_keys')"
+            :loading="messages.loading.value"
+            :query="search"
+            @reset="search = ''"
+          />
         </template>
         <Column field="key" :header="t('admin.key')" sortable>
           <template #body="{ data }"
@@ -94,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import { DEFAULT_ROWS } from '~/constants/table'
 import { isChanged } from '~/utils/locales'
 
@@ -102,8 +108,6 @@ const { t } = useI18n()
 const { canUpdate, canManage } = useAccess({ canUpdate: 'panel.locales.update', canManage: 'panel.locales.manage' })
 const { label: permissionLabel } = usePermissionCatalog()
 const messages = useLocaleMessages()
-
-useHead({ title: computed(() => t('admin.menu_locales')) })
 
 const search = ref('')
 const keyOpen = ref(false)
@@ -146,7 +150,7 @@ onMounted(messages.load)
 
 .locales__lock {
   color: var(--u-ink-3);
-  border-radius: 4px;
+  border-radius: var(--u-r-tag);
   cursor: help;
 }
 

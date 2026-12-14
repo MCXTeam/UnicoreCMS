@@ -1,10 +1,21 @@
 .p-button {
+  max-width: 100%;
   white-space: nowrap;
+  line-height: var(--u-control-line);
 }
 
 .p-button.p-button-icon-only {
   gap: 0;
+  min-height: var(--u-h-md);
   padding-inline: 0;
+}
+
+.p-button-sm.p-button-icon-only {
+  min-height: var(--u-h-sm);
+}
+
+.p-button-lg.p-button-icon-only {
+  min-height: var(--u-h-lg);
 }
 
 .p-button:not(:disabled):active {
@@ -12,7 +23,21 @@
 }
 
 .p-button .p-button-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 550;
+}
+
+.p-inputtext,
+.p-select-label,
+.p-multiselect-label {
+  line-height: var(--u-control-line);
+}
+
+.p-select,
+.p-multiselect {
+  max-width: 100%;
 }
 
 .p-inputtext,
@@ -46,6 +71,10 @@
 
 .p-dialog-close-button {
   color: var(--u-ink-2);
+}
+
+.p-inputnumber-input {
+  min-width: 0;
 }
 
 .p-dialog:focus {
@@ -124,8 +153,9 @@
 }
 
 .p-selectbutton {
+  height: var(--u-h-md);
   gap: 2px;
-  padding: 3px;
+  padding: 2px;
   border: 1px solid var(--u-line);
   border-radius: var(--u-r-control);
   background: var(--u-panel-sunken);
@@ -135,7 +165,16 @@
   border: 0;
 }
 
+.p-selectbutton .p-togglebutton-content {
+  height: 100%;
+}
+
+:where(.u-panel, .p-dialog) {
+  --u-tabs-surface: var(--u-panel);
+}
+
 .p-tag {
+  height: var(--u-h-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -289,10 +328,21 @@
   .p-datatable .p-datatable-thead > tr > th {
     width: auto !important;
     min-width: 0 !important;
+    max-width: 100%;
     height: auto;
     padding: 4px !important;
     border: 0;
     background: transparent;
+  }
+
+  .p-datatable .p-datatable-thead .p-datatable-column-header-content,
+  .p-datatable .p-datatable-thead .p-datatable-column-title {
+    min-width: 0;
+  }
+
+  .p-datatable .p-datatable-thead .p-datatable-column-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .p-datatable .p-datatable-thead > tr > th:not(.p-datatable-sortable-column, :has(input, button, .p-select)) {

@@ -1,6 +1,6 @@
 <template>
   <div class="email">
-    <UPageHeader :title="t('admin.email_title')" :count="list.loaded.value ? list.items.value.length : undefined">
+    <UPageHeader :count="list.loaded.value ? list.items.value.length : undefined">
       <template #actions>
         <UCan perm="panel.email.test">
           <Button :label="t('admin.email_test')" icon="pi pi-send" @click="testOpen = true" />
@@ -11,7 +11,7 @@
     <UPanel flush>
       <DataTable :value="list.items.value" :loading="list.loading.value" dataKey="id">
         <template #empty>
-          <UEmpty icon="pi pi-envelope" :title="t('common.no_results')" />
+          <UTableState icon="pi pi-envelope" v-bind="list.stateBindings.value" />
         </template>
         <Column field="title" :header="t('admin.heading')" sortable />
         <Column headerStyle="width: 1%">
@@ -28,12 +28,10 @@
 </template>
 
 <script setup lang="ts">
-import type { RowAction } from '~/components/ui/RowActions.vue'
+import type { RowAction } from '~/types/ui'
 import type { EmailRow } from '~/types/content'
 
 const { t } = useI18n()
-
-useHead({ title: computed(() => t('admin.menu_email')) })
 
 const list = useRemoteList<EmailRow>('/admin/email')
 const testOpen = ref(false)
