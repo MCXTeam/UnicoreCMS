@@ -2,26 +2,18 @@
   <div class="grid">
     <div class="col-12">
       <div class="card">
-        <Toolbar class="mb-4">
-          <template v-slot:start>
-            <div class="my-2">
+        <DataTable :value="api" :loading="loading" v-model:filters="filters" rowHover responsiveLayout="scroll" dataKey="id">
+          <template #header>
+            <AdminListHeader :title="$t('admin.api_title')">
               <Button
                 v-if="canManage"
                 :label="$t('admin.create')"
                 icon="pi pi-plus"
-                class="p-button-success mr-2"
                 @click="openDialog()"
               />
-            </div>
+            </AdminListHeader>
           </template>
-        </Toolbar>
-
-        <DataTable :value="api" :loading="loading" v-model:filters="filters" rowHover responsiveLayout="scroll" dataKey="id">
-          <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-              <h1 class="m-0">{{ $t('admin.api_title') }}</h1>
-            </div>
-          </template>
+          <template #empty>{{ $t('common.no_results') }}</template>
           <Column sortable field="hint" :header="$t('admin.api_key')" :style="{ width: '8rem' }">
             <template #body="slotProps">{{ slotProps.data.hint ? slotProps.data.hint + '…' : '—' }}</template>
           </Column>
@@ -40,18 +32,20 @@
           </Column>
           <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
             <template #body="slotProps">
-              <Button
-                v-if="canManage"
-                @click="openDialog(slotProps.data)"
-                icon="pi pi-pencil"
-                class="p-button-rounded p-button-success mr-2"
-              />
-              <Button
-                v-if="canManage"
-                @click="removeToken(slotProps.data.secret)"
-                icon="pi pi-trash"
-                class="p-button-rounded p-button-warning mt-2"
-              />
+              <div class="admin-actions justify-content-end">
+                <Button
+                  v-if="canManage"
+                  @click="openDialog(slotProps.data)"
+                  icon="pi pi-pencil"
+                  :aria-label="$t('admin.edit')" outlined
+                />
+                <Button
+                  v-if="canManage"
+                  @click="removeToken(slotProps.data.secret)"
+                  icon="pi pi-trash"
+                  :aria-label="$t('admin.delete')" severity="danger" text
+                />
+              </div>
             </template>
           </Column>
         </DataTable>
@@ -68,83 +62,88 @@
             <InputText :modelValue="createdKey" readonly />
           </div>
           <template #footer>
-            <Button :label="$t('admin.done')" icon="pi pi-check" class="p-button-text" @click="createdKeyDialog = false" />
+            <Button :label="$t('admin.done')" icon="pi pi-check" @click="createdKeyDialog = false" />
           </template>
         </Dialog>
 
         <VeeForm as="div" v-slot="{ meta }">
-          <Dialog
+          <SectionedDialog
             v-model:visible="tokenDialog"
-            :closable="false"
-            :style="{ width: '600px' }"
-            :modal="true"
             :header="$t('admin.api_dialog')"
             class="p-fluid"
+            width="860px"
+            :sections="[
+              { key: 'main', label: 'admin.section_main', icon: 'pi pi-info-circle' },
+              { key: 'permissions', label: 'admin.permissions', icon: 'pi pi-shield' },
+            ]"
           >
-            <div class="field" v-if="updateMode">
-              <label>{{ $t('admin.api_key_field') }}</label>
-              <InputText :modelValue="token.hint ? token.hint + '…' : ''" readonly />
-              <small>{{ $t('admin.api_key_hint') }}</small>
-            </div>
-            <div class="field">
-              <label>{{ $t('admin.comment') }}</label>
-              <InputText v-model="token.comment" :placeholder="$t('admin.api_comment_placeholder')" />
-            </div>
-            <VeeField
-              v-model="token.perms"
-              name="perms"
-              :label="$t('admin.permissions')"
-              rules="required"
-              v-slot="{ value, errorMessage, handleChange }"
-            >
-              <PermissionsPicker
-                :modelValue="value"
-                @update:modelValue="handleChange"
-                :label="$t('admin.permissions')"
-                :required="true"
-                :error="errorMessage"
-              />
-            </VeeField>
-            <div class="field">
-              <label class="flex align-items-center gap-1">
-                {{ $t('admin.api_servers') }}
-                <i v-tooltip.right="$t('admin.api_servers_hint')" class="pi pi-question-circle text-color-secondary" />
-              </label>
-              <MultiSelect
-                v-model="token.servers"
-                :options="servers"
-                optionLabel="name"
-                optionValue="id"
-                display="chip"
-                :placeholder="$t('admin.api_servers_all')"
-                :showToggleAll="false"
-                appendTo="body"
-              />
-            </div>
-            <VeeField
-              v-model="token.allow"
-              name="allow"
-              :label="$t('admin.api_ips')"
-              rules="required"
-              v-slot="{ value, errorMessage, handleChange }"
-            >
-              <div class="field">
-                <label>{{ $t('admin.api_trusted_ips') }}<span class="p-error"> *</span></label>
-                <InputChips :modelValue="value" @update:modelValue="handleChange" />
-                <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
+            <template #main>
+              <div class="field" v-if="updateMode">
+                <label>{{ $t('admin.api_key_field') }}</label>
+                <InputText :modelValue="token.hint ? token.hint + '…' : ''" readonly />
+                <small>{{ $t('admin.api_key_hint') }}</small>
               </div>
-            </VeeField>
+              <div class="field">
+                <label>{{ $t('admin.comment') }}</label>
+                <InputText v-model="token.comment" :placeholder="$t('admin.api_comment_placeholder')" />
+              </div>
+              <div class="field">
+                <label class="flex align-items-center gap-1">
+                  {{ $t('admin.api_servers') }}
+                  <i v-tooltip.right="$t('admin.api_servers_hint')" class="pi pi-question-circle text-color-secondary" />
+                </label>
+                <MultiSelect
+                  v-model="token.servers"
+                  :options="servers"
+                  optionLabel="name"
+                  optionValue="id"
+                  display="chip"
+                  :placeholder="$t('admin.api_servers_all')"
+                  :showToggleAll="false"
+                  appendTo="body"
+                />
+              </div>
+              <VeeField
+                v-model="token.allow"
+                name="allow"
+                :label="$t('admin.api_ips')"
+                rules="required"
+                v-slot="{ value, errorMessage, handleChange }"
+              >
+                <div class="field">
+                  <label>{{ $t('admin.api_trusted_ips') }}<span class="p-error"> *</span></label>
+                  <InputChips :modelValue="value" @update:modelValue="handleChange" />
+                  <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
+                </div>
+              </VeeField>
+            </template>
+            <template #permissions>
+              <VeeField
+                v-model="token.perms"
+                name="perms"
+                :label="$t('admin.permissions')"
+                rules="required"
+                v-slot="{ value, errorMessage, handleChange }"
+              >
+                <PermissionsPicker
+                  :modelValue="value"
+                  @update:modelValue="handleChange"
+                  :label="$t('admin.permissions')"
+                  :required="true"
+                  :error="errorMessage"
+                />
+              </VeeField>
+            </template>
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideDialog" />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
               <Button
                 :disabled="loading || !meta.valid"
                 :label="$t('common.save')"
                 icon="pi pi-check"
-                class="p-button-text"
                 @click="updateMode ? updateToken() : createToken()"
               />
             </template>
-          </Dialog>
+          </SectionedDialog>
         </VeeForm>
       </div>
     </div>

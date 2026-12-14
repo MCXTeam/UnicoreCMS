@@ -1,16 +1,62 @@
+import { isAxiosError } from 'axios'
+
+interface UpdateOperation {
+  id: string
+  state: string
+  createdAt: string
+  manifest?: { version: string }
+  changes?: { path: string; kind: string; resolved: boolean }[]
+  artifacts?: { part: string; accepted: boolean }[]
+  extensions?: { id: string; name: string; requires: string }[]
+  disabled?: string[]
+  errors?: string[]
+  failure?: string
+  recoverable: boolean
+  planHash?: string
+}
+
+interface AdoptionPreview {
+  fingerprint: string
+  changes: string[]
+  matching: number
+  total: number
+}
+
+interface UpdateJob {
+  action: string
+  createdAt: string
+  state: string
+  result?: AdoptionPreview | { adopted: true } | { id: string; state: string }
+  error?: string
+}
+
+interface UpdateStatus {
+  configured: boolean
+  setup?: { state: string } | null
+  installation: { components: Record<string, { version: string }> } | null
+  operations: UpdateOperation[]
+  jobs: UpdateJob[]
+}
+
+interface UpdateRelease {
+  id: string
+  name: string
+  notes: string
+}
+
 export function useUpdates() {
-  const { $api, $t } = useNuxtApp() as any
-  const status = ref<any>({ configured: false, installation: null, operations: [], jobs: [] })
-  const releases = ref<any[]>([])
+  const { $api, $t } = useNuxtApp()
+  const status = ref<UpdateStatus>({ configured: false, installation: null, operations: [], jobs: [] })
+  const releases = ref<UpdateRelease[]>([])
   const loading = ref(false)
   const busy = ref(false)
   const error = ref('')
-  const adoption = ref<any>(null)
+  const adoption = ref<AdoptionPreview | null>(null)
   let alive = false
   let timer: ReturnType<typeof setTimeout> | undefined
   let controller: AbortController | undefined
-  const operation = computed<any>(() => status.value.operations?.[0])
-  const pending = computed(() => status.value.jobs?.some((j: any) => ['queued', 'running'].includes(j.state)))
+  const operation = computed(() => status.value.operations[0] ?? null)
+  const pending = computed(() => status.value.jobs.some((j) => ['queued', 'running'].includes(j.state)))
   const message = (key: string) => {
     const value = $t(key)
     return value === key ? $t('updates.operation_failed') : value
@@ -20,15 +66,19 @@ export function useUpdates() {
     controller?.abort()
     const requestController = (controller = new AbortController())
     try {
-      const response = await $api.get('/admin/updates', { signal: requestController.signal })
+      const response = await $api.get<UpdateStatus>('/admin/updates', { signal: requestController.signal })
       if (!alive || controller !== requestController) return
       status.value = response.data
-      const jobs = [...(status.value.jobs || [])].sort((a: any, b: any) => b.createdAt.localeCompare(a.createdAt))
+      const jobs = [...(status.value.jobs || [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       const last = jobs[0]
-      if (last?.action === 'adopt' && last.state === 'completed' && last.result?.fingerprint) adoption.value = last.result
+      if (last?.action === 'adopt' && last.state === 'completed' && last.result && 'fingerprint' in last.result) {
+        adoption.value = last.result
+      }
       error.value = last?.state === 'failed' ? message(`updates.error.${last.error}`) : ''
-    } catch (failure: any) {
-      if (alive && controller === requestController && failure.code !== 'ERR_CANCELED') error.value = $t('updates.runner_unavailable')
+    } catch (failure) {
+      if (alive && controller === requestController && (!isAxiosError(failure) || failure.code !== 'ERR_CANCELED')) {
+        error.value = $t('updates.runner_unavailable')
+      }
     } finally {
       if (alive && controller === requestController) {
         loading.value = false
@@ -44,7 +94,7 @@ export function useUpdates() {
   async function discover() {
     busy.value = true
     try {
-      const response = await $api.get('/admin/updates/releases')
+      const response = await $api.get<UpdateRelease[]>('/admin/updates/releases')
       releases.value = response.data
       error.value = ''
     } catch {
@@ -53,7 +103,7 @@ export function useUpdates() {
       busy.value = false
     }
   }
-  async function action(name: string, input: any) {
+  async function action(name: string, input: Record<string, unknown>) {
     if (busy.value || pending.value) return false
     busy.value = true
     error.value = ''
@@ -61,9 +111,9 @@ export function useUpdates() {
       await $api.post(`/admin/updates/${name}`, input)
       await refresh()
       return true
-    } catch (failure: any) {
-      error.value =
-        typeof failure.response?.data?.message === 'string' ? message(failure.response.data.message) : $t('updates.operation_failed')
+    } catch (failure) {
+      const key = isAxiosError<{ message?: unknown }>(failure) ? failure.response?.data?.message : undefined
+      error.value = typeof key === 'string' ? message(key) : $t('updates.operation_failed')
       return false
     } finally {
       busy.value = false

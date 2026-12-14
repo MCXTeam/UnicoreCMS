@@ -1,91 +1,58 @@
 <template>
   <div class="grid">
     <div class="col-12">
-      <div class="grid grid-nogutter surface-section text-800">
-        <div class="col-12 md:col-6 p-3 md:p-6 text-center md:text-left flex align-items-center">
-          <section class="w-full min-w-0">
-            <span class="block text-4xl md:text-6xl font-bold mb-1">UnicoreCMS</span>
-            <div class="text-4xl md:text-6xl text-primary font-bold mb-3">{{ $t('admin.home_title') }}</div>
-            <p class="mt-0 mb-4 text-700 line-height-3">{{ $t('admin.home_text') }}</p>
-            <a href="https://docs.unicorecms.ru/" target="_blank">
-              <Button :label="$t('admin.docs')" type="button" class="mr-3 p-button-raised"></Button>
-            </a>
-          </section>
+      <div class="admin-heading">
+        <h1>{{ $t('admin.menu_dashboard') }}</h1>
+        <a href="https://docs.unicorecms.ru/" target="_blank" rel="noopener noreferrer">
+          {{ $t('admin.docs') }} <i class="pi pi-external-link ml-1" />
+        </a>
+      </div>
+      <div class="admin-metrics">
+        <div v-if="hasSection('purchases')" class="card mb-0">
+          <span>{{ $t('admin.stat_purchases') }}</span>
+          <strong>{{ $_.get(stats, 'purchases.count', '...') }}</strong>
+          <small
+            ><b class="text-primary">+{{ $_.get(stats, 'purchases.days[6].count', '...') }}</b> {{ $t('admin.today') }}</small
+          >
+        </div>
+        <div v-if="hasSection('payments')" class="card mb-0">
+          <span>{{ $t('admin.stat_income') }}</span>
+          <strong>{{ $utils.formatCurrency('real', $_.get(stats, 'payments.amount', 0)) }}</strong>
+          <small
+            ><b class="text-primary">+{{ $utils.formatCurrency('real', $_.get(stats, 'payments.months[11].amount', 0)) }}</b>
+            {{ $t('admin.this_month') }}</small
+          >
+        </div>
+        <div v-if="hasSection('users')" class="card mb-0">
+          <span>{{ $t('admin.menu_users') }}</span>
+          <strong>{{ $_.get(stats, 'users.count', '...') }}</strong>
+          <small
+            ><b class="text-primary">+{{ $_.get(stats, 'users.days[6].count', '...') }}</b> {{ $t('admin.today') }}</small
+          >
+        </div>
+        <div v-if="hasSection('online_records')" class="card mb-0">
+          <span>{{ $t('admin.stat_record_online') }}</span>
+          <strong>{{ $_.get(stats, 'online_records.amount', '...') }}</strong>
+          <small
+            ><b class="text-primary">{{ $_.get(stats, 'online_records.days[6].amount', '...') }}</b> {{ $t('admin.today') }}</small
+          >
         </div>
       </div>
     </div>
-    <div v-if="hasSection('purchases')" class="col-12 lg:col-6 xl:col-3">
-      <div class="card mb-0">
-        <div class="flex justify-content-between mb-3">
-          <div>
-            <span class="block text-500 font-medium mb-3">{{ $t('admin.stat_purchases') }}</span>
-            <div class="text-900 font-medium text-xl">
-              {{ $_.get(stats, 'purchases.count', '...') }}
-            </div>
-          </div>
-          <div class="flex align-items-center justify-content-center bg-blue-100 border-round" style="width: 2.5rem; height: 2.5rem">
-            <i class="pi pi-shopping-cart text-blue-500 text-xl"></i>
-          </div>
+    <div v-if="chartSections.length" class="col-12 xl:col-6 mt-2">
+      <div class="card h-full">
+        <div class="flex flex-wrap gap-3 justify-content-between align-items-center mb-5">
+          <h5 class="mb-0">{{ $t('admin.statistics') }}</h5>
+          <SelectButton v-model="chartPeriod" :options="chartPeriods" optionLabel="label" optionValue="value" :allowEmpty="false" />
         </div>
-        <span class="text-green-500 font-medium">+{{ $_.get(stats, 'purchases.days[6].count', '...') }}</span>
-        <span class="text-500">{{ $t('admin.today') }}</span>
-      </div>
-    </div>
-    <div v-if="hasSection('payments')" class="col-12 lg:col-6 xl:col-3">
-      <div class="card mb-0">
-        <div class="flex justify-content-between mb-3">
-          <div>
-            <span class="block text-500 font-medium mb-3">{{ $t('admin.stat_income') }}</span>
-            <div class="text-900 font-medium text-xl">
-              {{ $utils.formatCurrency('real', $_.get(stats, 'payments.amount', 0)) }}
-            </div>
-          </div>
-          <div class="flex align-items-center justify-content-center bg-orange-100 border-round" style="width: 2.5rem; height: 2.5rem">
-            <i class="pi pi-wallet text-orange-500 text-xl"></i>
-          </div>
-        </div>
-        <span class="text-green-500 font-medium">+{{ $utils.formatCurrency('real', $_.get(stats, 'payments.months[11].amount', 0)) }}</span>
-        <span class="text-500">{{ $t('admin.this_month') }}</span>
-      </div>
-    </div>
-    <div v-if="hasSection('users')" class="col-12 lg:col-6 xl:col-3">
-      <div class="card mb-0">
-        <div class="flex justify-content-between mb-3">
-          <div>
-            <span class="block text-500 font-medium mb-3">{{ $t('admin.menu_users') }}</span>
-            <div class="text-900 font-medium text-xl">
-              {{ $_.get(stats, 'users.count', '...') }}
-            </div>
-          </div>
-          <div class="flex align-items-center justify-content-center bg-cyan-100 border-round" style="width: 2.5rem; height: 2.5rem">
-            <i class="pi pi-users text-cyan-500 text-xl"></i>
-          </div>
-        </div>
-        <span class="text-green-500 font-medium">+{{ $_.get(stats, 'users.days[6].count', '...') }}</span>
-        <span class="text-500">{{ $t('admin.today') }}</span>
-      </div>
-    </div>
-    <div v-if="hasSection('online_records')" class="col-12 lg:col-6 xl:col-3">
-      <div class="card mb-0">
-        <div class="flex justify-content-between mb-3">
-          <div>
-            <span class="block text-500 font-medium mb-3">{{ $t('admin.stat_record_online') }}</span>
-            <div class="text-900 font-medium text-xl">
-              {{ $_.get(stats, 'online_records.amount', '...') }}
-            </div>
-          </div>
-          <div class="flex align-items-center justify-content-center bg-purple-100 border-round" style="width: 2.5rem; height: 2.5rem">
-            <i class="pi pi-play text-purple-500 text-xl"></i>
-          </div>
-        </div>
-        <span class="text-green-500 font-medium">{{ $_.get(stats, 'online_records.days[6].amount', '...') }} </span>
-        <span class="text-500">{{ $t('admin.today') }}</span>
+        <Chart class="dashboard-chart" type="bar" :data="barData" :options="barOptions" />
       </div>
     </div>
     <div v-if="hasSection('payments')" class="col-12 xl:col-6 mt-2">
       <div class="card h-full">
         <h5>{{ $t('admin.income_7_days') }}</h5>
         <DataTable
+          class="dashboard-income"
           :value="$_.orderBy($_.get(stats, 'payments.days', []), ['date'], ['desc'])"
           :loading="!$_.get(stats, 'payments.days')"
           responsiveLayout="scroll"
@@ -106,15 +73,6 @@
             </template>
           </Column>
         </DataTable>
-      </div>
-    </div>
-    <div v-if="chartSections.length" class="col-12 xl:col-6 mt-2">
-      <div class="card h-full">
-        <div class="flex flex-wrap gap-3 justify-content-between align-items-center mb-5">
-          <h5 class="mb-0">{{ $t('admin.statistics') }}</h5>
-          <SelectButton v-model="chartPeriod" :options="chartPeriods" optionLabel="label" optionValue="value" :allowEmpty="false" />
-        </div>
-        <Chart class="dashboard-chart" type="bar" :data="barData" :options="barOptions" />
       </div>
     </div>
     <div v-if="hasSection('online_records')" class="col-12 mt-2">

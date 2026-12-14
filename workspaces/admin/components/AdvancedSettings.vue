@@ -2,24 +2,18 @@
   <div class="grid">
     <div class="col-12">
       <div class="card">
-        <Toolbar class="mb-4">
-          <template v-slot:start>
-            <div class="my-2">
-              <Button v-if="canUpdate" @click="openDialog()" :label="$t('admin.create')" icon="pi pi-plus" class="p-button-success mr-2" />
-            </div>
-          </template>
-        </Toolbar>
-
         <Message v-if="loadError" severity="error" :closable="false" role="alert" class="mb-4">
           {{ $t('settings.error.load') }}
           <Button :label="$t('admin.refresh')" :disabled="loading" text @click="load" />
         </Message>
         <DataTable :value="config" :loading="loading" v-model:filters="filters" rowHover responsiveLayout="scroll" dataKey="key">
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-              <h1 class="m-0">{{ $t('settings.advanced_title') }}</h1>
+            <div class="admin-heading">
+              <h2>{{ $t('settings.advanced_title') }}</h2>
+              <Button v-if="canUpdate" @click="openDialog()" :label="$t('admin.create')" icon="pi pi-plus" />
             </div>
           </template>
+          <template #empty>{{ $t('common.no_results') }}</template>
           <Column sortable field="key" :header="$t('admin.key')">
             <template #body="slotProps">
               <div>{{ slotProps.data.key }}</div>
@@ -39,14 +33,16 @@
                 @click="openDialog(slotProps.data)"
                 icon="pi pi-pencil"
                 :aria-label="$t('admin.edit')"
-                class="p-button-rounded p-button-success mr-2"
+                outlined
+                class="mr-2"
               />
               <Button
                 v-if="canUpdate && !slotProps.data.important"
                 @click="removeCfg(slotProps.data.key)"
                 icon="pi pi-trash"
                 :aria-label="$t('admin.delete')"
-                class="p-button-rounded p-button-warning mt-2"
+                severity="danger"
+                text
               />
             </template>
           </Column>
@@ -101,12 +97,11 @@
               <small v-if="hint(cfgField.key).hint" class="text-500">{{ $t(hint(cfgField.key).hint) }}</small>
             </div>
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideDialog" />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
               <Button
                 :disabled="loading || !meta.valid"
                 :label="$t('common.save')"
                 icon="pi pi-check"
-                class="p-button-text"
                 @click="updateMode ? updateCfg() : createCfg()"
               />
             </template>

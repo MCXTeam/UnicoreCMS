@@ -2,14 +2,8 @@
   <div class="card punishments-page">
     <h1>{{ $t('punishments.title') }}</h1>
     <Message v-if="state.error.value" severity="error" :closable="false">{{ state.error.value }}</Message>
-    <Tabs value="cases">
-      <TabList>
-        <Tab value="cases">{{ $t('punishments.title') }}</Tab>
-        <Tab v-if="state.options.value.canManageGroups" value="groups">{{ $t('punishments.groups') }}</Tab>
-        <Tab value="purchases">{{ $t('punishments.purchases') }}</Tab>
-        <Tab v-if="state.options.value.canManageSettings" value="settings">{{ $t('punishments.settings') }}</Tab>
-        <Tab value="instances">{{ $t('punishments.instances') }}</Tab>
-      </TabList>
+    <AdminSections v-model="section" :options="sections" :label="$t('punishments.title')" />
+    <Tabs :value="section">
       <TabPanels>
         <TabPanel value="cases"><PunishmentsCases :state="state" /></TabPanel>
         <TabPanel v-if="state.options.value.canManageGroups" value="groups"><PunishmentsGroups :state="state" /></TabPanel>
@@ -23,12 +17,21 @@
 
 <script setup lang="ts">
 const state = usePunishmentAdmin()
+const { $t } = useNuxtApp()
+const section = ref('cases')
+const sections = computed(() => [
+  { value: 'cases', label: $t('punishments.title') },
+  ...(state.options.value.canManageGroups ? [{ value: 'groups', label: $t('punishments.groups') }] : []),
+  { value: 'purchases', label: $t('punishments.purchases') },
+  { value: 'instances', label: $t('punishments.instances') },
+  ...(state.options.value.canManageSettings ? [{ value: 'settings', label: $t('punishments.settings') }] : []),
+])
 </script>
 
 <style>
 .punishments-page { min-width: 0; }
 .punishments-page h1 { margin-top: 0; font-size: 1.5rem; }
-.punishments-page .p-tablist-tab-list { flex-wrap: wrap; }
+.punishments-page .p-tabpanels { padding: 0; }
 .punishments-page .p-tabpanel { padding-inline: 0; }
 .punishments-toolbar { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; align-items: center; }
 .punishments-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }

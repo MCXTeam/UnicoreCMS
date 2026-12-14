@@ -2,41 +2,41 @@
   <div class="grid">
     <div class="col-12">
       <div class="card">
-        <Toolbar class="mb-4">
-          <template v-slot:start>
-            <div class="my-2 flex align-items-center gap-2">
-              <Select
-                v-model="code"
-                @update:modelValue="loadMessages()"
-                :options="locales"
-                optionLabel="name"
-                optionValue="code"
-                :placeholder="$t('admin.language')"
-                :style="{ width: '14rem' }"
-              />
-              <Button
-                v-if="canUpdate"
-                :label="$t('admin.add_key')"
-                icon="pi pi-plus"
-                class="p-button-success"
-                :disabled="loading || code !== loadedCode"
-                @click="openKeyDialog"
-              />
-            </div>
-          </template>
-          <template v-slot:end>
-            <div class="my-2 flex gap-2">
-              <Button :label="$t('admin.languages')" icon="pi pi-globe" class="p-button-secondary" @click="localesDialog = true" />
-              <Button
-                v-if="canUpdate"
-                :disabled="loading || code !== loadedCode || !changed"
-                :label="$t('common.save')"
-                icon="pi pi-check"
-                @click="save"
-              />
-            </div>
-          </template>
-        </Toolbar>
+        <div class="admin-heading">
+          <h1>{{ $t('admin.translations') }}</h1>
+          <div class="admin-actions">
+            <Button :label="$t('admin.languages')" icon="pi pi-globe" text @click="localesDialog = true" />
+            <Button
+              v-if="canUpdate"
+              :disabled="loading || code !== loadedCode || !changed"
+              :label="$t('common.save') + (changed ? ' · ' + changed : '')"
+              icon="pi pi-check"
+              @click="save"
+            />
+          </div>
+        </div>
+        <div class="admin-filters">
+          <IconField>
+            <InputIcon class="pi pi-search" />
+            <InputText v-model="filters['global'].value" class="w-full" :placeholder="$t('admin.search')" />
+          </IconField>
+          <Select
+            v-model="code"
+            @update:modelValue="loadMessages()"
+            :options="locales"
+            optionLabel="name"
+            optionValue="code"
+            :aria-label="$t('admin.language')"
+          />
+          <Button
+            v-if="canUpdate"
+            :label="$t('admin.add_key')"
+            icon="pi pi-plus"
+            outlined
+            :disabled="loading || code !== loadedCode"
+            @click="openKeyDialog"
+          />
+        </div>
 
         <DataTable
           :value="rows"
@@ -49,15 +49,6 @@
           responsiveLayout="scroll"
           dataKey="key"
         >
-          <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-              <h1 class="m-0">{{ $t('admin.translations') }}</h1>
-              <span class="block mt-2 md:mt-0 p-input-icon-left">
-                <i class="pi pi-search" />
-                <InputText v-model="filters['global'].value" :placeholder="$t('admin.search')" />
-              </span>
-            </div>
-          </template>
           <template #empty>{{ $t('admin.no_keys') }}</template>
           <Column sortable field="key" :header="$t('admin.key')" :style="{ width: '22rem' }">
             <template #body="slotProps">
@@ -67,8 +58,12 @@
           <Column field="value" :header="$t('admin.value')">
             <template #header><FieldLock :allowed="canUpdate" /></template>
             <template #body="slotProps">
-              <InputText
+              <Textarea
+                rows="1"
+                autoResize
+                :aria-label="slotProps.data.key"
                 class="w-full"
+                :class="{ 'border-primary': (messages[slotProps.data.key] || '') !== (original[slotProps.data.key] || '') }"
                 :modelValue="messages[slotProps.data.key]"
                 :disabled="!canUpdate || loading || code !== loadedCode"
                 @update:modelValue="setMessage(slotProps.data.key, $event)"
@@ -83,7 +78,9 @@
                 @click="removeKey(slotProps.data.key)"
                 :disabled="loading || code !== loadedCode"
                 icon="pi pi-trash"
-                class="p-button-rounded p-button-warning"
+                text
+                severity="danger"
+                :aria-label="$t('admin.delete') + ' ' + slotProps.data.key"
               />
             </template>
           </Column>
@@ -121,24 +118,16 @@
           <Textarea v-model="newKey.value" :autoResize="true" rows="2" />
         </div>
         <template #footer>
-          <Button :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="keyDialog = false" />
-          <Button :disabled="!meta.valid" :label="$t('admin.add')" icon="pi pi-check" class="p-button-text" @click="addKey" />
+          <Button :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="keyDialog = false" />
+          <Button :disabled="!meta.valid" :label="$t('admin.add')" icon="pi pi-check" @click="addKey" />
         </template>
       </Dialog>
     </VeeForm>
 
     <Dialog :style="{ width: '760px' }" v-model:visible="localesDialog" :modal="true" :header="$t('admin.languages')">
-      <Toolbar class="mb-4">
-        <template v-slot:start>
-          <Button
-            v-if="canManage"
-            :label="$t('admin.add_language')"
-            icon="pi pi-plus"
-            class="p-button-success"
-            @click="openLocaleDialog()"
-          />
-        </template>
-      </Toolbar>
+      <div v-if="canManage" class="admin-actions mb-3">
+        <Button :label="$t('admin.add_language')" icon="pi pi-plus" @click="openLocaleDialog()" />
+      </div>
       <DataTable :value="locales" dataKey="code" responsiveLayout="scroll">
         <Column field="code" :header="$t('admin.code')" :style="{ width: '6rem' }"></Column>
         <Column field="name" :header="$t('admin.name')"></Column>
@@ -158,13 +147,17 @@
               v-if="canManage"
               @click="openLocaleDialog(slotProps.data)"
               icon="pi pi-pencil"
-              class="p-button-rounded p-button-success mr-2"
+              :aria-label="$t('admin.edit')"
+              outlined
+              class="mr-2"
             />
             <Button
               v-if="canManage && !slotProps.data.is_default"
               @click="removeLocale(slotProps.data.code)"
               icon="pi pi-trash"
-              class="p-button-rounded p-button-warning"
+              :aria-label="$t('admin.delete')"
+              severity="danger"
+              text
             />
           </template>
         </Column>
@@ -223,12 +216,11 @@
           <label for="locale-default" class="m-0">{{ $t('admin.default_language') }}</label>
         </div>
         <template #footer>
-          <Button :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="localeDialog = false" />
+          <Button :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="localeDialog = false" />
           <Button
             :disabled="!meta.valid"
             :label="$t('common.save')"
             icon="pi pi-check"
-            class="p-button-text"
             @click="localeUpdateMode ? updateLocale() : createLocale()"
           />
         </template>
@@ -291,7 +283,7 @@ export default {
       return this.keys.map((key) => ({ key, value: this.original[key] || '' }))
     },
     changed() {
-      return this.keys.some((key) => (this.messages[key] || '') !== (this.original[key] || ''))
+      return this.keys.filter((key) => (this.messages[key] || '') !== (this.original[key] || '')).length
     },
   },
   mounted() {

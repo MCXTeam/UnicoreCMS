@@ -2,25 +2,6 @@
   <div class="grid">
     <div class="col-12">
       <div class="card">
-        <Toolbar class="mb-4">
-          <template v-slot:start>
-            <div class="my-2">
-              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" class="p-button-success mr-2" @click="openDialog()" />
-            </div>
-          </template>
-          <template v-slot:end>
-            <div class="my-2">
-              <Button
-                v-if="canIssue"
-                :label="$t('admin.rcon_issuance')"
-                icon="pi pi-cog"
-                class="p-button-help"
-                @click="rconSettingsDialog = true"
-              />
-            </div>
-          </template>
-        </Toolbar>
-
         <DataTable
           :value="servers"
           :loading="loading"
@@ -31,40 +12,60 @@
           dataKey="id"
         >
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-              <h1 class="m-0">{{ $t('admin.servers_title') }}</h1>
-            </div>
+            <AdminListHeader :title="$t('admin.servers_title')">
+              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
+              <Button
+                v-if="canIssue"
+                :label="$t('admin.rcon_issuance')"
+                icon="pi pi-cog"
+                severity="secondary"
+                outlined
+                @click="rconSettingsDialog = true"
+              />
+            </AdminListHeader>
           </template>
+          <template #empty>{{ $t('common.no_results') }}</template>
           <Column v-if="canSort" :style="{ width: '3rem' }" :rowReorder="true" headerStyle="width: 3rem" />
-          <Column field="id" header="ID" :style="{ width: '8rem' }"></Column>
           <Column field="name" :header="$t('admin.name')">
             <template #body="slotProps">
               <div class="flex align-items-center">
                 <IconAvatar :path="slotProps.data.icon" />
-                <span class="ml-2">{{ slotProps.data.name }}</span>
+                <div class="ml-2">
+                  <strong>{{ slotProps.data.name }}</strong>
+                  <small class="block text-color-secondary"
+                    >{{ slotProps.data.id }}<span v-if="slotProps.data.version"> · {{ slotProps.data.version }}</span></small
+                  >
+                </div>
               </div>
             </template>
           </Column>
           <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
             <template #body="slotProps">
-              <Button
-                v-if="canUpdateOn(slotProps.data.id)"
-                @click="openDialog(slotProps.data)"
-                icon="pi pi-pencil"
-                class="p-button-rounded p-button-success mr-2"
-              />
-              <Button
-                v-if="canUpdateOn(slotProps.data.id)"
-                @click="openFileDialog(slotProps.data)"
-                icon="pi pi-images"
-                class="p-button-rounded p-button-secondary mr-2"
-              />
-              <Button
-                @click="removeServer(slotProps.data.id)"
-                v-if="canDelete && !slotProps.data.important"
-                icon="pi pi-trash"
-                class="p-button-rounded p-button-warning mt-2"
-              />
+              <div class="admin-actions justify-content-end">
+                <Button
+                  v-if="canUpdateOn(slotProps.data.id)"
+                  @click="openDialog(slotProps.data)"
+                  icon="pi pi-pencil"
+                  :aria-label="$t('admin.edit')"
+                  outlined
+                />
+                <Button
+                  v-if="canUpdateOn(slotProps.data.id)"
+                  @click="openFileDialog(slotProps.data)"
+                  icon="pi pi-images"
+                  :aria-label="$t('admin.media_dialog')"
+                  severity="secondary"
+                  outlined
+                />
+                <Button
+                  @click="removeServer(slotProps.data.id)"
+                  v-if="canDelete && !slotProps.data.important"
+                  icon="pi pi-trash"
+                  :aria-label="$t('admin.delete')"
+                  severity="danger"
+                  text
+                />
+              </div>
             </template>
           </Column>
         </DataTable>
@@ -262,15 +263,18 @@
                       </template>
                     </AutoComplete>
                   </div>
-                  <div class="field">
-                    <label>{{ $t('admin.description') }}</label>
-                    <RichEditor v-model="server.content" height="220px" />
-                  </div>
-                  <div class="field">
-                    <label>{{ $t('admin.meta_description') }}</label>
-                    <Textarea v-model="server.description" :autoResize="true" />
-                  </div>
                 </div>
+              </div>
+            </template>
+
+            <template #content>
+              <div class="field">
+                <label>{{ $t('admin.description') }}</label>
+                <RichEditor v-model="server.content" height="220px" />
+              </div>
+              <div class="field">
+                <label>{{ $t('admin.meta_description') }}</label>
+                <Textarea v-model="server.description" :autoResize="true" />
               </div>
             </template>
 
@@ -500,12 +504,11 @@
             </template>
 
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideDialog" />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
               <Button
                 :disabled="loading || !meta.valid"
                 :label="$t('common.save')"
                 icon="pi pi-check"
-                class="p-button-text"
                 @click="updateMode ? updateServer() : createServer()"
               />
             </template>
@@ -605,6 +608,7 @@ export default {
 
       return [
         { key: 'main', label: 'admin.section_main', icon: 'pi pi-info-circle', hidden: !isDefault },
+        { key: 'content', label: 'admin.section_content', icon: 'pi pi-file', hidden: !isDefault },
         { key: 'table', label: 'admin.section_table', icon: 'pi pi-table', hidden: !isDefault },
         { key: 'query', label: 'admin.section_query', icon: 'pi pi-sitemap', hidden: !isDefault },
         { key: 'issuance', label: 'admin.section_issuance', icon: 'pi pi-send', hidden: !isDefault },

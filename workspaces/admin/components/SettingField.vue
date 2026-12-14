@@ -2,11 +2,11 @@
   <div class="setting-field" :class="{ 'setting-field--switch': field.type === 'boolean', 'setting-field--changed': changed }">
     <div class="setting-field__description">
       <label :for="id">{{ label }} <span v-if="changed" class="setting-field__dot" aria-hidden="true">•</span></label>
-      <p v-if="field.hint" :id="`${id}-hint`">{{ $t(field.hint) }}</p>
+      <p v-if="field.hint && field.type === 'boolean'" :id="`${id}-hint`">{{ $t(field.hint) }}</p>
       <small v-if="field.restartRequired">{{ $t('settings.restart_required') }}</small>
       <small v-if="technical">{{ field.key }}</small>
     </div>
-    <div class="setting-field__control">
+    <div class="setting-field__control" :class="{ 'setting-field__control--resettable': !disabled && field.default !== undefined }">
       <ToggleSwitch
         v-if="field.type === 'boolean'"
         :inputId="id"
@@ -56,6 +56,17 @@
         />
         <span v-if="field.unit">{{ $t(field.unit) }}</span>
       </div>
+      <Button
+        v-if="!disabled && field.default !== undefined && modelValue !== String(field.default)"
+        v-tooltip.top="$t('settings.use_default')"
+        type="button"
+        icon="pi pi-undo"
+        :aria-label="$t('settings.use_default')"
+        :aria-controls="id"
+        text
+        severity="secondary"
+        @click="restoreDefault"
+      />
       <p v-if="error" :id="`${id}-error`" class="setting-field__error" role="alert">
         {{ $t(error, { min: field.min ?? '', max: field.max ?? '', maxLength: field.maxLength ?? '' }) }}
       </p>
@@ -80,15 +91,7 @@
         <p v-if="imageFailed" role="alert" class="setting-field__error">{{ $t('settings.error.image') }}</p>
         <p v-if="uploadError" role="alert" class="setting-field__error">{{ $t('settings.error.upload') }}</p>
       </div>
-      <Button
-        v-if="!disabled && field.default !== undefined && modelValue !== String(field.default)"
-        type="button"
-        :label="$t('settings.use_default')"
-        size="small"
-        text
-        severity="secondary"
-        @click="$emit('update:modelValue', String(field.default))"
-      />
+      <p v-if="field.hint && field.type !== 'boolean'" :id="`${id}-hint`">{{ $t(field.hint) }}</p>
     </div>
   </div>
 </template>
@@ -123,6 +126,11 @@ watch(
     uploadRevision++
   },
 )
+function restoreDefault() {
+  if (props.disabled || props.field.default === undefined) return
+  emit('update:modelValue', String(props.field.default))
+  document.getElementById(id.value)?.focus({ preventScroll: true })
+}
 async function upload(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -154,9 +162,9 @@ const options = computed(() => props.field.options?.map((option) => ({ ...option
 <style scoped>
 .setting-field {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(200px, 0.8fr);
-  gap: 24px;
-  padding: 24px 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-4) 0;
   border-top: 1px solid var(--p-content-border-color);
 }
 .setting-field:first-child {
@@ -167,6 +175,11 @@ const options = computed(() => props.field.options?.map((option) => ({ ...option
   font-weight: 600;
   color: var(--p-text-color);
 }
+.setting-field--switch {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ui-space-4);
+}
+.setting-field__control p,
 .setting-field__description p {
   margin: 8px 0 0;
   color: var(--p-text-muted-color);
@@ -180,6 +193,16 @@ const options = computed(() => props.field.options?.map((option) => ({ ...option
 }
 .setting-field__control {
   min-width: 0;
+}
+.setting-field__control--resettable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ui-control);
+  column-gap: var(--ui-space-2);
+  align-items: center;
+}
+.setting-field__control--resettable > p,
+.setting-field__control--resettable > .setting-field__image {
+  grid-column: 1 / -1;
 }
 .setting-field__control :deep(.p-inputtext),
 .setting-field__control :deep(.p-select),
@@ -198,13 +221,6 @@ const options = computed(() => props.field.options?.map((option) => ({ ...option
 }
 .setting-field__input :deep(input) {
   min-width: 0;
-}
-.setting-field--switch .setting-field__control {
-  text-align: right;
-}
-.setting-field--switch .setting-field__control :deep(button) {
-  display: block;
-  margin-left: auto;
 }
 .setting-field__dot {
   color: var(--p-primary-color);

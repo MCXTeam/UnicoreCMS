@@ -2,16 +2,47 @@
   <div class="grid">
     <div class="col-12">
       <div class="card">
-        <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center mb-4 gap-3">
-          <h1 class="m-0">{{ $t('admin.revenue_title') }}</h1>
-          <div class="flex flex-column sm:flex-row gap-2">
+        <div class="admin-heading">
+          <h1>{{ $t('admin.menu_revenue') }}</h1>
+          <Button
+            v-if="canCreatePayment && canPayments"
+            :label="$t('admin.payments_create')"
+            icon="pi pi-plus"
+            @click="openPaymentDialog()"
+          />
+        </div>
+        <AdminSections
+          :modelValue="activeReport"
+          :options="reports"
+          :label="$t('admin.menu_revenue')"
+          @update:modelValue="section = $event"
+        />
+        <template v-if="activeReport === 'servers' || activeReport === 'items'">
+          <div class="admin-filters">
             <DatePicker v-model="range.from" dateFormat="dd.mm.yy" :placeholder="$t('admin.date_from')" showIcon />
             <DatePicker v-model="range.to" dateFormat="dd.mm.yy" :placeholder="$t('admin.date_to')" showIcon />
             <Button :label="$t('admin.apply')" icon="pi pi-search" @click="load()" />
           </div>
-        </div>
+          <div v-if="canRevenue" class="admin-metrics surface-ground border-round p-3 mb-3">
+            <div>
+              {{ $t('admin.revenue_real') }}<strong>{{ $utils.formatCurrency('real', report.total.real) }}</strong>
+            </div>
+            <div>
+              {{ $t('admin.revenue_virtual') }}<strong>{{ $utils.formatCurrency('virtual', report.total.virtual) }}</strong>
+            </div>
+            <div>
+              {{ $t('admin.revenue_purchases') }}<strong>{{ report.total.purchases }}</strong>
+            </div>
+          </div>
+        </template>
 
-        <DataTable v-if="canRevenue" :value="report.rows" :loading="loading" responsiveLayout="scroll" dataKey="server">
+        <DataTable
+          v-if="canRevenue && activeReport === 'servers'"
+          :value="report.rows"
+          :loading="loading"
+          responsiveLayout="scroll"
+          dataKey="server"
+        >
           <template #empty>
             <div class="text-center p-4 text-color-secondary">{{ $t('admin.revenue_empty') }}</div>
           </template>
@@ -29,21 +60,18 @@
           <Column field="kits" :header="$t('admin.menu_kits')" sortable />
           <Column field="groups" :header="$t('admin.menu_donate_groups')" sortable />
           <Column field="permissions" :header="$t('admin.menu_donate_permissions')" sortable />
-          <ColumnGroup type="footer">
-            <Row>
-              <Column :footer="$t('admin.revenue_total')" />
-              <Column :footer="$utils.formatCurrency('real', report.total.real)" />
-              <Column :footer="$utils.formatCurrency('virtual', report.total.virtual)" />
-              <Column :footer="String(report.total.purchases)" />
-              <Column :footer="String(report.total.products)" />
-              <Column :footer="String(report.total.kits)" />
-              <Column :footer="String(report.total.groups)" />
-              <Column :footer="String(report.total.permissions)" />
-            </Row>
-          </ColumnGroup>
+          <template #footer>
+            <div class="admin-actions justify-content-between">
+              <strong>{{ $t('admin.revenue_total') }}</strong>
+              <span>{{ $t('admin.menu_catalog') }} · {{ report.total.products }}</span>
+              <span>{{ $t('admin.menu_kits') }} · {{ report.total.kits }}</span>
+              <span>{{ $t('admin.menu_donate_groups') }} · {{ report.total.groups }}</span>
+              <span>{{ $t('admin.menu_donate_permissions') }} · {{ report.total.permissions }}</span>
+            </div>
+          </template>
         </DataTable>
 
-        <div v-if="canItems" class="mt-5">
+        <div v-if="canItems && activeReport === 'items'">
           <h2 class="m-0 mb-3">{{ $t('admin.revenue_items_title') }}</h2>
           <DataTable :value="items" :loading="loading" responsiveLayout="scroll" dataKey="key">
             <template #empty>
@@ -64,7 +92,7 @@
           </DataTable>
         </div>
 
-        <div v-if="canPayments" class="mt-5">
+        <div v-if="canPayments && activeReport === 'payments'">
           <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center mb-3 gap-2">
             <h2 class="m-0">{{ $t('admin.payments_title') }}</h2>
             <div class="flex flex-wrap align-items-center gap-2">
@@ -77,13 +105,6 @@
                 showClear
                 class="w-12rem"
                 @change="loadPayments()"
-              />
-              <Button
-                v-if="canCreatePayment"
-                :label="$t('admin.payments_create')"
-                icon="pi pi-plus"
-                class="p-button-success flex-shrink-0 white-space-nowrap"
-                @click="openPaymentDialog()"
               />
             </div>
           </div>
@@ -136,8 +157,8 @@
               </template>
             </Column>
           </DataTable>
-
-          <h2 class="mt-5 mb-3">{{ $t('admin.payments_top_title') }}</h2>
+        </div>
+        <div v-if="canPayments && activeReport === 'top'">
           <DataTable :value="paymentsTop" :loading="paymentsLoading" responsiveLayout="scroll" dataKey="uuid">
             <template #empty>
               <div class="text-center p-4 text-color-secondary">{{ $t('admin.payments_top_empty') }}</div>
@@ -197,11 +218,10 @@
             </label>
           </div>
           <template #footer>
-            <Button :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="paymentDialog = false" />
+            <Button :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="paymentDialog = false" />
             <Button
               :label="$t('common.save')"
               icon="pi pi-check"
-              class="p-button-text"
               :disabled="paymentsLoading || !payment.user || !payment.amount"
               @click="createPayment()"
             />
@@ -245,6 +265,7 @@ export default {
         from: null,
         to: null,
       },
+      section: '',
       report: {
         rows: [],
         total: { real: 0, virtual: 0, purchases: 0, products: 0, kits: 0, groups: 0, permissions: 0 },
@@ -262,6 +283,21 @@ export default {
   },
 
   computed: {
+    reports() {
+      return [
+        ...(this.canRevenue ? [{ value: 'servers', label: this.$t('admin.menu_servers') }] : []),
+        ...(this.canItems ? [{ value: 'items', label: this.$t('admin.revenue_items_title') }] : []),
+        ...(this.canPayments
+          ? [
+              { value: 'payments', label: this.$t('admin.payments_title') },
+              { value: 'top', label: this.$t('admin.payments_top_title') },
+            ]
+          : []),
+      ]
+    },
+    activeReport() {
+      return this.reports.find((report) => report.value === this.section)?.value || this.reports[0]?.value || ''
+    },
     paymentStatuses() {
       return PAYMENT_STATUSES.map((value) => ({ value, label: this.$t(`admin.payments_status_${value}`) }))
     },

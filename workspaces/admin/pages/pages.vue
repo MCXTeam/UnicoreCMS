@@ -2,14 +2,6 @@
   <div class="grid">
     <div class="col-12">
       <div class="card">
-        <Toolbar class="mb-4">
-          <template v-slot:start>
-            <div class="my-2">
-              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" class="p-button-success mr-2" @click="openDialog()" />
-            </div>
-          </template>
-        </Toolbar>
-
         <DataTable
           :value="pages"
           :loading="loading"
@@ -21,31 +13,30 @@
           dataKey="id"
         >
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-              <h1 class="m-0">{{ $t('admin.pages_title') }}</h1>
-              <span class="block mt-2 md:mt-0 p-input-icon-left">
-                <i class="pi pi-search" />
-                <InputText v-model="filters['global'].value" :placeholder="$t('admin.search')" />
-              </span>
-            </div>
+            <AdminListHeader :title="$t('admin.pages_title')">
+              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
+              <template #search>
+                <InputText v-model="filters['global'].value" :aria-label="$t('admin.search')" :placeholder="$t('admin.search')" />
+              </template>
+            </AdminListHeader>
           </template>
+          <template #empty>{{ $t('common.no_results') }}</template>
           <Column sortable field="id" header="ID" :style="{ width: '8rem' }"></Column>
           <Column sortable field="title" :header="$t('admin.heading')"></Column>
           <Column sortable field="path" :header="$t('admin.path')"></Column>
           <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
             <template #body="slotProps">
-              <Button
-                v-if="canUpdate"
-                @click="openDialog(slotProps.data)"
-                icon="pi pi-pencil"
-                class="p-button-rounded p-button-success mr-2"
-              />
-              <Button
-                @click="removePage(slotProps.data.id)"
-                v-if="canDelete && !slotProps.data.is_rules"
-                icon="pi pi-trash"
-                class="p-button-rounded p-button-warning mt-2"
-              />
+              <div class="admin-actions justify-content-end">
+                <Button v-if="canUpdate" @click="openDialog(slotProps.data)" icon="pi pi-pencil" :aria-label="$t('admin.edit')" outlined />
+                <Button
+                  @click="removePage(slotProps.data.id)"
+                  v-if="canDelete && !slotProps.data.is_rules"
+                  icon="pi pi-trash"
+                  :aria-label="$t('admin.delete')"
+                  severity="danger"
+                  text
+                />
+              </div>
             </template>
           </Column>
         </DataTable>
@@ -115,8 +106,8 @@
                   <label class="m-0">{{ $t('admin.content') }}</label>
                   <SelectButton v-model="contentMode" :options="contentModes" optionLabel="label" optionValue="value" :allowEmpty="false" />
                 </div>
-                <RichEditor v-if="contentMode === 'visual'" v-model="page.content" height="400px" />
-                <Textarea v-else v-model="page.content" class="font-mono" rows="18" spellcheck="false" />
+                <RichEditor v-if="contentMode === 'visual'" v-model="page.content" height="clamp(13rem, 30dvh, 25rem)" />
+                <Textarea v-else v-model="page.content" class="font-mono" rows="12" spellcheck="false" />
                 <small v-if="contentMode === 'html'">{{ $t('admin.html_sanitize_hint') }}</small>
               </div>
             </template>
@@ -139,12 +130,11 @@
             </template>
 
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideDialog" />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
               <Button
                 :disabled="loading || !meta.valid"
                 :label="$t('common.save')"
                 icon="pi pi-check"
-                class="p-button-text"
                 @click="updateMode ? updatePage() : createPage()"
               />
             </template>

@@ -24,7 +24,16 @@
                   <InputText @keydown.enter="load()" v-model="search" :placeholder="$t('admin.search')" />
                 </span>
               </div>
-              <div class="flex flex-column md:flex-row gap-2">
+              <Button
+                class="md:hidden"
+                severity="secondary"
+                outlined
+                :aria-expanded="expanded"
+                icon="pi pi-filter"
+                :label="$t('store.filters') + (filterCount ? ' · ' + filterCount : '')"
+                @click="expanded = !expanded"
+              />
+              <div class="admin-filters mb-0 md:flex" :class="{ hidden: !expanded }">
                 <AutoComplete
                   v-model="player"
                   :suggestions="players"
@@ -35,7 +44,7 @@
                   dropdown
                   forceSelection
                   :placeholder="$t('admin.logs_player')"
-                  class="w-full md:w-16rem"
+                  class="w-full"
                 >
                   <template #option="slotProps">
                     <div class="flex align-items-center">
@@ -51,7 +60,7 @@
                   optionValue="value"
                   :placeholder="$t('admin.logs_all_classes')"
                   showClear
-                  class="w-full md:w-14rem"
+                  class="w-full"
                   @change="load()"
                 />
                 <Select
@@ -62,7 +71,7 @@
                   :placeholder="$t('admin.logs_all_actions')"
                   filter
                   showClear
-                  class="w-full md:w-20rem"
+                  class="w-full"
                   @change="load()"
                 />
                 <Select
@@ -72,7 +81,7 @@
                   optionValue="value"
                   :placeholder="$t('admin.logs_all_statuses')"
                   showClear
-                  class="w-full md:w-12rem"
+                  class="w-full"
                   @change="load()"
                 />
               </div>
@@ -81,16 +90,16 @@
 
           <template #empty>{{ $t('admin.logs_empty') }}</template>
 
-          <Column field="created" :header="$t('admin.date')" sortable :style="{ width: '12rem' }">
-            <template #body="slotProps">{{ $moment(slotProps.data.created).format('DD.MM.YYYY HH:mm:ss') }}</template>
-          </Column>
           <Column field="action" :header="$t('admin.logs_action')" sortable>
             <template #body="slotProps">
               <div class="flex align-items-center gap-2">
                 <i v-if="slotProps.data.status === 'failure'" class="pi pi-exclamation-triangle text-orange-500" />
-                <span>{{ actionLabel(slotProps.data.action) }}</span>
+                <strong>{{ actionLabel(slotProps.data.action) }}</strong>
               </div>
             </template>
+          </Column>
+          <Column field="created" :header="$t('admin.date')" sortable :style="{ width: '12rem' }">
+            <template #body="slotProps">{{ $moment(slotProps.data.created).format('DD.MM.YYYY HH:mm:ss') }}</template>
           </Column>
           <Column field="class" :header="$t('admin.logs_class')" sortable :style="{ width: '11rem' }">
             <template #body="slotProps">
@@ -101,7 +110,6 @@
             <template #body="slotProps">
               <div class="flex flex-column">
                 <span>{{ slotProps.data.actorName || $t(`audit.actor.${slotProps.data.actorType}`) }}</span>
-                <small class="text-color-secondary">{{ slotProps.data.ip }}</small>
               </div>
             </template>
           </Column>
@@ -111,14 +119,20 @@
                 <span>{{ slotProps.data.targetName || slotProps.data.targetId }}</span>
                 <small class="text-color-secondary">{{ targetLabel(slotProps.data.targetType) }}</small>
               </div>
+              <span v-else>—</span>
             </template>
           </Column>
-          <Column field="client" :header="$t('admin.logs_client')" :style="{ width: '12rem' }"></Column>
+          <Column :header="$t('admin.logs_status')">
+            <template #body="{ data }">
+              <Tag :severity="data.status === 'failure' ? 'danger' : 'success'" :value="$t(`audit.status.${data.status}`)" />
+            </template>
+          </Column>
           <Column :style="{ width: '4rem' }" :bodyStyle="{ 'text-align': 'right' }">
             <template #body="slotProps">
               <Button
                 v-if="hasDetails(slotProps.data)"
-                icon="pi pi-search"
+                :aria-label="$t('admin.logs_details')"
+                icon="pi pi-info-circle"
                 class="p-button-rounded p-button-text"
                 @click="openDetails(slotProps.data)"
               />
@@ -129,11 +143,14 @@
         <small class="block mt-3 text-color-secondary">{{ $t('admin.logs_retention') }}</small>
 
         <Dialog v-model:visible="detailsDialog" :style="{ width: '520px' }" :modal="true" :header="$t('admin.logs_details')">
-          <div v-if="selected" class="flex flex-column gap-3">
+          <div v-if="selected" class="flex flex-column gap-3" style="overflow-wrap: anywhere">
             <div class="flex justify-content-between">
               <span class="text-color-secondary">{{ $t('admin.logs_status') }}</span>
               <Tag :severity="selected.status === 'failure' ? 'danger' : 'success'" :value="$t(`audit.status.${selected.status}`)" />
             </div>
+            <strong>{{ actionLabel(selected.action) }}</strong>
+            <div v-if="selected.client">{{ $t('admin.logs_client') }} · {{ selected.client }}</div>
+            <div v-if="selected.ip">IP · {{ selected.ip }}</div>
             <div v-if="selected.changes">
               <h6 class="mb-2">{{ $t('admin.logs_changes') }}</h6>
               <DataTable :value="changeRows(selected.changes)" size="small">
@@ -177,6 +194,7 @@ export default {
   },
   data() {
     return {
+      expanded: false,
       logs: {
         data: [],
         meta: {
@@ -202,6 +220,9 @@ export default {
     }
   },
   computed: {
+    filterCount() {
+      return [this.player, this.filters.class, this.filters.action, this.filters.status].filter(Boolean).length
+    },
     classOptions() {
       return this.classes.map((entry) => ({ value: entry.id, label: this.classLabel(entry.id) }))
     },
@@ -240,7 +261,9 @@ export default {
     actionLabel(value) {
       const known = this.actions.find((entry) => entry.key === value)
 
-      return this.$t(known?.labelKey || `audit.action.${value}`)
+      const key = known?.labelKey || `audit.action.${value}`
+      const label = this.$t(key)
+      return label === key ? value : label
     },
     classLabel(value) {
       const known = this.classes.find((entry) => entry.id === value)
@@ -251,7 +274,7 @@ export default {
       return CLASS_SEVERITY[value] ?? 'secondary'
     },
     hasDetails(log) {
-      return Boolean(log.changes || log.meta || log.status === 'failure')
+      return Boolean(log.client || log.ip || log.changes || log.meta || log.status === 'failure')
     },
     openDetails(log) {
       this.selected = log

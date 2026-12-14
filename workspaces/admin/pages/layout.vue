@@ -1,59 +1,55 @@
 <template>
   <div class="grid">
-    <div class="col-12"><h1 class="m-0">{{ $t('admin.layout_title') }}</h1></div>
     <div class="col-12">
-      <div class="card">
-        <Toolbar class="mb-4">
-          <template #start>
-            <SelectButton v-model="place" :options="places" optionLabel="name" optionValue="value" :allowEmpty="false" />
-          </template>
-          <template #end>
-            <div class="flex flex-wrap align-items-center gap-3">
-              <SelectButton
-                v-model="current.mode"
-                :options="modes"
-                optionLabel="name"
-                optionValue="value"
-                :allowEmpty="false"
-                :disabled="!canUpdate"
-                @update:modelValue="onModeChange"
-              />
-              <Select
-                v-model="preset"
-                :options="presets"
-                optionLabel="name"
-                optionValue="id"
-                class="w-14rem"
-                :placeholder="$t('admin.layout_presets')"
-                :disabled="!canUpdate"
-                appendTo="body"
-                showClear
-                @update:modelValue="applyPreset"
-              />
-              <Button :label="$t('common.save')" icon="pi pi-check" :loading="loading" :disabled="!canUpdate" @click="save()" />
-            </div>
-          </template>
-        </Toolbar>
-
-        <div class="mb-3 flex align-items-center justify-content-between gap-2">
-          <h2 class="m-0">{{ $t('admin.layout_preview') }}</h2>
+      <div class="admin-heading">
+        <h1>{{ $t('admin.layout_title') }}</h1>
+        <Button :label="$t('common.save')" icon="pi pi-check" :loading="loading" :disabled="!canUpdate" @click="save()" />
+      </div>
+      <div class="card mb-0">
+        <div class="admin-heading layout-modes">
+          <SelectButton v-model="place" :options="places" optionLabel="name" optionValue="value" :allowEmpty="false" />
+          <SelectButton
+            v-model="current.mode"
+            :options="modes"
+            optionLabel="name"
+            optionValue="value"
+            :allowEmpty="false"
+            :disabled="!canUpdate"
+            @update:modelValue="onModeChange"
+          />
+          <Select
+            v-model="preset"
+            :options="presets"
+            optionLabel="name"
+            optionValue="id"
+            class="layout-preset"
+            :placeholder="$t('admin.layout_presets')"
+            :disabled="!canUpdate"
+            appendTo="body"
+            showClear
+            @update:modelValue="applyPreset"
+          />
+        </div>
+        <div class="admin-heading layout-preview-heading">
+          <h2>{{ $t('admin.layout_preview') }}</h2>
           <Select
             v-if="locales.length > 1"
             v-model="locale"
             :options="locales"
             optionLabel="name"
             optionValue="code"
-            class="w-12rem"
+            class="layout-locale"
+            :aria-label="$t('admin.language')"
             appendTo="body"
           />
         </div>
-        <LayoutPreview :definition="current" :place="place" :active="selected?.id" @pick="pick" />
+        <LayoutPreview :locale="locale" :definition="current" :place="place" :active="selected?.id" @pick="pick" />
       </div>
     </div>
 
     <div class="col-12 lg:col-7">
       <div class="card h-full">
-        <div class="flex justify-content-between align-items-center mb-3">
+        <div class="admin-heading">
           <h2 class="m-0">{{ $t(place === 'header' ? 'admin.layout_header' : 'admin.layout_footer') }}</h2>
           <Button :label="$t('admin.layout_row_add')" icon="pi pi-plus" text :disabled="!canUpdate" @click="addRow()" />
         </div>
@@ -72,14 +68,14 @@
         <template v-else>
           <p v-if="!current.rows.length" class="text-color-secondary">{{ $t('admin.layout_rows_empty') }}</p>
           <div v-for="(row, rowIndex) in current.rows" :key="row.id" class="layout-row-card">
-            <div class="flex align-items-center gap-2 mb-2">
+            <div class="admin-actions mb-2 layout-align">
               <b>{{ $t('admin.layout_row') }} {{ rowIndex + 1 }}</b>
               <Select
                 :modelValue="row.align || 'between'"
                 :options="alignments"
                 optionLabel="name"
                 optionValue="value"
-                class="w-13rem"
+                class="layout-align__select"
                 :disabled="!canUpdate"
                 appendTo="body"
                 @update:modelValue="(value: any) => (row.align = value)"
@@ -158,7 +154,7 @@
     </div>
 
     <div class="col-12 lg:col-5">
-      <div class="card layout-editor h-full p-fluid" v-if="selected">
+      <div class="card layout-editor h-full p-fluid" v-if="selected" ref="editor">
         <div class="flex justify-content-between align-items-center mb-4">
           <div class="flex align-items-center gap-2">
             <i :class="blockIcon(selected.type)" class="layout-editor__icon" />
@@ -259,30 +255,31 @@
           <p v-if="!(selected.links || []).length" class="m-0 text-color-secondary">{{ $t('admin.layout_links_empty') }}</p>
 
           <div v-else class="layout-links">
-            <div class="layout-links__head">
-              <span>{{ $t('admin.layout_link_label') }}</span>
-              <span>{{ $t('admin.layout_link_url') }}</span>
-              <span>{{ $t('admin.layout_link_icon') }}</span>
-              <span />
-            </div>
-            <div v-for="(link, index) in selected.links || []" :key="link.id" class="layout-links__row">
+            <details v-for="(link, index) in selected.links || []" :key="link.id" class="admin-disclosure" :open="expandedLinkIds.has(link.id)">
+              <summary>
+                {{ (link.labelKey ? messages[link.labelKey] : layoutText(link.label, locale)) || link.to || link.href || $t('admin.layout_link_add') }}
+              </summary>
+              <label :for="'label-' + link.id">{{ $t('admin.layout_link_label') }}</label>
               <InputText
-                size="small"
+                :id="'label-' + link.id"
                 :modelValue="link.labelKey ? messages[link.labelKey] : link.label?.[locale]"
                 :disabled="!canUpdate || !!link.labelKey"
                 v-tooltip.top="link.labelKey ? $t('admin.layout_link_standard') : ''"
                 @update:modelValue="(v) => setLinkLabel(link, v ?? '')"
               />
+              <label :for="'url-' + link.id">{{ $t('admin.layout_link_url') }}</label>
               <InputText
-                size="small"
+                :id="'url-' + link.id"
                 :modelValue="link.configLink ? $t('admin.layout_link_from_config') : link.to || link.href"
                 :disabled="!canUpdate || !!link.configLink"
                 v-tooltip.top="link.configLink ? $t('admin.layout_link_config_hint') : ''"
                 @update:modelValue="(v) => setLinkUrl(link, v ?? '')"
               />
-              <IconPicker v-model="link.icon" class="layout-link-icon" compact :disabled="!canUpdate" />
-              <Button icon="pi pi-trash" text rounded size="small" severity="danger" :disabled="!canUpdate" @click="removeLink(index)" />
-            </div>
+              <div class="admin-heading mt-3 mb-0">
+                <IconPicker v-model="link.icon" class="layout-link-icon" compact :disabled="!canUpdate" />
+                <Button icon="pi pi-trash" :aria-label="$t('admin.delete')" text rounded severity="danger" :disabled="!canUpdate" @click="removeLink(index)" />
+              </div>
+            </details>
           </div>
         </div>
       </div>
@@ -295,6 +292,7 @@
 </template>
 
 <script setup lang="ts">
+import { isAxiosError } from 'axios'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { DEFAULT_LAYOUT, layoutPresets, type LayoutPreset } from 'unicore-common/layout-presets'
@@ -307,13 +305,14 @@ import {
   type LayoutBlock,
   type LayoutBlockType,
   type LayoutDefinition,
+  type LayoutLink,
   type LayoutPlace,
   type LayoutRow,
   type LayoutState,
 } from 'unicore-common/layout'
 import { escapeHtml } from 'unicore-common/sanitize'
 
-const { $t, $api } = useNuxtApp() as any
+const { $t, $api } = useNuxtApp()
 const toast = useToast()
 const confirm = useConfirm()
 const locales = useLocales()
@@ -389,8 +388,12 @@ function setVisibility(value: LayoutBlock['when']) {
   if (selected.value) selected.value.when = value
 }
 
+const editor = ref<HTMLElement | null>(null)
 function pick(id: string) {
   selected.value = current.value.rows.flatMap((row) => row.blocks).find((block) => block.id === id) || null
+  if (window.matchMedia('(max-width: 991px)').matches) {
+    nextTick(() => editor.value?.scrollIntoView({ block: 'start' }))
+  }
 }
 
 function addRow() {
@@ -503,11 +506,11 @@ function setText(field: 'title' | 'text', value: string) {
   selected.value[field] = { ...(selected.value[field] || {}), [locale.value]: value || '' }
 }
 
-function setLinkLabel(link: any, value: string) {
+function setLinkLabel(link: LayoutLink, value: string) {
   link.label = { ...(link.label || {}), [locale.value]: value || '' }
 }
 
-function setLinkUrl(link: any, value: string) {
+function setLinkUrl(link: LayoutLink, value: string) {
   if (/^https?:\/\//.test(value)) {
     link.href = value
     link.to = ''
@@ -519,10 +522,13 @@ function setLinkUrl(link: any, value: string) {
   link.href = ''
 }
 
+const expandedLinkIds = ref(new Set<string>())
 function addLink() {
   if (!selected.value) return
 
-  selected.value.links = [...(selected.value.links || []), { id: uid(), label: {}, to: '', icon: '' }]
+  const id = uid()
+  expandedLinkIds.value.add(id)
+  selected.value.links = [...(selected.value.links || []), { id, label: {}, to: '', icon: '' }]
 }
 
 function removeLink(index: number) {
@@ -589,7 +595,7 @@ function applyPreset(id: string | null) {
 async function load() {
   const data = await $api
     .get('/admin/layouts')
-    .then((res: any) => res.data)
+    .then((res) => res.data)
     .catch(() => null)
 
   if (data) state.value = { ...JSON.parse(JSON.stringify(DEFAULT_LAYOUT)), ...data }
@@ -601,8 +607,9 @@ async function save() {
   try {
     await $api.patch(`/admin/layouts/${place.value}`, current.value)
     toast.add({ severity: 'success', summary: $t('admin.layout_saved'), life: 3000 })
-  } catch (error: any) {
-    toast.add({ severity: 'error', summary: $t('admin.invalid_data'), detail: error.response?.data?.message, life: 5000 })
+  } catch (error) {
+    const detail = isAxiosError(error) ? error.response?.data?.message : undefined
+    toast.add({ severity: 'error', summary: $t('admin.invalid_data'), detail, life: 5000 })
   }
 
   loading.value = false
@@ -754,32 +761,37 @@ onMounted(load)
   text-transform: uppercase;
   color: var(--text-color-secondary);
 }
+.layout-editor { scroll-margin-top: 6rem; }
 .layout-editor__icon {
   font-size: 1.1rem;
   color: var(--p-primary-color);
 }
-.layout-links__head,
-.layout-links__row {
-  display: grid;
-  grid-template-columns: 1.1fr 1.3fr 5.5rem 2.25rem;
-  gap: 8px;
-  align-items: center;
-}
-.layout-links__head {
-  margin-bottom: 6px;
-  font-size: 0.75rem;
+.layout-links label {
+  display: block;
+  margin: var(--ui-space-3) 0 var(--ui-space-1);
   color: var(--text-color-secondary);
 }
-.layout-links__row :deep(.p-inputtext) {
-  padding-inline: 8px;
-  text-overflow: ellipsis;
+.layout-links summary { overflow-wrap: anywhere; }
+.layout-modes {
+  justify-content: flex-start;
+  padding-bottom: var(--ui-space-4);
+  border-bottom: 1px solid var(--surface-border);
+}
+.layout-preset { margin-left: auto; width: 14rem; }
+.layout-locale { width: 12rem; }
+.layout-align__select { width: 13rem; }
+@media (max-width: 760px) {
+  .layout-preset, .layout-locale, .layout-align__select, .layout-modes :deep(.p-selectbutton) {
+    width: 100%;
+    min-width: 0;
+  }
+  .layout-modes :deep(.p-togglebutton) { flex: 1; }
+  .layout-row-card .layout-chip__remove { opacity: 1; }
+  .layout-row-card .layout-add { min-width: 0; width: 100%; }
 }
 .layout-link-icon :deep(.icon-picker__field) {
   padding: 0.5rem 8px;
   font-size: 0.875rem;
-}
-.layout-links__row + .layout-links__row {
-  margin-top: 8px;
 }
 .layout-editor .field {
   margin-bottom: 12px;

@@ -1,14 +1,11 @@
 <template>
-  <div
-    class="h-full w-full m-0 py-7 px-4"
-    style="border-radius: 53px; background: linear-gradient(180deg, var(--surface-50) 38.9%, var(--surface-0))"
-  >
-    <div class="text-center mb-5">
-      <div class="text-900 text-3xl font-medium mb-3">{{ $t('admin.password_change_title') }}</div>
-      <span class="text-600 font-medium">{{ $t('admin.password_change_subtitle') }}</span>
+  <div>
+    <div class="mb-4">
+      <h1>{{ $t('admin.password_change_title') }}</h1>
+      <span class="text-color-secondary">{{ $t('admin.password_change_subtitle') }}</span>
     </div>
 
-    <Form @submit="submit" v-slot="{ meta }" class="w-full md:w-10 mx-auto">
+    <Form @submit="submit" v-slot="{ meta }" class="w-full">
       <Field
         v-model="form.password_old"
         name="password_old"
@@ -17,8 +14,9 @@
         v-slot="{ value, errorMessage, handleChange, handleBlur }"
       >
         <div class="field p-fluid mb-3">
-          <label class="block text-900 font-medium text-xl mb-2">{{ $t('cabinet.current_password') }}</label>
+          <label for="password_old" class="block font-medium mb-2">{{ $t('cabinet.current_password') }}</label>
           <Password
+            inputId="password_old"
             :feedback="false"
             :disabled="loading"
             :modelValue="value"
@@ -29,7 +27,6 @@
             class="w-full"
             :class="errorMessage && 'p-invalid'"
             inputClass="w-full"
-            inputStyle="padding:1rem"
           />
           <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
         </div>
@@ -42,8 +39,9 @@
         v-slot="{ value, errorMessage, handleChange, handleBlur }"
       >
         <div class="field p-fluid mb-3">
-          <label class="block text-900 font-medium text-xl mb-2">{{ $t('auth.new_password') }}</label>
+          <label for="password" class="block font-medium mb-2">{{ $t('auth.new_password') }}</label>
           <Password
+            inputId="password"
             :feedback="false"
             :disabled="loading"
             :modelValue="value"
@@ -54,7 +52,6 @@
             class="w-full"
             :class="errorMessage && 'p-invalid'"
             inputClass="w-full"
-            inputStyle="padding:1rem"
           />
           <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
         </div>
@@ -67,8 +64,9 @@
         v-slot="{ value, errorMessage, handleChange, handleBlur }"
       >
         <div class="field p-fluid mb-3">
-          <label class="block text-900 font-medium text-xl mb-2">{{ $t('cabinet.repeat_password') }}</label>
+          <label for="password_confirm" class="block font-medium mb-2">{{ $t('cabinet.repeat_password') }}</label>
           <Password
+            inputId="password_confirm"
             :feedback="false"
             :disabled="loading"
             :modelValue="value"
@@ -79,7 +77,6 @@
             class="w-full"
             :class="errorMessage && 'p-invalid'"
             inputClass="w-full"
-            inputStyle="padding:1rem"
           />
           <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
         </div>
@@ -88,7 +85,7 @@
         :disabled="loading || !meta.valid"
         type="submit"
         :label="$t('auth.change_password')"
-        class="w-full p-3 text-xl mt-5"
+        class="w-full mt-2"
       ></Button>
     </Form>
   </div>

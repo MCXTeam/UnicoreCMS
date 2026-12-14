@@ -1,11 +1,11 @@
 <template>
   <div class="card">
-    <div class="license-heading">
+    <div class="admin-heading">
       <div>
         <h1 class="m-0">{{ $t('licensing.title') }}</h1>
-        <p class="text-color-secondary mb-0">{{ $t('licensing.hint') }}</p>
+        <p class="text-color-secondary mt-2 mb-0">{{ $t('licensing.hint') }}</p>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="admin-actions">
         <Button
           v-if="canManage"
           :label="$t('licensing.activate')"
@@ -303,17 +303,3 @@ onBeforeUnmount(() => {
   transferResult.value = null
 })
 </script>
-
-<style scoped>
-.license-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-.license-heading > div {
-  min-width: 0;
-}
-</style>

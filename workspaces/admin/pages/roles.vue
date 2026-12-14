@@ -2,19 +2,6 @@
   <div class="grid">
     <div class="col-12">
       <div class="card">
-        <Toolbar class="mb-4">
-          <template v-slot:start>
-            <div class="my-2">
-              <Button
-                v-if="canCreate"
-                :label="$t('admin.create')"
-                icon="pi pi-plus"
-                class="p-button-success mr-2"
-                @click="openDialog()"
-              />
-            </div>
-          </template>
-        </Toolbar>
         <DataTable
           :value="roles"
           :loading="loading"
@@ -26,14 +13,19 @@
           dataKey="id"
         >
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-              <h1 class="m-0">{{ $t('admin.roles_title') }}</h1>
-              <span class="block mt-2 md:mt-0 p-input-icon-left">
-                <i class="pi pi-search" />
-                <InputText v-model="filters['global'].value" :placeholder="$t('admin.search')" />
-              </span>
-            </div>
+            <AdminListHeader :title="$t('admin.roles_title')">
+              <Button
+                v-if="canCreate"
+                :label="$t('admin.create')"
+                icon="pi pi-plus"
+                @click="openDialog()"
+              />
+              <template #search>
+                <InputText v-model="filters['global'].value" :aria-label="$t('admin.search')" :placeholder="$t('admin.search')" />
+              </template>
+            </AdminListHeader>
           </template>
+          <template #empty>{{ $t('common.no_results') }}</template>
           <Column field="id" header="ID" sortable></Column>
           <Column field="name" :header="$t('admin.name')" sortable>
             <template #body="slotProps">
@@ -54,215 +46,223 @@
           <Column field="priority" :header="$t('admin.priority')"></Column>
           <Column :style="{ width: '8rem' }" :bodyStyle="{ 'text-align': 'right' }">
             <template #body="slotProps">
-              <Button
-                v-if="canUpdate && slotProps.data.grantable"
-                @click="openDialog(slotProps.data)"
-                icon="pi pi-pencil"
-                class="p-button-rounded p-button-success mr-2"
-              />
-              <Button
-                @click="removeRole(slotProps.data.id)"
-                v-if="canDelete && slotProps.data.grantable && !slotProps.data.important"
-                icon="pi pi-trash"
-                class="p-button-rounded p-button-warning mt-2"
-              />
+              <div class="admin-actions justify-content-end">
+                <Button
+                  v-if="canUpdate && slotProps.data.grantable"
+                  @click="openDialog(slotProps.data)"
+                  icon="pi pi-pencil"
+                  :aria-label="$t('admin.edit')" outlined
+                />
+                <Button
+                  @click="removeRole(slotProps.data.id)"
+                  v-if="canDelete && slotProps.data.grantable && !slotProps.data.important"
+                  icon="pi pi-trash"
+                  :aria-label="$t('admin.delete')" severity="danger" text
+                />
+              </div>
             </template>
           </Column>
         </DataTable>
 
         <VeeForm as="div" v-slot="{ meta }">
-          <Dialog
+          <SectionedDialog
             v-model:visible="roleDialog"
             :closable="false"
-            :style="{ width: '450px' }"
-            :modal="true"
+            width="660px"
+            :sections="[
+              { key: 'main', label: 'admin.section_main', icon: 'pi pi-info-circle' },
+              { key: 'permissions', label: 'admin.permissions', icon: 'pi pi-key' },
+            ]"
             :header="$t('admin.role_dialog')"
             class="p-fluid"
           >
-            <VeeField
-              v-model="role.id"
-              name="id"
-              label="ID (a-z)"
-              :rules="{
-                required: true,
-                regex: /^[a-z]+$/,
-              }"
-              v-slot="{ value, errorMessage, handleChange, handleBlur }"
-            >
-              <div class="field">
-                <label>ID<span class="p-error"> *</span></label>
-                <InputText :disabled="updateMode" :modelValue="value" @update:modelValue="handleChange" @blur="handleBlur" autofocus />
-                <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
-              </div>
-            </VeeField>
-            <VeeField
-              v-model="role.name"
-              name="name"
-              :label="$t('admin.name')"
-              rules="required|alpha_dash"
-              v-slot="{ value, errorMessage, handleChange, handleBlur }"
-            >
-              <div class="field">
-                <label>{{ $t('admin.name') }}<span class="p-error"> *</span></label>
-                <InputText :modelValue="value" @update:modelValue="handleChange" @blur="handleBlur" />
-                <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
-              </div>
-            </VeeField>
-            <VeeField
-              v-model="role.perms"
-              name="perms"
-              :label="$t('admin.permissions')"
-              rules="required"
-              v-slot="{ value, errorMessage, handleChange }"
-            >
-              <PermissionsPicker
-                :modelValue="value"
-                @update:modelValue="handleChange"
-                :label="$t('admin.permissions')"
-                :required="true"
-                :error="errorMessage"
-                :only="canGrantPanel ? undefined : 'player'"
-              />
-            </VeeField>
-            <VeeField
-              v-model="role.priority"
-              name="priority"
-              :label="$t('admin.priority')"
-              rules="required"
-              v-slot="{ value, errorMessage, handleChange, handleBlur }"
-            >
-              <div class="field">
-                <label>{{ $t('admin.priority') }}<span class="p-error"> *</span></label>
-                <InputNumber :modelValue="value" @update:modelValue="handleChange" @input="handleChange($event.value)" @blur="handleBlur" />
-                <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
-              </div>
-            </VeeField>
-            <VeeField
-              v-model="role.referal_percent"
-              name="referal_percent"
-              :label="$t('admin.referal_percent')"
-              rules="min_value:0|max_value:100"
-              v-slot="{ value, errorMessage, handleChange, handleBlur }"
-            >
-              <div class="field">
-                <label>{{ $t('admin.referal_percent') }}</label>
-                <InputNumber
-                  suffix=" %"
-                  :useGrouping="false"
-                  :modelValue="value"
-                  @update:modelValue="handleChange"
-                  @input="handleChange($event.value)"
-                  @blur="handleBlur"
-                  :class="errorMessage && 'p-invalid'"
-                />
-                <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                <small>{{ $t('admin.referal_percent_hint') }}</small>
-              </div>
-            </VeeField>
-            <Divider align="left"
-              ><span class="font-medium">{{ $t('admin.role_appearance') }}</span></Divider
-            >
-            <div class="field">
-              <label>{{ $t('admin.role_preview') }}</label>
-              <div class="flex align-items-center gap-2 role-preview">
-                <span :style="previewNameStyle">{{ $t('admin.role_preview_username') }}</span>
-                <span v-if="role.badge" :class="previewBadgeClass" :style="previewBadgeStyle">
-                  <img v-if="role.badge_image" :src="`${apiUrl}/${role.badge_image}`" :alt="role.name || $t('admin.role_preview_name')" />
-                  <template v-else>{{ role.name || $t('admin.role_preview_name') }}</template>
-                </span>
-              </div>
-            </div>
-            <ColorField
-              v-model="role.color"
-              :label="$t('admin.role_color')"
-              :hint="$t('admin.role_color_hint')"
-              :placeholder="$t('admin.role_color_empty')"
-            />
-            <div class="field-checkbox">
-              <Checkbox :binary="true" inputId="role_staff" v-model="role.staff" />
-              <label for="role_staff" class="flex align-items-center gap-1">
-                {{ $t('admin.staff') }}
-                <i v-tooltip.right="$t('admin.staff_role_hint')" class="pi pi-question-circle text-color-secondary" />
-              </label>
-            </div>
-            <div class="field-checkbox">
-              <Checkbox :binary="true" inputId="role_badge" v-model="role.badge" />
-              <label for="role_badge" class="flex align-items-center gap-1">
-                {{ $t('admin.role_badge') }}
-                <i v-tooltip.right="$t('admin.role_badge_hint')" class="pi pi-question-circle text-color-secondary" />
-              </label>
-            </div>
-            <template v-if="role.badge">
-              <ColorField
-                v-model="role.badge_color"
-                :label="$t('admin.role_badge_color')"
-                :placeholder="badgeColorDefault"
-              />
-              <ColorField
-                v-model="role.badge_background"
-                :label="$t('admin.role_badge_background')"
-                :placeholder="badgeBackgroundDefault"
-              />
-              <div class="field">
-                <label class="flex align-items-center gap-1">
-                  {{ $t('admin.role_badge_effect') }}
-                  <i v-tooltip.right="$t('admin.role_badge_effect_hint')" class="pi pi-question-circle text-color-secondary" />
-                </label>
-                <Select
-                  v-model="role.badge_effect"
-                  :options="effects"
-                  optionLabel="label"
-                  optionValue="value"
-                  appendTo="body"
-                />
-              </div>
-              <ColorField
-                v-if="gradient"
-                v-model="role.badge_background_end"
-                :label="$t('admin.role_badge_background_end')"
-                :hint="$t('admin.role_badge_background_end_hint')"
-                :placeholder="badgeBackgroundDefault"
-              />
-              <div class="field">
-                <label class="flex align-items-center gap-1">
-                  {{ $t('admin.role_badge_image') }}
-                  <i v-tooltip.right="$t('admin.role_badge_image_hint')" class="pi pi-question-circle text-color-secondary" />
-                </label>
-                <small v-if="!updateMode" class="text-color-secondary">{{ $t('admin.role_badge_image_later') }}</small>
-                <div v-else class="flex align-items-center gap-2">
-                  <Image v-if="role.badge_image" width="120" :src="`${apiUrl}/${role.badge_image}`" preview />
-                  <Button :label="$t('admin.upload')" icon="pi pi-upload" @click="$refs.badgeInput.choose()" />
-                  <Button
-                    v-if="role.badge_image"
-                    :label="$t('admin.delete')"
-                    icon="pi pi-trash"
-                    class="p-button-secondary"
-                    @click="removeBadgeImage()"
+            <template #main>
+              <VeeField
+                v-model="role.id"
+                name="id"
+                label="ID (a-z)"
+                :rules="{
+                  required: true,
+                  regex: /^[a-z]+$/,
+                }"
+                v-slot="{ value, errorMessage, handleChange, handleBlur }"
+              >
+                <div class="field">
+                  <label>ID<span class="p-error"> *</span></label>
+                  <InputText :disabled="updateMode" :modelValue="value" @update:modelValue="handleChange" @blur="handleBlur" autofocus />
+                  <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
+                </div>
+              </VeeField>
+              <VeeField
+                v-model="role.name"
+                name="name"
+                :label="$t('admin.name')"
+                rules="required|alpha_dash"
+                v-slot="{ value, errorMessage, handleChange, handleBlur }"
+              >
+                <div class="field">
+                  <label>{{ $t('admin.name') }}<span class="p-error"> *</span></label>
+                  <InputText :modelValue="value" @update:modelValue="handleChange" @blur="handleBlur" />
+                  <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
+                </div>
+              </VeeField>
+              <VeeField
+                v-model="role.priority"
+                name="priority"
+                :label="$t('admin.priority')"
+                rules="required"
+                v-slot="{ value, errorMessage, handleChange, handleBlur }"
+              >
+                <div class="field">
+                  <label>{{ $t('admin.priority') }}<span class="p-error"> *</span></label>
+                  <InputNumber :modelValue="value" @update:modelValue="handleChange" @input="handleChange($event.value)" @blur="handleBlur" />
+                  <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
+                </div>
+              </VeeField>
+              <VeeField
+                v-model="role.referal_percent"
+                name="referal_percent"
+                :label="$t('admin.referal_percent')"
+                rules="min_value:0|max_value:100"
+                v-slot="{ value, errorMessage, handleChange, handleBlur }"
+              >
+                <div class="field">
+                  <label>{{ $t('admin.referal_percent') }}</label>
+                  <InputNumber
+                    suffix=" %"
+                    :useGrouping="false"
+                    :modelValue="value"
+                    @update:modelValue="handleChange"
+                    @input="handleChange($event.value)"
+                    @blur="handleBlur"
+                    :class="errorMessage && 'p-invalid'"
                   />
-                  <FileUpload
-                    ref="badgeInput"
-                    :pt="{ root: { class: 'hidden' } }"
-                    mode="basic"
-                    name="file"
-                    accept="image/*"
-                    :auto="true"
-                    :customUpload="true"
-                    @uploader="uploadBadgeImage($event)"
-                  />
+                  <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
+                  <small>{{ $t('admin.referal_percent_hint') }}</small>
+                </div>
+              </VeeField>
+              <Divider align="left"
+                ><span class="font-medium">{{ $t('admin.role_appearance') }}</span></Divider
+              >
+              <div class="field">
+                <label>{{ $t('admin.role_preview') }}</label>
+                <div class="flex align-items-center gap-2 role-preview">
+                  <span :style="previewNameStyle">{{ $t('admin.role_preview_username') }}</span>
+                  <span v-if="role.badge" :class="previewBadgeClass" :style="previewBadgeStyle">
+                    <img v-if="role.badge_image" :src="`${apiUrl}/${role.badge_image}`" :alt="role.name || $t('admin.role_preview_name')" />
+                    <template v-else>{{ role.name || $t('admin.role_preview_name') }}</template>
+                  </span>
                 </div>
               </div>
+              <ColorField
+                v-model="role.color"
+                :label="$t('admin.role_color')"
+                :hint="$t('admin.role_color_hint')"
+                :placeholder="$t('admin.role_color_empty')"
+              />
+              <div class="field-checkbox">
+                <Checkbox :binary="true" inputId="role_staff" v-model="role.staff" />
+                <label for="role_staff" class="flex align-items-center gap-1">
+                  {{ $t('admin.staff') }}
+                  <i v-tooltip.right="$t('admin.staff_role_hint')" class="pi pi-question-circle text-color-secondary" />
+                </label>
+              </div>
+              <div class="field-checkbox">
+                <Checkbox :binary="true" inputId="role_badge" v-model="role.badge" />
+                <label for="role_badge" class="flex align-items-center gap-1">
+                  {{ $t('admin.role_badge') }}
+                  <i v-tooltip.right="$t('admin.role_badge_hint')" class="pi pi-question-circle text-color-secondary" />
+                </label>
+              </div>
+              <template v-if="role.badge">
+                <ColorField
+                  v-model="role.badge_color"
+                  :label="$t('admin.role_badge_color')"
+                  :placeholder="badgeColorDefault"
+                />
+                <ColorField
+                  v-model="role.badge_background"
+                  :label="$t('admin.role_badge_background')"
+                  :placeholder="badgeBackgroundDefault"
+                />
+                <div class="field">
+                  <label class="flex align-items-center gap-1">
+                    {{ $t('admin.role_badge_effect') }}
+                    <i v-tooltip.right="$t('admin.role_badge_effect_hint')" class="pi pi-question-circle text-color-secondary" />
+                  </label>
+                  <Select
+                    v-model="role.badge_effect"
+                    :options="effects"
+                    optionLabel="label"
+                    optionValue="value"
+                    appendTo="body"
+                  />
+                </div>
+                <ColorField
+                  v-if="gradient"
+                  v-model="role.badge_background_end"
+                  :label="$t('admin.role_badge_background_end')"
+                  :hint="$t('admin.role_badge_background_end_hint')"
+                  :placeholder="badgeBackgroundDefault"
+                />
+                <div class="field">
+                  <label class="flex align-items-center gap-1">
+                    {{ $t('admin.role_badge_image') }}
+                    <i v-tooltip.right="$t('admin.role_badge_image_hint')" class="pi pi-question-circle text-color-secondary" />
+                  </label>
+                  <small v-if="!updateMode" class="text-color-secondary">{{ $t('admin.role_badge_image_later') }}</small>
+                  <div v-else class="flex align-items-center gap-2">
+                    <Image v-if="role.badge_image" width="120" :src="`${apiUrl}/${role.badge_image}`" preview />
+                    <Button :label="$t('admin.upload')" icon="pi pi-upload" @click="$refs.badgeInput.choose()" />
+                    <Button
+                      v-if="role.badge_image"
+                      :label="$t('admin.delete')"
+                      icon="pi pi-trash"
+                      class="p-button-secondary"
+                      @click="removeBadgeImage()"
+                    />
+                    <FileUpload
+                      ref="badgeInput"
+                      :pt="{ root: { class: 'hidden' } }"
+                      mode="basic"
+                      name="file"
+                      accept="image/*"
+                      :auto="true"
+                      :customUpload="true"
+                      @uploader="uploadBadgeImage($event)"
+                    />
+                  </div>
+                </div>
+              </template>
+            </template>
+            <template #permissions>
+              <VeeField
+                v-model="role.perms"
+                name="perms"
+                :label="$t('admin.permissions')"
+                rules="required"
+                v-slot="{ value, errorMessage, handleChange }"
+              >
+                <PermissionsPicker
+                  :modelValue="value"
+                  @update:modelValue="handleChange"
+                  :label="$t('admin.permissions')"
+                  :required="true"
+                  :error="errorMessage"
+                  :only="canGrantPanel ? undefined : 'player'"
+                />
+              </VeeField>
             </template>
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideDialog" />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
               <Button
                 :disabled="loading || !meta.valid"
                 :label="$t('common.save')"
                 icon="pi pi-check"
-                class="p-button-text"
                 @click="updateMode ? updateRole() : createRole()"
               />
             </template>
-          </Dialog>
+          </SectionedDialog>
         </VeeForm>
       </div>
     </div>

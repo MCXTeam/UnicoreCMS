@@ -7,9 +7,20 @@
     <div v-if="loading" class="col-12"><div class="card" role="status">{{ $t('common.loading') }}</div></div>
     <template v-else>
       <div class="col-12">
+        <h1>{{ $t('admin.payment_settings_title') }}</h1>
+        <AdminSections
+          v-model="section"
+          :label="$t('admin.payment_settings_title')"
+          :options="[
+            { value: 'providers', label: $t('admin.payment_gateways_title') },
+            { value: 'rates', label: $t('admin.payment_rates_title') },
+          ]"
+        />
+      </div>
+      <div v-show="section === 'rates'" class="col-12">
         <form class="card" @submit.prevent="saveRates">
           <div class="payment-settings__heading">
-            <h1 class="m-0">{{ $t('admin.payment_rates_title') }}</h1>
+            <h2 class="m-0">{{ $t('admin.payment_rates_title') }}</h2>
             <Button v-if="canUpdate" type="submit" :label="$t('common.save')" icon="pi pi-check" :loading="savingRates" />
           </div>
           <div class="formgrid grid mt-4">
@@ -51,18 +62,33 @@
           </template>
         </form>
       </div>
-      <div class="col-12 lg:col-4">
+      <div v-show="section === 'providers'" class="col-12 lg:col-4">
         <div class="card payment-settings__providers">
           <h2>{{ $t('admin.payment_gateways_title') }}</h2>
-          <div class="payment-settings__provider-list" role="group" :aria-label="$t('admin.payment_gateways_title')">
-            <button v-for="provider in providers" :key="provider.id" type="button" class="payment-settings__provider" :class="{ 'payment-settings__provider--selected': selected === provider.id }" :aria-pressed="selected === provider.id" @click="selectProvider(provider.id)">
+          <Select
+            class="w-full lg:hidden"
+            :aria-label="$t('admin.payment_gateways_title')"
+            :modelValue="selected"
+            :options="providers"
+            optionLabel="name"
+            optionValue="id"
+            filter
+            :disabled="savingProvider"
+            @update:modelValue="selectProvider"
+          >
+            <template #option="{ option }">
+              {{ option.name }} · {{ $t(option.enabled ? 'admin.payment_enabled' : 'admin.payment_disabled') }}
+            </template>
+          </Select>
+          <div class="payment-settings__provider-list hidden lg:flex flex-column" role="group" :aria-label="$t('admin.payment_gateways_title')">
+            <button v-for="provider in providers" :key="provider.id" type="button" class="payment-settings__provider" :disabled="savingProvider" :class="{ 'payment-settings__provider--selected': selected === provider.id }" :aria-pressed="selected === provider.id" @click="selectProvider(provider.id)">
               <span>{{ provider.name }}</span>
               <span class="payment-settings__status"><i class="pi" :class="provider.enabled ? 'pi-check-circle' : 'pi-circle'" aria-hidden="true"></i>{{ $t(provider.enabled ? 'admin.payment_enabled' : 'admin.payment_disabled') }}</span>
             </button>
           </div>
         </div>
       </div>
-      <div v-if="draft" class="col-12 lg:col-8">
+      <div v-if="draft" v-show="section === 'providers'" class="col-12 lg:col-8">
         <form class="card" @submit.prevent="saveProvider">
           <div class="payment-settings__heading">
             <h2 class="m-0">{{ draft.name }}</h2>
@@ -86,7 +112,7 @@
           </div>
           <div class="field">
             <label :for="`callback-${draft.id}`">{{ $t('admin.payment_callback') }}</label>
-            <InputText :id="`callback-${draft.id}`" :modelValue="callbackUrl" readonly class="w-full" @focus="($event.target as HTMLInputElement).select()" />
+            <Textarea :id="`callback-${draft.id}`" :modelValue="callbackUrl" readonly rows="1" autoResize class="w-full" @focus="($event.target as HTMLTextAreaElement).select()" />
             <small class="text-color-secondary">{{ $t('admin.payment_callback_hint') }}</small>
           </div>
           <Button v-if="canUpdate" type="submit" :label="$t('common.save')" icon="pi pi-check" :loading="savingProvider" />
@@ -98,6 +124,7 @@
 
 <script setup lang="ts">
 const { $api, $t: t } = useNuxtApp()
+const section = ref('providers')
 const runtimeConfig = useRuntimeConfig()
 const { canUpdate } = useAccess({ canUpdate: 'panel.config.update' })
 type Field = { key: string; secret?: boolean; required?: boolean; options?: string[] }
@@ -165,10 +192,13 @@ onMounted(async () => {
 .payment-settings__heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .payment-settings__providers { padding: var(--ui-card-padding) 0; }
 .payment-settings__providers h2 { padding: 0 var(--ui-card-padding); }
-.payment-settings__provider-list { display: flex; flex-direction: column; }
+@media (max-width: 991px) {
+  .payment-settings__providers { padding: var(--ui-card-padding); margin-bottom: 0; }
+  .payment-settings__providers h2 { display: none; }
+}
 .payment-settings__provider { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; padding: 12px var(--ui-card-padding); border: 0; background: transparent; color: var(--text-color); font: inherit; text-align: left; cursor: pointer; }
 .payment-settings__provider:hover { background: var(--surface-hover); }
-.payment-settings__provider--selected { background: var(--highlight-bg); color: var(--highlight-text-color); font-weight: 600; }
+.payment-settings__provider--selected { background: var(--p-highlight-background); color: var(--p-highlight-color); font-weight: 600; }
 .payment-settings__provider:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
 .payment-settings__status { display: inline-flex; gap: var(--ui-space-2); align-items: center; font-size: 14px; white-space: nowrap; }
 .payment-settings__rates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem 1.5rem; }

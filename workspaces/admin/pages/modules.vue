@@ -3,15 +3,15 @@
     <RebuildDialog v-model:visible="rebuildDialog" :preset="rebuildSides" />
     <div class="col-12">
       <div class="card">
-        <div class="flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div class="admin-heading">
           <h1 class="m-0">{{ $t('admin.menu_modules') }}</h1>
-          <div class="flex flex-wrap gap-2">
+          <div v-show="activeTab === 'installed'" class="admin-actions">
             <ExtensionInstall v-if="canManage" @installed="afterInstall($event)" />
             <Button v-if="canManage" :label="$t('admin.rebuild')" icon="pi pi-sync" outlined @click="openRebuild()" />
             <Button :label="$t('admin.refresh')" icon="pi pi-refresh" text :loading="loading" @click="load()" />
           </div>
         </div>
-        <div class="flex flex-wrap gap-2 mb-4" role="group" :aria-label="$t('admin.menu_modules')">
+        <div class="admin-actions mb-3" role="group" :aria-label="$t('admin.menu_modules')">
           <Button :label="$t('admin.extensions_installed')" :outlined="activeTab !== 'installed'" :aria-pressed="activeTab === 'installed'" @click="activeTab = 'installed'" />
           <Button :label="$t('admin.extensions_catalog')" :outlined="activeTab !== 'catalog'" :aria-pressed="activeTab === 'catalog'" @click="activeTab = 'catalog'" />
         </div>
@@ -29,7 +29,7 @@
           <template #state="{ item }">
             <Tag :severity="severity(item.status)" :value="$t(`admin.module_status_${item.status}`)" />
             <small v-if="item.reason" class="block mt-1 p-error">{{ $t(item.reason) }}</small>
-            <div class="flex flex-wrap gap-2 mt-2">
+            <div class="admin-actions mt-2">
               <Tag v-if="item.hasServer" severity="secondary" :value="$t('updates.part.server')" />
               <Tag v-if="item.hasClient" severity="secondary" :value="$t('updates.part.client')" />
               <Tag v-if="item.hasAdmin" severity="secondary" :value="$t('updates.part.admin')" />

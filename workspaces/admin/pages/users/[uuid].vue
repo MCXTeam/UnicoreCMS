@@ -72,12 +72,11 @@
           </div>
         </VeeField>
         <template #footer>
-          <Button :disabled="wh_loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideProductDialog" />
+          <Button :disabled="wh_loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideProductDialog" />
           <Button
             :disabled="wh_loading || !meta.valid"
             :label="$t('common.save')"
             icon="pi pi-check"
-            class="p-button-text"
             @click="giveProduct()"
           />
         </template>
@@ -137,12 +136,11 @@
           </div>
         </VeeField>
         <template #footer>
-          <Button :disabled="wh_loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideKitDialog" />
+          <Button :disabled="wh_loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideKitDialog" />
           <Button
             :disabled="wh_loading || !meta.valid"
             :label="$t('common.save')"
             icon="pi pi-check"
-            class="p-button-text"
             @click="giveKit()"
           />
         </template>
@@ -220,12 +218,11 @@
           </div>
         </VeeField>
         <template #footer>
-          <Button :disabled="udg_loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideUDGDialog" />
+          <Button :disabled="udg_loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideUDGDialog" />
           <Button
             :disabled="udg_loading || !meta.valid"
             :label="$t('common.save')"
             icon="pi pi-check"
-            class="p-button-text"
             @click="giveDonateGroup()"
           />
         </template>
@@ -295,186 +292,116 @@
           </div>
         </VeeField>
         <template #footer>
-          <Button :disabled="udp_loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideUDPDialog" />
+          <Button :disabled="udp_loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideUDPDialog" />
           <Button
             :disabled="udp_loading || !meta.valid"
             :label="$t('common.save')"
             icon="pi pi-check"
-            class="p-button-text"
             @click="giveDonatePermission()"
           />
         </template>
       </Dialog>
     </VeeForm>
 
-    <Tabs v-if="user" value="main">
-      <TabList>
-        <Tab value="main">{{ $t('admin.tab_main') }}</Tab>
-        <Tab v-if="canReadHardware" value="hardware">{{ $t('hardware.title') }}</Tab>
-        <Tab v-if="canBalanceReal || canBalanceBonus || canMoneyServers || canDonate || canGive" value="commerce">E-Commerce</Tab>
-      </TabList>
+    <div v-if="user" class="admin-heading">
+      <div class="admin-actions">
+        <SkinView2D :width="36" :height="36" :skin="user.skin" />
+        <h1 class="m-0">{{ user.username }}</h1>
+        <Tag :severity="user.ban ? 'danger' : 'secondary'" :value="$t('punishments.account') + ' · ' + $t(user.ban ? 'admin.yes' : 'admin.no')" />
+      </div>
+      <Button
+        v-if="canReadLogs"
+        @click="openLogs()"
+        :label="$t('admin.logs_open_for_player')"
+        icon="pi pi-history"
+        class="p-button-secondary p-button-outlined"
+      />
+    </div>
+    <AdminSections v-if="user" v-model="section" :options="sections" :label="user.username" />
+    <Tabs v-if="user" :value="section">
       <TabPanels>
         <TabPanel v-if="canReadHardware" value="hardware"><UserHardwarePanel :uuid="user.uuid" /></TabPanel>
         <TabPanel value="main">
-        <div class="grid" v-if="user">
-          <div class="col-12 md:col-6">
-            <div class="p-fluid p-4">
-              <h4>{{ $t('admin.appearance') }}</h4>
-              <div class="grid">
-                <div class="col-12 flex justify-content-center">
-                  <SkinView3D class="rounded" :width="210" :height="300" :skin="user.skin" :cloak="user.cloak" ref="skin" />
-                </div>
-                <div class="col-12 flex justify-content-center" v-if="canEditSkin || canEditCloak">
-                  <div class="grid">
-                    <template v-if="canEditSkin">
-                    <div @click="$refs.skinInput.choose()" class="col-12 md:col-6">
-                      <Button :label="$t('admin.upload_skin')" class="p-button mr-2 mb-2" />
-                    </div>
-                    <FileUpload
-                      ref="skinInput"
-                      :pt="{ root: { class: 'hidden' } }"
-                      mode="basic"
-                      name="file"
-                      accept="image/png"
-                      :auto="true"
-                      :customUpload="true"
-                      @uploader="uploadSkin($event, 'skin')"
-                    />
-                    <div class="col-12 md:col-6">
-                      <Button @click="deleteSkin('skin')" :label="$t('admin.delete_skin')" class="p-button-danger p-button mr-2 mb-2" />
-                    </div>
-                    </template>
-                    <template v-if="canEditCloak">
-                    <div @click="$refs.cloakInput.choose()" class="col-12 md:col-6">
-                      <Button :label="$t('admin.upload_cloak')" class="p-button mr-2 mb-2" />
-                    </div>
-                    <FileUpload
-                      ref="cloakInput"
-                      :pt="{ root: { class: 'hidden' } }"
-                      mode="basic"
-                      name="file"
-                      accept="image/png"
-                      :auto="true"
-                      :customUpload="true"
-                      @uploader="uploadSkin($event, 'cloak')"
-                    />
-                    <div class="col-12 md:col-6">
-                      <Button @click="deleteSkin('cloak')" :label="$t('admin.delete_cloak')" class="p-button-danger p-button mr-2 mb-2" />
-                    </div>
-                    </template>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="p-4" v-if="canBan">
-              <VeeForm as="div" v-slot="{ meta }">
-                <h4>{{ $t('punishments.account') }} ({{ user.ban ? $t('admin.yes') : $t('admin.no') }})</h4>
-                <p>{{ $t('punishments.account_scope') }}</p>
-                <div class="p-fluid">
-                  <VeeField
-                    v-model="ban_model.reason"
-                    name="reason"
-                    :label="$t('admin.reason')"
-                    rules="required"
-                    v-slot="{ value, errorMessage, handleChange, handleBlur }"
-                  >
-                    <div class="field">
-                      <label>{{ $t('admin.reason') }}<span class="p-error"> *</span></label>
-                      <InputText :modelValue="value" @update:modelValue="handleChange" @blur="handleBlur" type="text" />
-                      <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
-                    </div>
-                  </VeeField>
-                  <div class="field">
-                    <label>{{ $t('admin.expires_empty') }}</label>
-                    <DatePicker v-model="ban_model.expires" showTime showSeconds appendTo="body" />
-                  </div>
-                </div>
-                <Button :disabled="!meta.valid" @click="banCreate()" :label="$t('admin.ban_button')" class="p-button mr-2 mb-2" />
-                <Button
-                  @click="deleteBan()"
-                  :disabled="!user.ban"
-                  :label="$t('admin.unban_button')"
-                  class="p-button-danger p-button mr-2 mb-2"
-                />
-              </VeeForm>
-            </div>
-          </div>
-          <div class="col-12 md:col-6">
-            <div class="p-4">
+          <div class="grid">
+            <div v-if="canUpdate" class="col-12 lg:col-7">
               <VeeForm v-if="canUpdate" as="div" v-slot="{ meta }">
                 <div class="p-fluid">
-                  <h4>{{ $t('admin.profile_of', { username: user.username }) }}</h4>
-                  <VeeField
-                    v-model="user.username"
-                    name="username"
-                    :label="$t('admin.username')"
-                    rules="required|isUsername"
-                    v-slot="{ value, errorMessage, handleChange, handleBlur }"
-                  >
+                  <details open class="admin-disclosure">
+                    <summary>{{ $t('admin.profile_of', { username: user.username }) }}</summary>
+                    <VeeField
+                      v-model="user.username"
+                      name="username"
+                      :label="$t('admin.username')"
+                      rules="required|isUsername"
+                      v-slot="{ value, errorMessage, handleChange, handleBlur }"
+                    >
+                      <div class="field">
+                        <label>{{ $t('admin.username') }}<span class="p-error"> *</span><FieldLock :allowed="canEditUsername()" /></label>
+                        <InputText
+                          :modelValue="value"
+                          :disabled="!canEditUsername()"
+                          @update:modelValue="handleChange"
+                          @blur="handleBlur"
+                          type="text"
+                        />
+                        <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
+                      </div>
+                    </VeeField>
+                    <VeeField
+                      v-model="user.email"
+                      name="email"
+                      label="Email"
+                      rules="email"
+                      v-slot="{ value, errorMessage, handleChange, handleBlur }"
+                    >
+                      <div class="field">
+                        <label>Email<FieldLock :allowed="canEditEmail()" /></label>
+                        <InputText
+                          :modelValue="value"
+                          :disabled="!canEditEmail()"
+                          @update:modelValue="handleChange"
+                          @blur="handleBlur"
+                          type="text"
+                        />
+                        <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
+                      </div>
+                    </VeeField>
+                    <div class="field-checkbox">
+                      <Checkbox :binary="true" v-model="user.activated" :disabled="!canEditActivated()" />
+                      <label>{{ $t('admin.activated_email') }}<FieldLock :allowed="canEditActivated()" /></label>
+                    </div>
+                  </details>
+                  <details class="admin-disclosure">
+                    <summary>{{ $t('admin.roles_and_rights') }}</summary>
                     <div class="field">
-                      <label>{{ $t('admin.username') }}<span class="p-error"> *</span><FieldLock :allowed="canEditUsername()" /></label>
-                      <InputText
-                        :modelValue="value"
-                        :disabled="!canEditUsername()"
-                        @update:modelValue="handleChange"
-                        @blur="handleBlur"
-                        type="text"
+                      <label>{{ $t('admin.manual_roles') }}<FieldLock :allowed="canEditRoles()" /></label>
+                      <MultiSelect
+                        display="chip"
+                        :filter="true"
+                        :disabled="!canEditRoles()"
+                        v-model="rolesUser"
+                        :options="roleOptions"
+                        optionLabel="name"
+                        optionValue="id"
+                        optionDisabled="locked"
+                        :placeholder="$t('admin.choose_roles')"
+                        class="p-column-filter"
                       />
-                      <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
                     </div>
-                  </VeeField>
-                  <VeeField
-                    v-model="user.email"
-                    name="email"
-                    label="Email"
-                    rules="email"
-                    v-slot="{ value, errorMessage, handleChange, handleBlur }"
-                  >
-                    <div class="field">
-                      <label>Email<FieldLock :allowed="canEditEmail()" /></label>
-                      <InputText
-                        :modelValue="value"
-                        :disabled="!canEditEmail()"
-                        @update:modelValue="handleChange"
-                        @blur="handleBlur"
-                        type="text"
-                      />
-                      <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
+                    <div class="field" v-if="user.donate_roles?.length">
+                      <label>{{ $t('admin.donate_roles') }}</label>
+                      <div class="flex flex-wrap gap-2">
+                        <Tag v-for="role in user.donate_roles" :key="role.id" :value="role.name" severity="info" class="max-w-full" :style="{ overflowWrap: 'anywhere' }" />
+                      </div>
+                      <small class="block text-color-secondary mt-2">{{ $t('admin.donate_roles_hint') }}</small>
                     </div>
-                  </VeeField>
-                  <div class="field-checkbox">
-                    <Checkbox :binary="true" v-model="user.activated" :disabled="!canEditActivated()" />
-                    <label>{{ $t('admin.activated_email') }}<FieldLock :allowed="canEditActivated()" /></label>
-                  </div>
-                  <h4>{{ $t('admin.roles_and_rights') }}</h4>
-                  <div class="field">
-                    <label>{{ $t('admin.manual_roles') }}<FieldLock :allowed="canEditRoles()" /></label>
-                    <MultiSelect
-                      display="chip"
-                      :filter="true"
-                      :disabled="!canEditRoles()"
-                      v-model="rolesUser"
-                      :options="roleOptions"
-                      optionLabel="name"
-                      optionValue="id"
-                      optionDisabled="locked"
-                      :placeholder="$t('admin.choose_roles')"
-                      class="p-column-filter"
-                    />
-                  </div>
-                  <div class="field" v-if="user.donate_roles?.length">
-                    <label>{{ $t('admin.donate_roles') }}</label>
-                    <div class="flex flex-wrap gap-2">
-                      <Tag v-for="role in user.donate_roles" :key="role.id" :value="role.name" severity="info" class="max-w-full" :style="{ overflowWrap: 'anywhere' }" />
+                    <Message v-if="user.legacy_roles?.length" severity="warn" :closable="false">{{ $t('admin.legacy_roles_hint') }}</Message>
+                    <PermissionsPicker v-model="user.perms" :label="$t('admin.rights')" :disabled="!canEditRoles()" />
+                    <div class="field-checkbox" v-if="canEditSuperuser()">
+                      <Checkbox :binary="true" v-model="user.superuser" />
+                      <label>{{ $t('admin.superuser') }}</label>
                     </div>
-                    <small class="block text-color-secondary mt-2">{{ $t('admin.donate_roles_hint') }}</small>
-                  </div>
-                  <Message v-if="user.legacy_roles?.length" severity="warn" :closable="false">{{ $t('admin.legacy_roles_hint') }}</Message>
-                  <PermissionsPicker v-model="user.perms" :label="$t('admin.rights')" :disabled="!canEditRoles()" />
-                  <div class="field-checkbox" v-if="canEditSuperuser()">
-                    <Checkbox :binary="true" v-model="user.superuser" />
-                    <label>{{ $t('admin.superuser') }}</label>
-                  </div>
+                  </details>
                 </div>
                 <Button
                   :disabled="!meta.valid || !canUpdate"
@@ -483,92 +410,170 @@
                   class="p-button mr-2 mb-4"
                 />
               </VeeForm>
-              <VeeForm v-if="canEditPassword() || canResetTwoFactor || canCloseSessions" as="div" v-slot="{ meta }">
-                <div class="p-fluid" v-if="canEditPassword()">
-                  <h4>{{ $t('admin.change_password') }}</h4>
-                  <VeeField
-                    v-model="passwordForm.password"
-                    name="password"
-                    :label="$t('auth.password')"
-                    rules="required|isStrongPassword"
-                    v-slot="{ value, errorMessage, handleChange, handleBlur }"
-                  >
-                    <div class="field">
-                      <label>{{ $t('auth.password') }}<span class="p-error"> *</span></label>
-                      <div class="flex gap-2">
+            </div>
+            <div class="col-12" :class="{ 'lg:col-5': canUpdate }">
+              <details v-if="canEditPassword() || canResetTwoFactor || canCloseSessions" class="admin-disclosure">
+                <summary>{{ $t('cabinet.tab_settings') }}</summary>
+                <VeeForm as="div" v-slot="{ meta }">
+                  <div class="p-fluid" v-if="canEditPassword()">
+                    <h4>{{ $t('admin.change_password') }}</h4>
+                    <VeeField
+                      v-model="passwordForm.password"
+                      name="password"
+                      :label="$t('auth.password')"
+                      rules="required|isStrongPassword"
+                      v-slot="{ value, errorMessage, handleChange, handleBlur }"
+                    >
+                      <div class="field">
+                        <label>{{ $t('auth.password') }}<span class="p-error"> *</span></label>
+                        <div class="flex gap-2">
+                          <InputText
+                            autocomplete="false"
+                            class="flex-1"
+                            :modelValue="value"
+                            @update:modelValue="handleChange"
+                            @blur="handleBlur"
+                            :placeholder="$t('admin.unchanged')"
+                            :type="passwordVisible ? 'text' : 'password'"
+                          />
+                          <Button
+                            type="button"
+                            icon="pi pi-refresh"
+                            class="p-button-secondary"
+                            v-tooltip.bottom="$t('admin.password_generate')"
+                            @click="fillGeneratedPassword(handleChange)"
+                          />
+                        </div>
+                        <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
+                      </div>
+                    </VeeField>
+                    <VeeField
+                      v-model="passwordForm.password_confirm"
+                      name="password_confirm"
+                      :label="$t('auth.password_confirm')"
+                      rules="required|confirmed:@password"
+                      v-slot="{ value, errorMessage, handleChange, handleBlur }"
+                    >
+                      <div class="field">
+                        <label>{{ $t('auth.password_confirm') }}<span class="p-error"> *</span></label>
                         <InputText
                           autocomplete="false"
-                          class="flex-1"
                           :modelValue="value"
                           @update:modelValue="handleChange"
                           @blur="handleBlur"
                           :placeholder="$t('admin.unchanged')"
-                          :type="passwordVisible ? 'text' : 'password'"
+                          type="password"
                         />
-                        <Button
-                          type="button"
-                          icon="pi pi-refresh"
-                          class="p-button-secondary"
-                          v-tooltip.bottom="$t('admin.password_generate')"
-                          @click="fillGeneratedPassword(handleChange)"
-                        />
+                        <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
                       </div>
-                      <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
-                    </div>
-                  </VeeField>
-                  <VeeField
-                    v-model="passwordForm.password_confirm"
-                    name="password_confirm"
-                    :label="$t('auth.password_confirm')"
-                    rules="required|confirmed:@password"
-                    v-slot="{ value, errorMessage, handleChange, handleBlur }"
-                  >
+                    </VeeField>
+                    <Message severity="info" :closable="false">{{ $t('auth.sessions_closed_hint') }}</Message>
+                  </div>
+                  <Button
+                    v-if="canEditPassword()"
+                    :disabled="!meta.valid"
+                    @click="updatePassword()"
+                    :label="$t('common.save')"
+                    class="p-button mr-2 mb-2"
+                  />
+                  <Button
+                    v-if="canResetTwoFactor"
+                    :disabled="!user.two_factor_enabled"
+                    @click="resetTwoFactor()"
+                    :label="$t('admin.reset_2fa')"
+                    class="p-button-danger p-button mr-2 mb-2"
+                  />
+                  <Button
+                    v-if="canCloseSessions"
+                    @click="closeSessions()"
+                    :label="$t('admin.close_sessions')"
+                    class="p-button-danger p-button mr-2 mb-2"
+                  />
+                </VeeForm>
+              </details>
+              <details v-if="canBan" class="admin-disclosure">
+                <summary>{{ $t('punishments.account') }}</summary>
+                <VeeForm as="div" v-slot="{ meta }">
+                  <h4>{{ $t('punishments.account') }} ({{ user.ban ? $t('admin.yes') : $t('admin.no') }})</h4>
+                  <p>{{ $t('punishments.account_scope') }}</p>
+                  <div class="p-fluid">
+                    <VeeField
+                      v-model="ban_model.reason"
+                      name="reason"
+                      :label="$t('admin.reason')"
+                      rules="required"
+                      v-slot="{ value, errorMessage, handleChange, handleBlur }"
+                    >
+                      <div class="field">
+                        <label>{{ $t('admin.reason') }}<span class="p-error"> *</span></label>
+                        <InputText :modelValue="value" @update:modelValue="handleChange" @blur="handleBlur" type="text" />
+                        <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
+                      </div>
+                    </VeeField>
                     <div class="field">
-                      <label>{{ $t('auth.password_confirm') }}<span class="p-error"> *</span></label>
-                      <InputText
-                        autocomplete="false"
-                        :modelValue="value"
-                        @update:modelValue="handleChange"
-                        @blur="handleBlur"
-                        :placeholder="$t('admin.unchanged')"
-                        type="password"
-                      />
-                      <small v-show="errorMessage" class="p-error">{{ errorMessage }}</small>
+                      <label>{{ $t('admin.expires_empty') }}</label>
+                      <DatePicker v-model="ban_model.expires" showTime showSeconds appendTo="body" />
                     </div>
-                  </VeeField>
-                  <Message severity="info" :closable="false">{{ $t('auth.sessions_closed_hint') }}</Message>
+                  </div>
+                  <Button :disabled="!meta.valid" @click="banCreate()" :label="$t('admin.ban_button')" class="p-button mr-2 mb-2" />
+                  <Button
+                    @click="deleteBan()"
+                    :disabled="!user.ban"
+                    :label="$t('admin.unban_button')"
+                    class="p-button-danger p-button mr-2 mb-2"
+                  />
+                </VeeForm>
+              </details>
+              <details class="admin-disclosure p-fluid">
+                <summary>{{ $t('admin.appearance') }}</summary>
+                <div class="grid">
+                  <div class="col-12 flex justify-content-center">
+                    <SkinView3D class="rounded" :width="210" :height="300" :skin="user.skin" :cloak="user.cloak" ref="skin" />
+                  </div>
+                  <div class="col-12 flex justify-content-center" v-if="canEditSkin || canEditCloak">
+                    <div class="grid">
+                      <template v-if="canEditSkin">
+                      <div @click="$refs.skinInput.choose()" class="col-12 md:col-6">
+                        <Button :label="$t('admin.upload_skin')" class="p-button mr-2 mb-2" />
+                      </div>
+                      <FileUpload
+                        ref="skinInput"
+                        :pt="{ root: { class: 'hidden' } }"
+                        mode="basic"
+                        name="file"
+                        accept="image/png"
+                        :auto="true"
+                        :customUpload="true"
+                        @uploader="uploadSkin($event, 'skin')"
+                      />
+                      <div class="col-12 md:col-6">
+                        <Button @click="deleteSkin('skin')" :label="$t('admin.delete_skin')" class="p-button-danger p-button mr-2 mb-2" />
+                      </div>
+                      </template>
+                      <template v-if="canEditCloak">
+                      <div @click="$refs.cloakInput.choose()" class="col-12 md:col-6">
+                        <Button :label="$t('admin.upload_cloak')" class="p-button mr-2 mb-2" />
+                      </div>
+                      <FileUpload
+                        ref="cloakInput"
+                        :pt="{ root: { class: 'hidden' } }"
+                        mode="basic"
+                        name="file"
+                        accept="image/png"
+                        :auto="true"
+                        :customUpload="true"
+                        @uploader="uploadSkin($event, 'cloak')"
+                      />
+                      <div class="col-12 md:col-6">
+                        <Button @click="deleteSkin('cloak')" :label="$t('admin.delete_cloak')" class="p-button-danger p-button mr-2 mb-2" />
+                      </div>
+                      </template>
+                    </div>
+                  </div>
                 </div>
-                <Button
-                  v-if="canEditPassword()"
-                  :disabled="!meta.valid"
-                  @click="updatePassword()"
-                  :label="$t('common.save')"
-                  class="p-button mr-2 mb-2"
-                />
-                <Button
-                  v-if="canResetTwoFactor"
-                  :disabled="!user.two_factor_enabled"
-                  @click="resetTwoFactor()"
-                  :label="$t('admin.reset_2fa')"
-                  class="p-button-danger p-button mr-2 mb-2"
-                />
-                <Button
-                  v-if="canCloseSessions"
-                  @click="closeSessions()"
-                  :label="$t('admin.close_sessions')"
-                  class="p-button-danger p-button mr-2 mb-2"
-                />
-                <Button
-                  v-if="canReadLogs"
-                  @click="openLogs()"
-                  :label="$t('admin.logs_open_for_player')"
-                  icon="pi pi-history"
-                  class="p-button-secondary p-button mr-2 mb-2"
-                />
-              </VeeForm>
+              </details>
             </div>
           </div>
-        </div>
         </TabPanel>
         <TabPanel v-if="canBalanceReal || canBalanceBonus || canMoneyServers || canDonate || canGive" value="commerce">
         <div class="grid">
@@ -824,6 +829,7 @@ export default {
   },
   data() {
     return {
+      section: 'main',
       servers: [],
       periods: [],
       donatePermissions: [],
@@ -877,6 +883,14 @@ export default {
   },
 
   computed: {
+    sections() {
+      const sections = [{ value: 'main', label: this.$t('admin.tab_main') }]
+      if (this.canReadHardware) sections.push({ value: 'hardware', label: this.$t('hardware.title') })
+      if (this.canBalanceReal || this.canBalanceBonus || this.canMoneyServers || this.canDonate || this.canGive) {
+        sections.push({ value: 'commerce', label: this.$t('admin.economy') })
+      }
+      return sections
+    },
     roleOptions() {
       return (this.roles || []).map((role) => ({ ...role, locked: role.important || role.grantable === false }))
     },

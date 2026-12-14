@@ -10,6 +10,17 @@
   >
     <slot name="before" />
 
+    <Select
+      v-if="visibleSections.length > 1"
+      class="sectioned-dialog__select"
+      :aria-label="header"
+      :modelValue="current"
+      :options="visibleSections"
+      :optionLabel="(section) => $t(section.label) + (invalid.includes(section.key) ? ' •' : '')"
+      optionValue="key"
+      @update:modelValue="select"
+    />
+
     <nav v-if="visibleSections.length > 1" class="sectioned-dialog__nav">
       <button
         v-for="section in visibleSections"
@@ -17,6 +28,7 @@
         type="button"
         class="sectioned-dialog__tab"
         :class="{ 'sectioned-dialog__tab--active': section.key === current }"
+        :aria-pressed="section.key === current"
         @click="select(section.key)"
       >
         <i v-if="section.icon" :class="section.icon" />
@@ -133,6 +145,8 @@ export default {
     overflow-wrap: anywhere;
   }
 
+  .sectioned-dialog__select { display: none; }
+
   .sectioned-dialog__nav {
     position: absolute;
     top: 0;
@@ -226,7 +240,7 @@ export default {
       width: auto;
       margin: 0 0 1.25rem;
       padding: 0.35rem;
-      overflow-x: auto;
+      flex-wrap: wrap;
       box-shadow: none;
       background: var(--surface-ground);
     }
@@ -239,6 +253,17 @@ export default {
         display: none;
       }
     }
+  }
+}
+@media (max-width: 760px) {
+  .sectioned-dialog {
+    .sectioned-dialog__nav { display: none; }
+    .sectioned-dialog__select {
+      display: flex;
+      width: 100%;
+      margin-bottom: var(--ui-space-4);
+    }
+    .sectioned-dialog__content { min-height: 0 !important; }
   }
 }
 </style>

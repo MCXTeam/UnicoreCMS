@@ -2,21 +2,6 @@
   <div class="grid">
     <div class="col-12">
       <div class="card">
-        <Toolbar class="mb-4">
-          <template #start>
-            <div class="my-2">
-              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" class="p-button-success mr-2" @click="openDialog()" />
-              <Button
-                v-if="canDeleteMany"
-                :label="$t('admin.delete')"
-                icon="pi pi-trash"
-                class="p-button-danger"
-                :disabled="!selected || !selected.length"
-                @click="removeMany()"
-              />
-            </div>
-          </template>
-        </Toolbar>
         <DataTable
           :value="categories.data"
           :loading="loading"
@@ -34,14 +19,28 @@
           dataKey="id"
         >
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-              <h1 class="m-0">{{ $t('admin.categories_title') }}</h1>
-              <span class="block mt-2 md:mt-0 p-input-icon-left">
-                <i class="pi pi-search" />
-                <InputText @keydown.enter="onFilter()" v-model="filters['global'].value" :placeholder="$t('admin.search')" />
-              </span>
-            </div>
+            <AdminListHeader :title="$t('admin.categories_title')">
+              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
+              <Button
+                v-if="canDeleteMany"
+                :label="$t('admin.delete')"
+                icon="pi pi-trash"
+                severity="danger"
+                outlined
+                :disabled="!selected || !selected.length"
+                @click="removeMany()"
+              />
+              <template #search>
+                <InputText
+                  @keydown.enter="onFilter()"
+                  v-model="filters['global'].value"
+                  :aria-label="$t('admin.search')"
+                  :placeholder="$t('admin.search')"
+                />
+              </template>
+            </AdminListHeader>
           </template>
+          <template #empty>{{ $t('common.no_results') }}</template>
           <Column v-if="canDeleteMany" selectionMode="multiple" :style="{ width: '3rem' }"></Column>
           <Column sortable field="id" header="ID" :style="{ width: '8rem' }"></Column>
           <Column sortable field="name" :header="$t('admin.name')">
@@ -54,24 +53,25 @@
           </Column>
           <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
             <template #body="slotProps">
-              <Button
-                v-if="canUpdate"
-                @click="openDialog(slotProps.data)"
-                icon="pi pi-pencil"
-                class="p-button-rounded p-button-success mr-2"
-              />
-              <Button
-                v-if="canUpdate"
-                @click="openFileDialog(slotProps.data)"
-                icon="pi pi-images"
-                class="p-button-rounded p-button-secondary mr-2"
-              />
-              <Button
-                @click="removeCategory(slotProps.data.id)"
-                v-if="canDelete && !slotProps.data.important"
-                icon="pi pi-trash"
-                class="p-button-rounded p-button-warning mt-2"
-              />
+              <div class="admin-actions justify-content-end">
+                <Button v-if="canUpdate" @click="openDialog(slotProps.data)" icon="pi pi-pencil" :aria-label="$t('admin.edit')" outlined />
+                <Button
+                  v-if="canUpdate"
+                  @click="openFileDialog(slotProps.data)"
+                  icon="pi pi-images"
+                  :aria-label="$t('admin.category_icon')"
+                  severity="secondary"
+                  outlined
+                />
+                <Button
+                  @click="removeCategory(slotProps.data.id)"
+                  v-if="canDelete && !slotProps.data.important"
+                  icon="pi pi-trash"
+                  :aria-label="$t('admin.delete')"
+                  severity="danger"
+                  text
+                />
+              </div>
             </template>
           </Column>
         </DataTable>
@@ -143,12 +143,11 @@
             </template>
             <ContentTranslationFields v-else :translations="translations" />
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideDialog" />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
               <Button
                 :disabled="loading || !meta.valid"
                 :label="$t('common.save')"
                 icon="pi pi-check"
-                class="p-button-text"
                 @click="updateMode ? updateCategory() : createCategory()"
               />
             </template>

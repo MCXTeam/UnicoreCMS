@@ -43,17 +43,30 @@
 </template>
 
 <script setup lang="ts">
+import { isAxiosError } from 'axios'
 import { useAuthStore } from '~/stores/auth'
-const { $api, $t } = useNuxtApp() as any
+
+interface SetupDiscovery {
+  mode: 'pterodactyl' | 'managed' | 'pm2' | 'container' | 'manual'
+  state: string
+  checks: { linux: boolean; writable: boolean; docker?: boolean | null }
+  canConnect: boolean | null
+  pterodactylAvailable: boolean
+  error?: string
+  command?: string
+  hostCommand?: string
+}
+
+const { $api, $t } = useNuxtApp()
 const emit = defineEmits(['connected'])
-const discovery = ref<any>(null)
+const discovery = ref<SetupDiscovery | null>(null)
 const busy = ref(false)
 const error = ref('')
 const showPtero = ref(false)
 const visibleChecks = computed(() => Object.fromEntries(Object.entries(discovery.value?.checks || {}).filter(([key]) => !showPtero.value || key !== 'docker')))
 const auth = useAuthStore()
 const canSetup = computed(() => auth.has('panel.updates.setup'))
-const working = computed(() => ['connecting', 'preparing', 'starting'].includes(discovery.value?.state))
+const working = computed(() => ['connecting', 'preparing', 'starting'].includes(discovery.value?.state ?? ''))
 let timer: ReturnType<typeof setTimeout> | undefined
 let alive = true
 let controller: AbortController | undefined
@@ -63,13 +76,13 @@ async function check() {
   busy.value = true
   controller = new AbortController()
   try {
-    const response = await $api.get('/admin/updates/setup', { signal: controller.signal })
+    const response = await $api.get<SetupDiscovery>('/admin/updates/setup', { signal: controller.signal })
     if (!alive) return
     discovery.value = response.data
     error.value = response.data.error ? $t(`updates.error.${response.data.error}`) : ''
     if (response.data.state === 'ready') emit('connected')
-  } catch (failure: any) {
-    if (alive && failure.code !== 'ERR_CANCELED') error.value = $t('updates.setup.check_failed')
+  } catch (failure) {
+    if (alive && (!isAxiosError(failure) || failure.code !== 'ERR_CANCELED')) error.value = $t('updates.setup.check_failed')
   } finally {
     if (alive) {
       busy.value = false
@@ -82,14 +95,17 @@ async function connect() {
   error.value = ''
   try {
     await $api.post('/admin/updates/setup')
-    if (alive) discovery.value.state = 'connecting'
+    if (alive && discovery.value) discovery.value.state = 'connecting'
   } catch {
     if (alive) error.value = $t('updates.setup.connect_failed')
   } finally {
     if (alive) { busy.value = false; timer = setTimeout(check, 3000) }
   }
 }
-function restarting() { discovery.value.state = 'starting'; timer = setTimeout(check, 5000) }
+function restarting() {
+  if (discovery.value) discovery.value.state = 'starting'
+  timer = setTimeout(check, 5000)
+}
 onMounted(check)
 onBeforeUnmount(() => { alive = false; if (timer) clearTimeout(timer); controller?.abort() })
 </script>
@@ -98,9 +114,16 @@ onBeforeUnmount(() => { alive = false; if (timer) clearTimeout(timer); controlle
 .updater-setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .updater-setup h2, .updater-setup p { margin: 0; }
 .updater-setup-steps { margin: 0; padding-inline-start: 1.5rem; line-height: 1.75; }
-.updater-setup-checks { display: grid; gap: 0.75rem; margin: 0; }
-.updater-setup-checks > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.updater-setup-checks {
+  display: grid;
+  margin: 0;
+  padding-inline: var(--ui-space-4);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--ui-radius-card);
+}
+.updater-setup-checks > div + div { border-top: 1px solid var(--surface-border); }
+.updater-setup-checks > div { padding-block: var(--ui-space-3); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .updater-setup-checks dd { margin: 0; }
-.updater-setup pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--surface-ground); border: 1px solid var(--surface-border); border-radius: var(--border-radius); }
+.updater-setup pre { margin: 0; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--surface-ground); border: 1px solid var(--surface-border); border-radius: var(--border-radius); }
 .updater-setup :deep(button) { justify-self: start; max-width: 100%; }
 </style>

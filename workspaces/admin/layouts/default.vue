@@ -8,7 +8,6 @@
       <div class="layout-main">
         <slot />
       </div>
-      <AppFooter />
     </div>
     <transition name="layout-mask">
       <div class="layout-mask p-component-overlay" v-if="mobileMenuActive"></div>

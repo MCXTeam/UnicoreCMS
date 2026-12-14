@@ -2,22 +2,6 @@
   <div class="grid">
     <div class="col-12">
       <div class="card">
-        <Toolbar class="mb-4">
-          <template v-slot:start>
-            <div class="my-2">
-              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" class="p-button-success mr-2" @click="openDialog()" />
-              <Button
-                v-if="canDeleteMany"
-                :label="$t('admin.delete')"
-                icon="pi pi-trash"
-                class="p-button-danger"
-                :disabled="!selected || !selected.length"
-                @click="removeMany()"
-              />
-            </div>
-          </template>
-        </Toolbar>
-
         <DataTable
           :value="groups"
           :loading="loading"
@@ -29,10 +13,19 @@
           filterDisplay="menu"
         >
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-              <h1 class="m-0">{{ $t('admin.donate_groups_title') }}</h1>
-            </div>
+            <AdminListHeader :title="$t('admin.donate_groups_title')">
+              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
+              <Button
+                v-if="canDeleteMany"
+                :label="$t('admin.delete')"
+                icon="pi pi-trash"
+                severity="danger" outlined
+                :disabled="!selected || !selected.length"
+                @click="removeMany()"
+              />
+            </AdminListHeader>
           </template>
+          <template #empty>{{ $t('common.no_results') }}</template>
           <Column v-if="canSort" :style="{ width: '3rem' }" :rowReorder="true" headerStyle="width: 3rem" />
           <Column v-if="canDeleteMany" selectionMode="multiple" :style="{ width: '3rem' }"></Column>
           <Column field="id" header="ID" :style="{ width: '8rem' }"></Column>
@@ -44,7 +37,7 @@
               </div>
             </template>
           </Column>
-          <Column field="price" :header="$t('admin.price')">
+          <Column bodyClass="white-space-nowrap" field="price" :header="$t('admin.price')">
             <template #body="slotProps">
               {{ $utils.formatCurrency('real', slotProps.data.price) }}
             </template>
@@ -52,29 +45,31 @@
           <Column field="sale" :header="$t('admin.sale')"></Column>
           <Column field="servers" :header="$t('admin.servers')">
             <template #body="slotProps">
-              <Tag class="mr-2 mb-2" v-for="server in slotProps.data.servers" :key="server.id" :value="server.name"></Tag>
+              <ServerSummary :servers="slotProps.data.servers" />
             </template>
           </Column>
           <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
             <template #body="slotProps">
-              <Button
-                v-if="canUpdateOn(slotProps.data.servers)"
-                @click="openDialog(slotProps.data)"
-                icon="pi pi-pencil"
-                class="p-button-rounded p-button-success mr-2"
-              />
-              <Button
-                v-if="canUpdateOn(slotProps.data.servers)"
-                @click="openFileDialog(slotProps.data)"
-                icon="pi pi-images"
-                class="p-button-rounded p-button-secondary mr-2"
-              />
-              <Button
-                v-if="canDeleteOn(slotProps.data.servers)"
-                @click="removeGroup(slotProps.data.id)"
-                icon="pi pi-trash"
-                class="p-button-rounded p-button-warning mt-2"
-              />
+              <div class="admin-actions justify-content-end">
+                <Button
+                  v-if="canUpdateOn(slotProps.data.servers)"
+                  @click="openDialog(slotProps.data)"
+                  icon="pi pi-pencil"
+                  :aria-label="$t('admin.edit')" outlined
+                />
+                <Button
+                  v-if="canUpdateOn(slotProps.data.servers)"
+                  @click="openFileDialog(slotProps.data)"
+                  icon="pi pi-images"
+                  :aria-label="$t('admin.group_icon')" severity="secondary" outlined
+                />
+                <Button
+                  v-if="canDeleteOn(slotProps.data.servers)"
+                  @click="removeGroup(slotProps.data.id)"
+                  icon="pi pi-trash"
+                  :aria-label="$t('admin.delete')" severity="danger" text
+                />
+              </div>
             </template>
           </Column>
         </DataTable>
@@ -403,12 +398,11 @@
             </template>
 
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideDialog" />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
               <Button
                 :disabled="loading || !meta.valid || !group.servers.length"
                 :label="$t('common.save')"
                 icon="pi pi-check"
-                class="p-button-text"
                 @click="updateMode ? updateGroup() : createGroup()"
               />
             </template>

@@ -4,6 +4,7 @@
       <span>{{ label }}<span v-if="required" class="p-error"> *</span></span>
       <i v-tooltip.right="$t('admin.permissions_hint')" class="pi pi-question-circle text-color-secondary" />
       <FieldLock :allowed="!disabled" />
+      <span v-if="loaded && !failed" class="permissions__group-count">{{ enabledCount }} / {{ entries.length }}</span>
     </label>
 
     <IconField class="permissions__search">
@@ -76,7 +77,7 @@
           </label>
           <label v-for="server in scopeOptions(active)" :key="server.id" class="permissions__servers-row">
             <Checkbox :binary="true" :modelValue="scopeChecked(active, server.id)" @update:modelValue="toggleScope(server.id)" />
-            <span>{{ server.name || $t(server.labelKey) }}</span>
+            <span>{{ server.name || (server.labelKey ? $t(server.labelKey) : server.id) }}</span>
           </label>
         </div>
       </Popover>
@@ -114,7 +115,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{ 'update:modelValue': [string[]] }>()
 
-const { $t } = useNuxtApp() as any
+const { $t } = useNuxtApp()
 const { groups, servers, punishments, loaded, failed, load, label: label_, hint: hint_ } = usePermissionCatalog()
 
 const query = ref('')
@@ -169,6 +170,8 @@ const visibleGroups = computed<PermissionGroupView[]>(() => {
 
 const known = computed(() => new Set(groups.value.flatMap((group) => group.permissions).map((entry) => entry.key)))
 
+const entries = computed(() => allowed.value.flatMap((group) => group.permissions))
+const enabledCount = computed(() => entries.value.filter((entry) => isOn(entry.key)).length)
 const hasLocked = computed(() => allowed.value.some((group) => group.permissions.some(locked)))
 
 const grantableKeys = computed(
@@ -373,7 +376,14 @@ function setScope(key: string, ids: string[]) {
   gap: 0.35rem;
   padding-top: 0.5rem;
 }
+.permissions__name, .permissions__group-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.permissions__group-count { white-space: nowrap; }
 .permissions__row {
+  flex-wrap: wrap;
+  padding-block: var(--ui-space-1);
   display: flex;
   align-items: center;
   gap: 0.5rem;

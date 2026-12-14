@@ -56,7 +56,7 @@
           <Button :label="$t('settings.clear_search')" severity="secondary" outlined @click="search = ''" />
         </div>
         <section v-for="category in visible" :key="category.id" class="settings-panel__section">
-          <header>
+          <header :class="{ 'is-search': search }">
             <h2>{{ categoryLabel(category) }}</h2>
             <p v-if="category.hint">{{ $t(category.hint) }}</p>
           </header>
@@ -81,7 +81,7 @@
       </div>
     </div>
     <p v-else-if="!loading && !error" class="settings-panel__empty">{{ $t('settings.empty') }}</p>
-    <footer class="settings-panel__footer">
+    <footer v-if="editable || closable" class="settings-panel__footer">
       <span role="status" aria-live="polite">{{
         uploading
           ? $t('settings.uploading')
@@ -91,24 +91,29 @@
               ? $t('settings.saved')
               : $t('settings.no_changes')
       }}</span>
-      <div>
+      <Button
+        v-if="editable"
+        class="settings-panel__save"
+        :label="$t('common.save')"
+        icon="pi pi-check"
+        severity="success"
+        :disabled="!changes.length || loading || uploading"
+        :loading="saving"
+        @click="save"
+      />
+      <div v-if="closable || changes.length" class="admin-actions">
         <Button v-if="closable" :label="$t('settings.close')" severity="secondary" text :disabled="saving || uploading" @click="close" />
         <Button
           v-if="changes.length"
+          class="settings-panel__discard"
+          icon="pi pi-undo"
+          :aria-label="$t('settings.discard')"
+          :title="$t('settings.discard')"
           :label="$t('settings.discard')"
           severity="secondary"
-          outlined
+          text
           :disabled="saving || uploading"
           @click="discard"
-        />
-        <Button
-          v-if="editable"
-          :label="$t('common.save')"
-          icon="pi pi-check"
-          severity="success"
-          :disabled="!changes.length || loading || uploading"
-          :loading="saving"
-          @click="save"
         />
       </div>
     </footer>
@@ -278,6 +283,7 @@ defineExpose({ close, saving })
 
 <style scoped>
 .settings-panel {
+  container: settings / inline-size;
   min-width: 0;
 }
 .settings-panel__tools {
@@ -372,27 +378,69 @@ defineExpose({ close, saving })
   color: var(--p-text-muted-color);
   font-size: 14px;
 }
+.settings-panel :deep(:focus) {
+  scroll-margin-block-end: 10rem;
+}
 .settings-panel__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
   position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding: 16px 0;
-  border-top: 1px solid var(--p-content-border-color);
-  background: var(--p-content-background);
+  bottom: max(var(--ui-space-4), env(safe-area-inset-bottom));
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: var(--ui-space-2);
+  width: min(100%, 14.125rem);
+  margin: var(--ui-space-6) auto 0;
+  padding: var(--ui-space-2);
+  border: 1px solid var(--surface-border);
+  border-radius: calc(var(--ui-radius-control) + var(--ui-space-2));
+  background: var(--surface-card);
+  box-shadow:
+    0 6px 24px rgb(0 0 0 / 18%),
+    0 2px 6px rgb(0 0 0 / 8%);
 }
 .settings-panel__footer > span {
-  color: var(--p-text-muted-color);
-  font-size: 14px;
+  color: var(--text-color-secondary);
+  font-size: 0.875rem;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
-.settings-panel__footer > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.settings-panel__save {
+  width: 100%;
+  min-height: var(--ui-control-lg);
+  font-size: 1.0625rem;
+}
+.settings-panel__footer .admin-actions {
+  justify-content: center;
+  gap: 0;
+}
+@container settings (max-width: 41.99rem) {
+  .settings-panel__footer:has(.settings-panel__discard:only-child) {
+    grid-template-columns: 1fr auto;
+    row-gap: 0;
+    padding-top: 0;
+  }
+  .settings-panel__footer:has(.settings-panel__discard:only-child) .admin-actions {
+    grid-area: 1 / 2;
+  }
+  .settings-panel__save {
+    grid-column: 1 / -1;
+  }
+  .settings-panel__discard:only-child {
+    width: var(--ui-control);
+  }
+  .settings-panel__discard:only-child :deep(.p-button-label) {
+    display: none;
+  }
+  .settings-panel__discard:only-child :deep(.p-button-icon) {
+    margin: 0;
+  }
+}
+@container settings (min-width: 42rem) {
+  .settings-panel__footer:has(.settings-panel__save + .admin-actions) {
+    grid-template-columns: minmax(0, 1fr) 13rem minmax(0, 1fr);
+    width: min(100%, 46rem);
+  }
 }
 .settings-panel__readonly {
   margin-bottom: 24px;
@@ -406,12 +454,12 @@ defineExpose({ close, saving })
   padding: 32px 0;
 }
 @media (max-width: 1000px) {
-  .settings-panel__layout {
-    grid-template-columns: 180px minmax(0, 1fr);
-    gap: 24px;
+  .settings-panel__section header:not(.is-search) h2 {
+    display: none;
   }
-}
-@media (max-width: 700px) {
+  .settings-panel__section header:not(.is-search):not(:has(p)) {
+    margin: 0;
+  }
   .settings-panel__layout {
     display: block;
   }
@@ -423,18 +471,13 @@ defineExpose({ close, saving })
     gap: 8px;
     margin-bottom: 24px;
   }
+}
+@media (max-width: 700px) {
   .settings-panel__tools {
     gap: 8px;
   }
   .settings-panel__tools > :deep(button .p-button-label) {
     display: none;
-  }
-  .settings-panel__footer {
-    position: static;
-  }
-  .settings-panel__footer > div {
-    width: 100%;
-    justify-content: flex-end;
   }
 }
 </style>

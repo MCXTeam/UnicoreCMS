@@ -24,7 +24,6 @@
           <Button v-if="canUpdateMany" :label="$t('admin.edit')" icon="pi pi-pencil" outlined @click="openManyDialog()" />
           <Button v-if="canDeleteMany" :label="$t('admin.delete')" icon="pi pi-trash" severity="danger" outlined @click="removeMany()" />
         </div>
-        <p class="products-scroll-hint text-color-secondary">{{ $t('admin.table_scroll_hint') }}</p>
         <Menu ref="rowMenu" id="products-row-menu" :model="rowActions" popup />
         <DataTable
           class="products-table"
@@ -202,12 +201,11 @@
               </div>
             </div>
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideManyDialog" />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideManyDialog" />
               <Button
                 :disabled="loading || !meta.valid"
                 :label="$t('common.save')"
                 icon="pi pi-check"
-                class="p-button-text"
                 @click="updateMany"
               />
             </template>
@@ -274,7 +272,7 @@
               />
             </div>
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideImportDialog" />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideImportDialog" />
               <Button
                 :disabled="loading || !meta.valid || !$_.get($refs, 'importer.files', []).length"
                 :label="$t('admin.import_button')"
@@ -368,10 +366,10 @@
                   <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
                 </div>
               </VeeField>
-              <div class="field" v-if="product.give_method === 0">
-                <label>{{ $t('admin.nbt_tags') }}</label>
-                <InputText v-model="product.nbt" />
-              </div>
+              <details v-if="product.give_method === 0" class="field admin-disclosure" :open="nbtOpen">
+                <summary>{{ $t('admin.nbt_tags') }}</summary>
+                <InputText v-model="product.nbt" :aria-label="$t('admin.nbt_tags')" />
+              </details>
               <VeeField
                 v-if="product.give_method === 1 || product.give_method === 2"
                 v-model="product.commands"
@@ -384,17 +382,16 @@
                   <label>{{ $t('admin.commands') }}<span class="p-error"> *</span><FieldLock :allowed="canEditCommands(updateMode)" /></label>
                   <InputChips :modelValue="value" @update:modelValue="handleChange" :disabled="!canEditCommands(updateMode)" />
                   <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
-                  <Divider align="left" type="dashed">
-                    <b>{{ $t('admin.variables') }}</b>
-                  </Divider>
-                  <ul>
-                    <li><code>{user.username}</code> — {{ $t('admin.var_username') }}</li>
-                    <li><code>{product.name}</code> — {{ $t('admin.var_product_name') }}</li>
-                    <li><code>{product.amount}</code> — {{ $t('admin.var_product_amount') }}</li>
-                    <li><code>{server.id}</code> — {{ $t('admin.var_server_id') }}</li>
-                    <li><code>{server.name}</code> — {{ $t('admin.var_server_name') }}</li>
-                  </ul>
-                  <Divider type="dashed" />
+                  <details class="admin-disclosure">
+                    <summary>{{ $t('admin.variables') }}</summary>
+                    <ul>
+                      <li><code>{user.username}</code> — {{ $t('admin.var_username') }}</li>
+                      <li><code>{product.name}</code> — {{ $t('admin.var_product_name') }}</li>
+                      <li><code>{product.amount}</code> — {{ $t('admin.var_product_amount') }}</li>
+                      <li><code>{server.id}</code> — {{ $t('admin.var_server_id') }}</li>
+                      <li><code>{server.name}</code> — {{ $t('admin.var_server_name') }}</li>
+                    </ul>
+                  </details>
                 </div>
               </VeeField>
               <VeeField
@@ -559,12 +556,11 @@
             </template>
 
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideDialog" />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
               <Button
                 :disabled="loading || !productFormReady || !meta.valid || !product.servers.length"
                 :label="$t('common.save')"
                 icon="pi pi-check"
-                class="p-button-text"
                 @click="saveProduct"
               />
             </template>
@@ -634,6 +630,7 @@ export default {
   data() {
     return {
       selected: null,
+      nbtOpen: false,
       rowActions: [],
       categories: null,
       servers: null,
@@ -952,6 +949,7 @@ export default {
         mode: this.updateMode ? 'edit' : 'create',
         value: this.product,
       })))
+      this.nbtOpen = Boolean(this.product.nbt)
       this.productDialog = true
       this.loading = true
       await nextTick()
@@ -1212,7 +1210,7 @@ export default {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: 180px;
+  min-width: 0;
 }
 .products-name :deep(.p-avatar) {
   flex-shrink: 0;
@@ -1237,15 +1235,5 @@ export default {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-}
-.products-scroll-hint {
-  display: none;
-  font-size: 14px;
-  margin: 0 0 12px;
-}
-@media (max-width: 1100px) {
-  .products-scroll-hint {
-    display: block;
-  }
 }
 </style>

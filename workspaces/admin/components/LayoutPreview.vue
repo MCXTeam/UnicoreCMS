@@ -47,7 +47,7 @@
           </template>
           <template v-else-if="block.type === 'login'"><span class="lp__btn lp__btn--text">{{ $t('header.login') }}</span></template>
           <template v-else-if="block.type === 'launcher'"><span class="lp__btn">{{ $t('header.start') }}</span></template>
-          <template v-else-if="block.type === 'locale'"><span class="lp__pill">RU</span></template>
+          <template v-else-if="block.type === 'locale'"><span class="lp__pill">{{ locale.toUpperCase() }}</span></template>
           <template v-else-if="block.type === 'theme'"><i class="bx bxs-moon lp__icon" /></template>
           <template v-else-if="block.type === 'notifications'"><i class="bx bx-bell lp__icon" /></template>
           <template v-else-if="block.type === 'online'">
@@ -72,19 +72,18 @@ import {
   type LayoutText,
 } from 'unicore-common/layout'
 
-const props = defineProps<{ definition: LayoutDefinition; place: LayoutPlace; active?: string }>()
+const props = defineProps<{ definition: LayoutDefinition; place: LayoutPlace; locale: string; active?: string }>()
 
 defineEmits<{ pick: [string] }>()
 
-const { $t } = useNuxtApp() as any
-const locale = useLocale()
+const { $t } = useNuxtApp()
 const messages = useMessages()
 const config = useRuntimeConfig()
 
 const settings = useConfigStore()
 const sitename = computed(() => String(settings.config.public_project_name || config.public.sitename || 'UnicoreCMS'))
 
-const text = (value?: LayoutText) => layoutText(value, locale.value)
+const text = (value?: LayoutText) => layoutText(value, props.locale)
 
 const substitute = (value: string) =>
   value.replace(/\{\{\s*sitename\s*\}\}/g, sitename.value).replace(/\{\{\s*year\s*\}\}/g, String(new Date().getFullYear()))

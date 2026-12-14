@@ -1,23 +1,42 @@
 <template>
-  <div class="surface-0 flex align-items-center justify-content-center min-h-screen min-w-screen overflow-hidden">
-    <div class="grid justify-content-center p-2 lg:p-0" style="min-width: 80%">
-      <div
-        class="col-12 xl:col-6"
-        style="border-radius: 56px; padding: 0.3rem; background: linear-gradient(180deg, var(--primary-color), rgba(33, 150, 243, 0) 30%)"
-      >
-        <slot />
-      </div>
+  <main class="admin-auth">
+    <div class="admin-auth__panel">
+      <div class="admin-auth__brand"><img src="/logo.png" alt="" width="40" height="40" />UnicoreCMS</div>
+      <slot />
     </div>
-  </div>
+  </main>
 </template>
 
 <style scoped>
-.pi-eye {
-  transform: scale(1.6);
-  margin-right: 1rem;
+.admin-auth {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--ui-space-4);
+  background: var(--surface-ground);
 }
-.pi-eye-slash {
-  transform: scale(1.6);
-  margin-right: 1rem;
+.admin-auth__panel {
+  width: min(100%, 28rem);
+  min-width: 0;
+  padding: clamp(var(--ui-space-4), 5vw, var(--ui-space-8));
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--ui-radius-dialog);
+}
+.admin-auth__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin-bottom: var(--ui-space-6);
+  font-size: var(--ui-title-subsection);
+  font-weight: 700;
+}
+.admin-auth :deep(h1) {
+  margin: 0 0 var(--ui-space-1);
+  font-size: var(--ui-title-page);
+}
+.admin-auth :deep(button[type='submit']) {
+  min-height: var(--ui-control-lg);
 }
 </style>

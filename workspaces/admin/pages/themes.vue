@@ -1,15 +1,15 @@
 <template>
   <div class="grid">
     <div class="col-12">
-      <div class="flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <div class="admin-heading">
         <h1 class="m-0">{{ $t('admin.menu_themes') }}</h1>
-        <div class="flex flex-wrap gap-2">
+        <div v-show="activeTab === 'installed'" class="admin-actions">
           <ExtensionInstall v-if="canManage" @installed="afterInstall($event)" />
           <Button v-if="canManage" :label="$t('admin.rebuild')" icon="pi pi-sync" outlined @click="openRebuild()" />
           <Button :label="$t('admin.refresh')" icon="pi pi-refresh" text :loading="loading" @click="load()" />
         </div>
       </div>
-      <div class="flex flex-wrap gap-2" role="group" :aria-label="$t('admin.menu_themes')">
+      <div class="admin-actions" role="group" :aria-label="$t('admin.menu_themes')">
         <Button :label="$t('admin.extensions_installed')" :outlined="activeTab !== 'installed'" :aria-pressed="activeTab === 'installed'" @click="activeTab = 'installed'" />
         <Button :label="$t('admin.extensions_catalog')" :outlined="activeTab !== 'catalog'" :aria-pressed="activeTab === 'catalog'" @click="activeTab = 'catalog'" />
       </div>

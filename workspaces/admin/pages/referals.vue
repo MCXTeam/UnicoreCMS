@@ -2,14 +2,6 @@
   <div class="grid">
     <div class="col-12">
       <div class="card">
-        <Toolbar class="mb-4">
-          <template v-slot:start>
-            <div class="my-2">
-              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" class="p-button-success mr-2" @click="openDialog()" />
-            </div>
-          </template>
-        </Toolbar>
-
         <DataTable
           :value="referals.data"
           lazy
@@ -26,13 +18,12 @@
           responsiveLayout="scroll"
         >
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-              <h1 class="m-0">{{ $t('admin.referals_title') }}</h1>
-              <span class="block mt-2 md:mt-0 p-input-icon-left">
-                <i class="pi pi-search" />
-                <InputText @keydown.enter="onFilter()" v-model="filters['global'].value" :placeholder="$t('admin.search')" />
-              </span>
-            </div>
+            <AdminListHeader :title="$t('admin.referals_title')">
+              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
+              <template #search>
+                <InputText @keydown.enter="onFilter()" v-model="filters['global'].value" :aria-label="$t('admin.search')" :placeholder="$t('admin.search')" />
+              </template>
+            </AdminListHeader>
           </template>
 
           <Column field="user.username" :header="$t('admin.referal_player')" sortable>
@@ -59,13 +50,15 @@
           </Column>
           <Column :style="{ width: '8rem' }" :bodyStyle="{ 'text-align': 'right' }">
             <template #body="slotProps">
-              <Button
-                v-if="canUpdate"
-                @click="openDialog(slotProps.data)"
-                icon="pi pi-pencil"
-                class="p-button-rounded p-button-success mr-2"
-              />
-              <Button v-if="canDelete" @click="remove(slotProps.data)" icon="pi pi-trash" class="p-button-rounded p-button-danger" />
+              <div class="admin-actions justify-content-end">
+                <Button
+                  v-if="canUpdate"
+                  @click="openDialog(slotProps.data)"
+                  icon="pi pi-pencil"
+                  :aria-label="$t('admin.edit')" outlined
+                />
+                <Button v-if="canDelete" @click="remove(slotProps.data)" icon="pi pi-trash" :aria-label="$t('admin.delete')" severity="danger" text />
+              </div>
             </template>
           </Column>
 

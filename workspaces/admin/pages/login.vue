@@ -1,14 +1,11 @@
 <template>
-  <div
-    class="h-full w-full m-0 py-7 px-4"
-    style="border-radius: 53px; background: linear-gradient(180deg, var(--surface-50) 38.9%, var(--surface-0))"
-  >
-    <div class="text-center mb-5">
-      <div class="text-900 text-3xl font-medium mb-3">{{ $t('admin.login_welcome') }}</div>
-      <span class="text-600 font-medium">{{ $t('admin.login_subtitle') }}</span>
+  <div>
+    <div class="mb-4">
+      <h1>{{ $t('admin.login_welcome') }}</h1>
+      <span class="text-color-secondary">{{ $t('admin.login_subtitle') }}</span>
     </div>
 
-    <Form @submit="Login" v-slot="{ meta }" class="w-full md:w-10 mx-auto">
+    <Form @submit="Login" v-slot="{ meta }" class="w-full">
       <Field
         v-model="login.username_or_email"
         name="username_or_email"
@@ -17,7 +14,7 @@
         v-slot="{ value, errorMessage, handleChange, handleBlur }"
       >
         <div class="field p-fluid mb-3">
-          <label for="email1" class="block text-900 text-xl font-medium mb-2">{{ $t('auth.username_or_email') }}</label>
+          <label for="email1" class="block font-medium mb-2">{{ $t('auth.username_or_email') }}</label>
           <InputText
             id="email1"
             :disabled="disabled"
@@ -28,7 +25,6 @@
             class="w-full"
             :class="errorMessage && 'p-invalid'"
             :placeholder="$t('auth.username_or_email')"
-            style="padding: 1rem"
           />
           <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
         </div>
@@ -41,10 +37,10 @@
         v-slot="{ value, errorMessage, handleChange, handleBlur }"
       >
         <div class="field p-fluid mb-3">
-          <label for="password1" class="block text-900 font-medium text-xl mb-2">{{ $t('auth.password') }}</label>
+          <label for="password1" class="block font-medium mb-2">{{ $t('auth.password') }}</label>
           <Password
             :feedback="false"
-            id="password1"
+            inputId="password1"
             :disabled="disabled"
             :modelValue="value"
             @update:modelValue="handleChange"
@@ -54,12 +50,11 @@
             class="w-full"
             :class="errorMessage && 'p-invalid'"
             inputClass="w-full"
-            inputStyle="padding:1rem"
           ></Password>
           <small v-if="errorMessage" class="p-error">{{ errorMessage }}</small>
         </div>
       </Field>
-      <Button :disabled="loading || !meta.valid" type="submit" :label="$t('header.login')" class="w-full p-3 text-xl mt-5"></Button>
+      <Button :disabled="loading || !meta.valid" type="submit" :label="$t('header.login')" class="w-full mt-2"></Button>
 
       <Dialog
         v-model:visible="totpRequired"
@@ -84,7 +79,7 @@
           </div>
         </Field>
         <template #footer>
-          <Button :disabled="loading" :label="$t('header.login')" icon="pi pi-check" class="p-button-text" @click="Login" />
+          <Button :disabled="loading" :label="$t('header.login')" icon="pi pi-check" @click="Login" />
         </template>
       </Dialog>
     </Form>

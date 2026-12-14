@@ -2,22 +2,6 @@
   <div class="grid">
     <div class="col-12">
       <div class="card">
-        <Toolbar class="mb-4">
-          <template v-slot:start>
-            <div class="my-2">
-              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" class="p-button-success mr-2" @click="openDialog()" />
-              <Button
-                v-if="canDeleteMany"
-                :label="$t('admin.delete')"
-                icon="pi pi-trash"
-                class="p-button-danger"
-                :disabled="!selected || !selected.length"
-                @click="removeMany()"
-              />
-            </div>
-          </template>
-        </Toolbar>
-
         <DataTable
           :value="permissions"
           :loading="loading"
@@ -31,15 +15,24 @@
           dataKey="id"
         >
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-              <h1 class="m-0">{{ $t('admin.donate_permissions_title') }}</h1>
-            </div>
+            <AdminListHeader :title="$t('admin.donate_permissions_title')">
+              <Button v-if="canCreate" :label="$t('admin.create')" icon="pi pi-plus" @click="openDialog()" />
+              <Button
+                v-if="canDeleteMany"
+                :label="$t('admin.delete')"
+                icon="pi pi-trash"
+                severity="danger" outlined
+                :disabled="!selected || !selected.length"
+                @click="removeMany()"
+              />
+            </AdminListHeader>
           </template>
+          <template #empty>{{ $t('common.no_results') }}</template>
           <Column v-if="canSort" :style="{ width: '3rem' }" :rowReorder="true" headerStyle="width: 3rem" />
           <Column v-if="canDeleteMany" selectionMode="multiple" :style="{ width: '3rem' }"></Column>
           <Column field="id" header="ID" :style="{ width: '8rem' }"></Column>
           <Column field="name" :header="$t('admin.name')"></Column>
-          <Column field="price" :header="$t('admin.price')">
+          <Column bodyClass="white-space-nowrap" field="price" :header="$t('admin.price')">
             <template #body="slotProps">
               {{ $utils.formatCurrency('real', slotProps.data.price) }}
             </template>
@@ -52,23 +45,25 @@
           </Column>
           <Column field="servers" :header="$t('admin.servers')" filterField="servers" :showFilterMatchModes="false">
             <template #body="slotProps">
-              <Tag class="mr-2 mb-2" v-for="server in slotProps.data.servers" :key="server.id" :value="server.name"></Tag>
+              <ServerSummary :servers="slotProps.data.servers" />
             </template>
           </Column>
           <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
             <template #body="slotProps">
-              <Button
-                v-if="canEditRow(slotProps.data)"
-                @click="openDialog(slotProps.data)"
-                icon="pi pi-pencil"
-                class="p-button-rounded p-button-success mr-2"
-              />
-              <Button
-                v-if="canRemoveRow(slotProps.data)"
-                @click="removePermission(slotProps.data.id)"
-                icon="pi pi-trash"
-                class="p-button-rounded p-button-warning mt-2"
-              />
+              <div class="admin-actions justify-content-end">
+                <Button
+                  v-if="canEditRow(slotProps.data)"
+                  @click="openDialog(slotProps.data)"
+                  icon="pi pi-pencil"
+                  :aria-label="$t('admin.edit')" outlined
+                />
+                <Button
+                  v-if="canRemoveRow(slotProps.data)"
+                  @click="removePermission(slotProps.data.id)"
+                  icon="pi pi-trash"
+                  :aria-label="$t('admin.delete')" severity="danger" text
+                />
+              </div>
             </template>
           </Column>
         </DataTable>
@@ -341,12 +336,11 @@
             </template>
 
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideDialog" />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
               <Button
                 :disabled="loading || !meta.valid || !serversFilled"
                 :label="$t('common.save')"
                 icon="pi pi-check"
-                class="p-button-text"
                 @click="updateMode ? updatePermission() : createPermission()"
               />
             </template>

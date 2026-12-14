@@ -4,22 +4,17 @@
       <div class="card">
         <DataTable :value="emails" :loading="loading" rowHover responsiveLayout="scroll" dataKey="id">
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-              <h1 class="m-0">{{ $t('admin.email_title') }}</h1>
-              <span class="block mt-2 md:mt-0 p-input-icon-left">
-                <Button v-if="canTest" :label="$t('admin.email_test')" icon="pi pi-send" @click="openTestDialog" />
-              </span>
-            </div>
+            <AdminListHeader :title="$t('admin.email_title')">
+              <Button v-if="canTest" :label="$t('admin.email_test')" icon="pi pi-send" @click="openTestDialog" />
+            </AdminListHeader>
           </template>
+          <template #empty>{{ $t('common.no_results') }}</template>
           <Column sortable field="title" :header="$t('admin.heading')"></Column>
           <Column :style="{ width: '12rem' }" :bodyStyle="{ 'text-align': 'right' }">
             <template #body="slotProps">
-              <Button
-                v-if="canUpdate"
-                @click="openDialog(slotProps.data)"
-                icon="pi pi-pencil"
-                class="p-button-rounded p-button-success mr-2"
-              />
+              <div class="admin-actions justify-content-end">
+                <Button v-if="canUpdate" @click="openDialog(slotProps.data)" icon="pi pi-pencil" :aria-label="$t('admin.edit')" outlined />
+              </div>
             </template>
           </Column>
         </DataTable>
@@ -61,14 +56,8 @@
             </template>
             <ContentTranslationFields v-else :key="translations.locale" :translations="translations" :emailTemplateId="email.id" />
             <template #footer>
-              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" class="p-button-text" @click="hideDialog" />
-              <Button
-                :disabled="loading || !meta.valid"
-                :label="$t('common.save')"
-                icon="pi pi-check"
-                class="p-button-text"
-                @click="updateEmail"
-              />
+              <Button :disabled="loading" :label="$t('common.cancel')" icon="pi pi-times" severity="secondary" text @click="hideDialog" />
+              <Button :disabled="loading || !meta.valid" :label="$t('common.save')" icon="pi pi-check" @click="updateEmail" />
             </template>
           </Dialog>
         </VeeForm>

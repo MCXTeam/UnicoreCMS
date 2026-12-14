@@ -1,7 +1,7 @@
 <template>
   <section class="updates-page" :aria-busy="state.loading.value || state.pending.value">
     <div class="card">
-      <div class="updates-toolbar">
+      <div class="admin-heading">
         <h1>{{ $t('updates.title') }}</h1>
         <Button :label="$t('admin.refresh')" icon="pi pi-refresh" outlined :loading="state.loading.value" @click="state.refresh()" />
       </div>
@@ -15,7 +15,7 @@
             <dd>{{ state.status.value.installation.components[part].version }}</dd>
           </div>
         </dl>
-        <div class="updates-actions">
+        <div class="admin-actions mt-3">
           <Button :label="$t('updates.discover')" icon="pi pi-search" outlined :loading="state.busy.value" @click="state.discover()" />
           <label for="update-release">{{ $t('updates.release') }}</label>
           <Select
@@ -27,7 +27,7 @@
             :placeholder="$t('updates.select_release')"
           />
         </div>
-        <details v-if="releaseNotes" class="updates-release-notes">
+        <details v-if="releaseNotes" class="admin-disclosure updates-release-notes mt-3">
           <summary>{{ $t('updates.release_notes') }}</summary>
           <pre>{{ releaseNotes }}</pre>
         </details>
@@ -62,7 +62,7 @@
       </template>
     </div>
     <div v-if="op" class="card">
-      <div class="updates-toolbar">
+      <div class="admin-heading">
         <h2>{{ $t('updates.plan') }} {{ op.manifest?.version }}</h2>
         <Tag :value="$t(`updates.state.${op.state}`)" />
       </div>
@@ -74,7 +74,7 @@
       <section v-if="op.artifacts?.length">
         <h3>{{ $t('updates.artifacts_title') }}</h3>
         <p>{{ $t('updates.artifacts_description') }}</p>
-        <div v-for="artifact in op.artifacts" :key="artifact.part" class="updates-actions">
+        <div v-for="artifact in op.artifacts" :key="artifact.part" class="admin-actions mt-3">
           <Checkbox
             v-model="acceptedArtifacts"
             :inputId="`artifact-${artifact.part}`"
@@ -95,7 +95,7 @@
       <template v-if="op.extensions?.length">
         <h3>{{ $t('updates.extensions') }}</h3>
         <p>{{ $t('updates.extension_choice') }}</p>
-        <div v-for="extension in op.extensions" :key="extension.id" class="updates-actions">
+        <div v-for="extension in op.extensions" :key="extension.id" class="admin-actions mt-3">
           <Checkbox
             v-model="disabled"
             :inputId="`disable-${extension.id}`"
@@ -123,7 +123,7 @@
         </li>
       </ul>
       <Message v-if="op.state === 'ready'" severity="warn" :closable="false">{{ $t('updates.install_notice') }}</Message>
-      <div class="updates-actions" data-card-actions>
+      <div class="admin-actions mt-3" data-card-actions>
         <Button
           v-if="canPrepare && editable"
           :label="$t('updates.verify')"
@@ -182,7 +182,7 @@
     </Dialog>
     <Dialog v-model:visible="diffVisible" modal :header="diffPath" class="updates-file-dialog" :style="{ width: '76rem', maxWidth: 'calc(100vw - 2rem)' }">
       <div v-if="diff" class="updates-diff">
-        <section v-for="key in ['base', 'local', 'target']" :key="key">
+        <section v-for="key in diffKeys" :key="key">
           <h3>{{ $t(`updates.diff.${key}`) }}</h3>
           <pre>{{ display(diff[key]) }}</pre>
         </section>
@@ -196,7 +196,7 @@
         :rows="12"
         spellcheck="false"
       />
-      <div class="updates-actions" data-card-actions>
+      <div class="admin-actions mt-3" data-card-actions>
         <Button
           v-if="canPrepare && editable"
           :label="$t('updates.keep_local')"
@@ -225,27 +225,35 @@
 <script setup lang="ts">
 import { useUpdates } from '~/composables/useUpdates'
 import { useAuthStore } from '~/stores/auth'
-const { $api, $t } = useNuxtApp() as any
+
+const diffKeys = ['base', 'local', 'target'] as const
+type FileContent = string | { binary: true; bytes: number } | null
+type UpdateDiff = Record<(typeof diffKeys)[number] | 'result', FileContent>
+
+const { $api, $t } = useNuxtApp()
 const state = useUpdates()
 const op = state.operation
 const release = ref('')
-const releaseNotes = computed(() => state.releases.value.find((item: any) => item.id === release.value)?.notes || '')
+const releaseNotes = computed(() => state.releases.value.find((item) => item.id === release.value)?.notes || '')
 const selected = ref(['server', 'client', 'admin'])
 const disabled = ref<string[]>([])
 const acceptedArtifacts = ref<string[]>([])
 const confirmInstall = ref(false)
 const diffVisible = ref(false)
 const diffPath = ref('')
-const diff = ref<any>(null)
+const diff = ref<UpdateDiff | null>(null)
 const result = ref('')
 const auth = useAuthStore()
 const canPrepare = computed(() => auth.has('panel.updates.prepare'))
 const canApply = computed(() => auth.has('panel.updates.apply'))
 const canRecover = computed(() => auth.has('panel.updates.recover'))
-const blocked = computed(() => state.busy.value || state.pending.value || (state.status.value.setup && state.status.value.setup.state !== 'ready'))
-const editable = computed(() => ['planned', 'ready', 'needs_resolution', 'verification_failed'].includes(op.value?.state))
-const outstanding = computed(() => op.value && !['completed', 'rolled_back', 'cancelled', 'failed'].includes(op.value.state))
-const binary = computed(() => diff.value?.result && typeof diff.value.result !== 'string')
+const blocked = computed(() => {
+  const setup = state.status.value.setup
+  return state.busy.value || state.pending.value || (setup != null && setup.state !== 'ready')
+})
+const editable = computed(() => ['planned', 'ready', 'needs_resolution', 'verification_failed'].includes(op.value?.state ?? ''))
+const outstanding = computed(() => op.value != null && !['completed', 'rolled_back', 'cancelled', 'failed'].includes(op.value.state))
+const binary = computed(() => diff.value?.result != null && typeof diff.value.result !== 'string')
 watch(
   () => op.value?.disabled,
   (value) => {
@@ -255,15 +263,16 @@ watch(
 watch(
   () => op.value?.artifacts,
   (value) => {
-    acceptedArtifacts.value = (value || []).filter((a: any) => a.accepted).map((a: any) => a.part)
+    acceptedArtifacts.value = (value || []).filter((a) => a.accepted).map((a) => a.part)
   },
 )
-function display(value: any) {
+function display(value: FileContent) {
   return value === null ? '∅' : typeof value === 'string' ? value : `[${value.bytes} bytes]`
 }
 async function openDiff(path: string) {
+  if (!op.value) return
   try {
-    const response = await $api.get('/admin/updates/diff', { params: { id: op.value.id, path } })
+    const response = await $api.get<UpdateDiff>('/admin/updates/diff', { params: { id: op.value.id, path } })
     diff.value = response.data
     diffPath.value = path
     result.value = typeof diff.value.result === 'string' ? diff.value.result : ''
@@ -273,12 +282,14 @@ async function openDiff(path: string) {
   }
 }
 async function resolveDiff(choice: string) {
+  if (!op.value) return
   if (
     await state.action('resolve', { id: op.value.id, path: diffPath.value, choice, ...(choice === 'manual' ? { text: result.value } : {}) })
   )
     diffVisible.value = false
 }
 async function install() {
+  if (!op.value) return
   confirmInstall.value = false
   await state.action('apply', { id: op.value.id, hash: op.value.planHash })
 }
@@ -290,30 +301,15 @@ async function install() {
   gap: 1.5rem;
   min-width: 0;
 }
-.updates-page h1 {
-  margin: 0;
-}
-.updates-page h2 {
-  margin: 0;
-}
-.updates-toolbar,
-.updates-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-.updates-toolbar {
-  justify-content: space-between;
-  margin-bottom: 1rem;
-}
-.updates-actions {
-  margin-top: 1rem;
-}
 .updates-versions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--ui-space-4);
+  padding-block: var(--ui-space-4);
+  border-block: 1px solid var(--surface-border);
+}
+.updates-versions dt {
+  color: var(--text-color-secondary);
 }
 .updates-versions dd {
   margin: 0.5rem 0 0;

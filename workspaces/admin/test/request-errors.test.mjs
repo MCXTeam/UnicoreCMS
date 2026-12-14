@@ -300,3 +300,31 @@ test('warehouse switches ignore older responses and report failed refresh', asyn
   assert.equal(state.wh_loading, false)
   assert.equal(state.warehouse[0].id, 'second')
 })
+
+test('revenue selects an available report when the previous section is unavailable', () => {
+  const reports = method('revenue.vue', 'reports')
+  const active = method('revenue.vue', 'activeReport')
+  const state = { $t: (key) => key, canPayments: true, section: 'servers' }
+  state.reports = reports.call(state)
+  assert.deepEqual(Array.from(state.reports, (report) => report.value), ['payments', 'top'])
+  assert.equal(active.call(state), 'payments')
+  state.section = 'top'
+  assert.equal(active.call(state), 'top')
+  state.canPayments = false
+  state.canItems = true
+  state.reports = reports.call(state)
+  assert.equal(active.call(state), 'items')
+  state.canItems = false
+  state.reports = reports.call(state)
+  assert.equal(active.call(state), '')
+})
+
+test('translation count includes cleared values and drops reverted drafts', () => {
+  const changed = method('locales.vue', 'changed')
+  const state = { keys: ['a', 'b', 'c'], original: { a: 'A', b: 'B' }, messages: { a: '', b: 'new', c: '' } }
+  assert.equal(changed.call(state), 2)
+  state.messages.b = 'B'
+  assert.equal(changed.call(state), 1)
+  state.messages.a = 'A'
+  assert.equal(changed.call(state), 0)
+})
