@@ -40,7 +40,6 @@ function composable(path, overrides = {}) {
   return { module: load(`${path}.ts`), notices, calls, watchers }
 }
 
-
 const networkError = () => {
   throw Error('Network Error')
 }

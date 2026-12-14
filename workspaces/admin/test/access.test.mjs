@@ -11,7 +11,6 @@ const { createPermissionSelection, matchesPermissionQuery } = createLoader({
   packages: { 'unicore-common/permissions': permissions },
 })('utils/permission-selection.ts')
 
-
 permissions.registerPermissions({
   'qa.default.read': { group: 'qa', granted: true },
   'qa.safe.one': { group: 'qa' },

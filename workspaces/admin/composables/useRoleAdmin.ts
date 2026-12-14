@@ -46,10 +46,7 @@ export function useRoleAdmin(search?: Ref<string>) {
     save(
       () => $api.post(ROLES_URL, roleCreatePayload(role)),
       'admin.role_created',
-      (error) =>
-        isConflict(error)
-          ? 'admin.role_exists'
-          : 'admin.invalid_data',
+      (error) => (isConflict(error) ? 'admin.role_exists' : 'admin.invalid_data'),
     )
 
   const update = (role: RoleForm) =>

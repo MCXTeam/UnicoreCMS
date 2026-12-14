@@ -8,7 +8,8 @@ export function useExtensionInstallReport() {
   const notify = useNotify()
 
   return {
-    installed: (result: ExtensionInstallResult) => notify.success(installNextSteps(result, t), t(installSummaryKey(result)), EXTENSION_MESSAGE_LIFE),
+    installed: (result: ExtensionInstallResult) =>
+      notify.success(installNextSteps(result, t), t(installSummaryKey(result)), EXTENSION_MESSAGE_LIFE),
     failed: (error: unknown) => notify.error(error, 'admin.extension_install_error'),
   }
 }

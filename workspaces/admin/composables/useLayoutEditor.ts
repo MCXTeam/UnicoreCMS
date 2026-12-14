@@ -140,6 +140,10 @@ export function useLayoutEditor() {
     selected.value?.links?.splice(index, 1)
   }
 
+  function setHtml(html: string) {
+    current.value.html = html
+  }
+
   function changeMode(mode: string) {
     if (mode === 'html' && !current.value.html) current.value.html = layoutToHtml(current.value, locale.value)
   }
@@ -189,6 +193,7 @@ export function useLayoutEditor() {
   })
 
   return {
+    setHtml,
     state,
     place,
     locale,

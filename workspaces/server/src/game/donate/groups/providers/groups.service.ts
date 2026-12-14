@@ -63,7 +63,7 @@ export class DonateGroupsService {
     private groupKitsRepository: Repository<GroupKit>,
   ) {}
 
-  async find(relations: string[] = new Array(), allowed: string[] | null = null): Promise<DonateGroup[]> {
+  async find(relations: string[] = [], allowed: string[] | null = null): Promise<DonateGroup[]> {
     const groups = await this.donateGroupsRepository.find({ relations });
 
     if (!allowed) return groups;

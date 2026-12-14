@@ -1,12 +1,6 @@
 <template>
   <div ref="host" class="u-chart">
-    <svg
-      class="u-chart__svg"
-      role="img"
-      :aria-label="label"
-      :viewBox="`0 0 ${width} ${height}`"
-      :height="height"
-    >
+    <svg class="u-chart__svg" role="img" :aria-label="label" :viewBox="`0 0 ${width} ${height}`" :height="height">
       <g v-for="tick in axis.ticks" :key="tick">
         <line class="u-chart__grid" :x1="PLOT_LEFT" :x2="width" :y1="yOf(tick)" :y2="yOf(tick)" />
         <text class="u-chart__axis" :x="PLOT_LEFT - 8" :y="yOf(tick) + 4" text-anchor="end">{{ render(tick, true) }}</text>

@@ -12,10 +12,28 @@
         :aria-label="action.label"
         v-tooltip.top="action.label"
       />
-      <Button v-else :icon="action.icon" text severity="secondary" size="small" :aria-label="action.label" v-tooltip.top="action.label" @click="action.command?.()" />
+      <Button
+        v-else
+        :icon="action.icon"
+        text
+        severity="secondary"
+        size="small"
+        :aria-label="action.label"
+        v-tooltip.top="action.label"
+        @click="action.command?.()"
+      />
     </template>
     <template v-if="overflow.length">
-      <Button icon="pi pi-ellipsis-h" text severity="secondary" size="small" :aria-label="moreLabel" aria-haspopup="menu" :aria-controls="menuId" @click="menu?.toggle($event)" />
+      <Button
+        icon="pi pi-ellipsis-h"
+        text
+        severity="secondary"
+        size="small"
+        :aria-label="moreLabel"
+        aria-haspopup="menu"
+        :aria-controls="menuId"
+        @click="menu?.toggle($event)"
+      />
       <Menu :id="menuId" ref="menu" :model="menuModel" popup />
     </template>
   </div>

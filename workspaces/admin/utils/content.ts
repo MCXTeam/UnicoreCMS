@@ -53,7 +53,6 @@ export function fullSizeContent(current: string | null | undefined, heading: str
   return fullSizeTemplate(heading, text)
 }
 
-
 export const pageConflictKey = (error: unknown) => (isConflict(error) ? 'admin.page_path_exists' : null)
 
 export const localeConflictKey = (error: unknown) => (isConflict(error) ? 'admin.locale_code_exists' : null)

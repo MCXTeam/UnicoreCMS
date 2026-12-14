@@ -33,7 +33,11 @@
         <Column :header="t('admin.status')">
           <template #body="{ data }">
             <div class="extensions-catalog__state">
-              <UStatus :tone="catalogStatusMeta(data).tone" :label="t(catalogStatusMeta(data).label)" :icon="catalogStatusMeta(data).icon" />
+              <UStatus
+                :tone="catalogStatusMeta(data).tone"
+                :label="t(catalogStatusMeta(data).label)"
+                :icon="catalogStatusMeta(data).icon"
+              />
               <span v-if="data.installedVersion" class="extensions-catalog__note u-muted">{{
                 t('admin.catalog_installed_version', { version: data.installedVersion })
               }}</span>

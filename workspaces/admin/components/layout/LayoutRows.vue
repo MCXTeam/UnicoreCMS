@@ -18,7 +18,8 @@
           <UField :hint="t('admin.layout_html_hint')" v-slot="{ id }">
             <Textarea
               :id="id"
-              v-model="editor.current.value.html"
+              :modelValue="editor.current.value.html"
+              @update:modelValue="editor.setHtml"
               class="u-mono"
               rows="18"
               spellcheck="false"

@@ -3,7 +3,9 @@
     <div class="u-collapse__head">
       <button type="button" class="u-collapse__toggle" :aria-expanded="open" :aria-controls="bodyId" @click="toggle">
         <i class="pi pi-chevron-right" aria-hidden="true" />
-        <span class="u-collapse__title"><slot name="title">{{ title }}</slot></span>
+        <span class="u-collapse__title"
+          ><slot name="title">{{ title }}</slot></span
+        >
         <span v-if="meta" class="u-collapse__meta" data-no-stretch>{{ meta }}</span>
       </button>
       <div v-if="$slots.end" class="u-collapse__end"><slot name="end" /></div>

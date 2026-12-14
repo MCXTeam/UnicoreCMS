@@ -35,12 +35,15 @@ interface LocaleOption {
   name: string
 }
 
-const props = withDefaults(defineProps<{ modelValue?: string; locales?: LocaleOption[]; status?: Record<string, number>; isDefault?: boolean }>(), {
-  modelValue: '',
-  locales: () => [],
-  status: () => ({}),
-  isDefault: true,
-})
+const props = withDefaults(
+  defineProps<{ modelValue?: string; locales?: LocaleOption[]; status?: Record<string, number>; isDefault?: boolean }>(),
+  {
+    modelValue: '',
+    locales: () => [],
+    status: () => ({}),
+    isDefault: true,
+  },
+)
 
 const emit = defineEmits<{ 'update:modelValue': [value: string]; copy: [] }>()
 

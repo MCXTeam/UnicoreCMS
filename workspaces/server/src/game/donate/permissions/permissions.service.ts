@@ -65,7 +65,7 @@ export class DonatePermissionsService {
     private groupKitsRepository: Repository<GroupKit>,
   ) {}
 
-  async find(relations: string[] = new Array(), allowed: string[] | null = null): Promise<DonatePermission[]> {
+  async find(relations: string[] = [], allowed: string[] | null = null): Promise<DonatePermission[]> {
     const permissions = await this.donatePermissionsRepository.find({ relations });
 
     if (!allowed) return permissions;
@@ -180,7 +180,7 @@ export class DonatePermissionsService {
 
   @Transactional()
   async giveByDTO(input: GiveDonatePermInput, actor?: User) {
-    var server = null;
+    let server: Server | null = null;
     const user = await this.usersRepository.findOneBy({ uuid: input.user_uuid });
     const permission = await this.donatePermissionsRepository.findOneBy({ id: input.permission_id });
     const period = await this.periodsRepository.findOneBy({ id: input.period_id });

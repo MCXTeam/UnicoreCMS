@@ -4,8 +4,23 @@
       <IconAvatar :path="entity?.icon" size="xlarge" />
       <div class="icon-dialog__actions">
         <Button :label="t('admin.upload')" icon="pi pi-upload" :loading="loading" @click="picker?.choose()" />
-        <Button :label="t('admin.delete')" icon="pi pi-trash" severity="secondary" :disabled="loading || !entity?.icon" @click="removeIcon" />
-        <FileUpload ref="picker" class="icon-dialog__picker" mode="basic" name="file" accept="image/*" auto customUpload @uploader="uploadIcon" />
+        <Button
+          :label="t('admin.delete')"
+          icon="pi pi-trash"
+          severity="secondary"
+          :disabled="loading || !entity?.icon"
+          @click="removeIcon"
+        />
+        <FileUpload
+          ref="picker"
+          class="icon-dialog__picker"
+          mode="basic"
+          name="file"
+          accept="image/*"
+          auto
+          customUpload
+          @uploader="uploadIcon"
+        />
       </div>
     </div>
   </Dialog>

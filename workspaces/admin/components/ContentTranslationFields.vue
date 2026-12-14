@@ -33,7 +33,12 @@
             rows="2"
             @update:modelValue="translations.setField(field.path, $event ?? '')"
           />
-          <InputText v-else :id="id" :modelValue="translations.fields[field.path]" @update:modelValue="translations.setField(field.path, $event ?? '')" />
+          <InputText
+            v-else
+            :id="id"
+            :modelValue="translations.fields[field.path]"
+            @update:modelValue="translations.setField(field.path, $event ?? '')"
+          />
         </template>
       </UField>
     </TransitionGroup>

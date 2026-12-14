@@ -25,7 +25,12 @@ const quiet = {
 }
 
 const statusSolid = (tone: 'danger' | 'warn' | 'info', color: string) =>
-  solid(`{status.${tone}.color}`, tone === 'danger' ? '{status.danger.hover.color}' : `{status.${tone}.color}`, `{status.${tone}.color}`, color)
+  solid(
+    `{status.${tone}.color}`,
+    tone === 'danger' ? '{status.danger.hover.color}' : `{status.${tone}.color}`,
+    `{status.${tone}.color}`,
+    color,
+  )
 
 const tinted = (tone: 'ok' | 'warn' | 'danger' | 'info' | 'neutral') => ({
   hoverBackground: `{status.${tone}.background}`,
@@ -46,24 +51,52 @@ const buttonScheme = (dangerColor: string) => ({
     danger: statusSolid('danger', dangerColor),
   },
   outlined: {
-    primary: { hoverBackground: '{accent.soft}', activeBackground: '{accent.soft.hover}', borderColor: '{content.strong.border.color}', color: '{accent.text}' },
-    secondary: { hoverBackground: '{content.hover.background}', activeBackground: '{content.sunken.background}', borderColor: '{content.strong.border.color}', color: '{text.color}' },
+    primary: {
+      hoverBackground: '{accent.soft}',
+      activeBackground: '{accent.soft.hover}',
+      borderColor: '{content.strong.border.color}',
+      color: '{accent.text}',
+    },
+    secondary: {
+      hoverBackground: '{content.hover.background}',
+      activeBackground: '{content.sunken.background}',
+      borderColor: '{content.strong.border.color}',
+      color: '{text.color}',
+    },
     success: tinted('ok'),
     info: tinted('info'),
     warn: tinted('warn'),
     help: tinted('neutral'),
     danger: tinted('danger'),
-    contrast: { hoverBackground: '{content.hover.background}', activeBackground: '{content.sunken.background}', borderColor: '{content.strong.border.color}', color: '{text.color}' },
-    plain: { hoverBackground: '{content.hover.background}', activeBackground: '{content.sunken.background}', borderColor: '{content.strong.border.color}', color: '{text.color}' },
+    contrast: {
+      hoverBackground: '{content.hover.background}',
+      activeBackground: '{content.sunken.background}',
+      borderColor: '{content.strong.border.color}',
+      color: '{text.color}',
+    },
+    plain: {
+      hoverBackground: '{content.hover.background}',
+      activeBackground: '{content.sunken.background}',
+      borderColor: '{content.strong.border.color}',
+      color: '{text.color}',
+    },
   },
   text: {
     primary: { hoverBackground: '{accent.soft}', activeBackground: '{accent.soft.hover}', color: '{accent.text}' },
-    secondary: { hoverBackground: '{content.hover.background}', activeBackground: '{content.sunken.background}', color: '{text.muted.color}' },
+    secondary: {
+      hoverBackground: '{content.hover.background}',
+      activeBackground: '{content.sunken.background}',
+      color: '{text.muted.color}',
+    },
     success: { hoverBackground: '{status.ok.background}', activeBackground: '{status.ok.background}', color: '{status.ok.text}' },
     info: { hoverBackground: '{status.info.background}', activeBackground: '{status.info.background}', color: '{status.info.text}' },
     warn: { hoverBackground: '{status.warn.background}', activeBackground: '{status.warn.background}', color: '{status.warn.text}' },
     help: { hoverBackground: '{content.hover.background}', activeBackground: '{content.sunken.background}', color: '{text.muted.color}' },
-    danger: { hoverBackground: '{status.danger.background}', activeBackground: '{status.danger.background}', color: '{status.danger.text}' },
+    danger: {
+      hoverBackground: '{status.danger.background}',
+      activeBackground: '{status.danger.background}',
+      color: '{status.danger.text}',
+    },
     contrast: { hoverBackground: '{content.hover.background}', activeBackground: '{content.sunken.background}', color: '{text.color}' },
     plain: { hoverBackground: '{content.hover.background}', activeBackground: '{content.sunken.background}', color: '{text.color}' },
   },
@@ -98,7 +131,12 @@ export const COMPONENT_TOKENS = {
       gap: '6px',
     },
     columnTitle: { fontWeight: '600' },
-    row: { background: '{content.background}', hoverBackground: '{content.hover.background}', selectedBackground: '{accent.soft}', selectedColor: '{text.color}' },
+    row: {
+      background: '{content.background}',
+      hoverBackground: '{content.hover.background}',
+      selectedBackground: '{accent.soft}',
+      selectedColor: '{text.color}',
+    },
     bodyCell: { padding: '8px 12px' },
     footerCell: { background: '{content.sunken.background}', padding: '8px 12px' },
     footer: { background: '{content.background}', padding: '10px 18px' },
@@ -126,10 +164,26 @@ export const COMPONENT_TOKENS = {
     footer: { padding: '14px 20px', gap: '8px' },
   },
   chip: { root: { paddingX: '10px', gap: '6px' } },
-  tag: { root: { fontSize: '12px', fontWeight: '600', padding: '0 8px', gap: '6px', borderRadius: '{border.radius.sm}', roundedBorderRadius: '999px' } },
+  tag: {
+    root: {
+      fontSize: '12px',
+      fontWeight: '600',
+      padding: '0 8px',
+      gap: '6px',
+      borderRadius: '{border.radius.sm}',
+      roundedBorderRadius: '999px',
+    },
+  },
   tooltip: { root: { maxWidth: '18rem', padding: '6px 10px', borderRadius: '{border.radius.sm}', gutter: '6px' } },
-  toast: { root: { width: '22.5rem', borderRadius: '{border.radius.lg}', borderWidth: '0' }, content: { padding: '12px 14px', gap: '10px' } },
-  card: { root: { borderRadius: '{border.radius.lg}', shadow: 'none' }, body: { padding: '18px', gap: '16px' }, title: { fontSize: '16px', fontWeight: '600' } },
+  toast: {
+    root: { width: '22.5rem', borderRadius: '{border.radius.lg}', borderWidth: '0' },
+    content: { padding: '12px 14px', gap: '10px' },
+  },
+  card: {
+    root: { borderRadius: '{border.radius.lg}', shadow: 'none' },
+    body: { padding: '18px', gap: '16px' },
+    title: { fontSize: '16px', fontWeight: '600' },
+  },
   tabs: {
     tablist: { background: 'transparent' },
     tab: { padding: '10px 12px', fontWeight: '550', margin: '0', activeColor: '{accent.text}' },
@@ -142,15 +196,37 @@ export const COMPONENT_TOKENS = {
   selectbutton: { root: { borderRadius: '{border.radius.md}' } },
   togglebutton: {
     root: { padding: '0', borderRadius: '{border.radius.sm}', gap: '8px', fontWeight: '550' },
-    content: { padding: '0 12px', borderRadius: '{border.radius.sm}', checkedShadow: '0 1px 2px rgba(20, 28, 25, 0.12), 0 0 0 1px {content.border.color}' },
+    content: {
+      padding: '0 12px',
+      borderRadius: '{border.radius.sm}',
+      checkedShadow: '0 1px 2px rgba(20, 28, 25, 0.12), 0 0 0 1px {content.border.color}',
+    },
     colorScheme: {
       light: {
-        root: { background: 'transparent', checkedBackground: 'transparent', hoverBackground: 'transparent', borderColor: 'transparent', checkedBorderColor: 'transparent', color: '{text.muted.color}', hoverColor: '{text.color}', checkedColor: '{text.color}' },
+        root: {
+          background: 'transparent',
+          checkedBackground: 'transparent',
+          hoverBackground: 'transparent',
+          borderColor: 'transparent',
+          checkedBorderColor: 'transparent',
+          color: '{text.muted.color}',
+          hoverColor: '{text.color}',
+          checkedColor: '{text.color}',
+        },
         content: { checkedBackground: '{form.field.background}' },
         icon: { color: '{text.muted.color}', hoverColor: '{text.color}', checkedColor: '{text.color}' },
       },
       dark: {
-        root: { background: 'transparent', checkedBackground: 'transparent', hoverBackground: 'transparent', borderColor: 'transparent', checkedBorderColor: 'transparent', color: '{text.muted.color}', hoverColor: '{text.color}', checkedColor: '{text.color}' },
+        root: {
+          background: 'transparent',
+          checkedBackground: 'transparent',
+          hoverBackground: 'transparent',
+          borderColor: 'transparent',
+          checkedBorderColor: 'transparent',
+          color: '{text.muted.color}',
+          hoverColor: '{text.color}',
+          checkedColor: '{text.color}',
+        },
         content: { checkedBackground: '{content.hover.background}' },
         icon: { color: '{text.muted.color}', hoverColor: '{text.color}', checkedColor: '{text.color}' },
       },

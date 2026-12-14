@@ -35,7 +35,6 @@ export const LOCALE_KEY_PATTERN = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/
 
 export const LOCALE_CODE_PATTERN = /^[a-z]{2}$/
 
-
 export const LAYOUT_BLOCK_ICONS: Record<string, string> = {
   logo: 'pi pi-image',
   nav: 'pi pi-list',

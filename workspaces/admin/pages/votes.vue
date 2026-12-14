@@ -94,5 +94,4 @@ onMounted(rewards.load)
   flex-direction: column;
   gap: 20px;
 }
-
 </style>

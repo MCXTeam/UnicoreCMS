@@ -11,7 +11,13 @@
               :minFractionDigits="decimals.real"
               :maxFractionDigits="decimals.real"
             />
-            <Button :loading="money.saving.value" :disabled="real === null" :label="t('common.save')" severity="secondary" @click="real !== null && money.saveReal(real)" />
+            <Button
+              :loading="money.saving.value"
+              :disabled="real === null"
+              :label="t('common.save')"
+              severity="secondary"
+              @click="real !== null && money.saveReal(real)"
+            />
           </div>
         </UField>
         <UField v-if="canBalanceBonus" :label="t('admin.balance_virtual')" v-slot="{ id }">
@@ -23,7 +29,13 @@
               :minFractionDigits="decimals.virtual"
               :maxFractionDigits="decimals.virtual"
             />
-            <Button :loading="money.saving.value" :disabled="virtual === null" :label="t('common.save')" severity="secondary" @click="virtual !== null && money.saveVirtual(virtual)" />
+            <Button
+              :loading="money.saving.value"
+              :disabled="virtual === null"
+              :label="t('common.save')"
+              severity="secondary"
+              @click="virtual !== null && money.saveVirtual(virtual)"
+            />
           </div>
         </UField>
       </div>

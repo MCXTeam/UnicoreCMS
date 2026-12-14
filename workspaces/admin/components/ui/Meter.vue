@@ -28,9 +28,7 @@ const props = defineProps<{
 
 const ratio = computed(() => (props.max > 0 ? clamp(props.value / props.max, 0, 1) : 0))
 const percent = computed(() => ratio.value * 100)
-const markPercent = computed(() =>
-  props.mark !== undefined && props.max > 0 ? clamp(props.mark / props.max, 0, 1) * 100 : null,
-)
+const markPercent = computed(() => (props.mark !== undefined && props.max > 0 ? clamp(props.mark / props.max, 0, 1) * 100 : null))
 const resolvedTone = computed<MeterTone>(() => props.tone ?? (ratio.value >= FULL_THRESHOLD ? 'warn' : 'ok'))
 </script>
 

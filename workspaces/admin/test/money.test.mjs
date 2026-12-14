@@ -346,11 +346,7 @@ test('gateway form lists required fields left empty only while the gateway is en
     enabled: true,
     values: { shopId: '', secretKey: '', note: '' },
     configured: { secretKey: true },
-    fields: [
-      { key: 'shopId', required: true },
-      { key: 'secretKey', required: true, secret: true },
-      { key: 'note' },
-    ],
+    fields: [{ key: 'shopId', required: true }, { key: 'secretKey', required: true, secret: true }, { key: 'note' }],
   }
   assert.deepEqual(plain(utils.missingProviderFields(provider)), ['shopId'])
   assert.deepEqual(plain(utils.missingProviderFields({ ...provider, enabled: false })), [])

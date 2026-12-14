@@ -49,7 +49,9 @@ export function usePaletteSearch(query: Ref<string>, open: Ref<boolean>) {
       .map((item) => ({ key: `section-${item.to}`, label: t(item.label), icon: item.icon, to: item.to }))
       .filter((item) => !needle || item.label.toLowerCase().includes(needle))
 
-    return items.length ? [{ id: 'sections', title: t('admin.search_sections'), items: needle ? items : items.slice(0, PALETTE_RESULT_LIMIT) }] : []
+    return items.length
+      ? [{ id: 'sections', title: t('admin.search_sections'), items: needle ? items : items.slice(0, PALETTE_RESULT_LIMIT) }]
+      : []
   })
 
   const search = useDebounceFn(async (value: string) => {

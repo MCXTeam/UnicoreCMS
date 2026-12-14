@@ -18,7 +18,15 @@ function lazyTable() {
 test('lazy table: failed loading releases spinner and reports error', async () => {
   const notices = []
   let called = 0
-  const useLazyTable = lazyTable()({ get: async () => { called++; throw Error('Network Error') } }, notices)
+  const useLazyTable = lazyTable()(
+    {
+      get: async () => {
+        called++
+        throw Error('Network Error')
+      },
+    },
+    notices,
+  )
   const table = useLazyTable({ url: '/store/products', sortBy: 'id:DESC' })
   await assert.doesNotReject(table.load())
   assert.ok(called > 0)

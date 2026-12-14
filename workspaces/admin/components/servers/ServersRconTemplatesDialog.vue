@@ -63,7 +63,13 @@
 
     <template #footer>
       <Button :disabled="templates.saving.value" :label="t('common.cancel')" severity="secondary" text @click="visible = false" />
-      <Button :loading="templates.saving.value" :disabled="templates.loading.value" :label="t('common.save')" icon="pi pi-check" @click="save" />
+      <Button
+        :loading="templates.saving.value"
+        :disabled="templates.loading.value"
+        :label="t('common.save')"
+        icon="pi pi-check"
+        @click="save"
+      />
     </template>
   </Dialog>
 </template>

@@ -63,7 +63,9 @@ const missingPermission = computed<string | null>(() => {
 const locked = computed(() => Boolean(missingPermission.value) || Boolean(scope?.locked.value))
 
 const lockReason = computed(() =>
-  missingPermission.value ? t('admin.access_requires', { permission: permissionLabel(missingPermission.value) }) : t('admin.field_forbidden'),
+  missingPermission.value
+    ? t('admin.access_requires', { permission: permissionLabel(missingPermission.value) })
+    : t('admin.field_forbidden'),
 )
 </script>
 

@@ -115,7 +115,9 @@ export function snapshotCurrencies(rates: PaymentRates, providers: GatewayProvid
 export function missingProviderFields(provider: GatewayProvider): string[] {
   if (!provider.enabled) return []
   return visibleProviderFields(provider)
-    .filter((field) => field.required && !String(provider.values[field.key] ?? '').trim() && !(field.secret && provider.configured[field.key]))
+    .filter(
+      (field) => field.required && !String(provider.values[field.key] ?? '').trim() && !(field.secret && provider.configured[field.key]),
+    )
     .map((field) => field.key)
 }
 

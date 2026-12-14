@@ -45,7 +45,9 @@ export function useConfirmAction() {
   }
 
   function choose(options: ConfirmDialogOptions): Promise<ConfirmChoice> {
-    return new Promise((resolve) => open(options, { accept: () => resolve('accept'), reject: () => resolve('reject'), onHide: () => resolve('dismiss') }))
+    return new Promise((resolve) =>
+      open(options, { accept: () => resolve('accept'), reject: () => resolve('reject'), onHide: () => resolve('dismiss') }),
+    )
   }
 
   const decide = async (options: ConfirmDialogOptions) => (await choose(options)) === 'accept'

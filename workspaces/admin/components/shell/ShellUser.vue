@@ -1,12 +1,6 @@
 <template>
   <div class="shell-user">
-    <button
-      type="button"
-      class="shell-user__trigger"
-      aria-haspopup="menu"
-      :aria-controls="menuId"
-      @click="menu?.toggle($event)"
-    >
+    <button type="button" class="shell-user__trigger" aria-haspopup="menu" :aria-controls="menuId" @click="menu?.toggle($event)">
       <SkinView2D class="shell-user__head" :width="28" :height="28" :skin="user?.skin" />
       <span class="shell-user__name">
         {{ user?.username }}

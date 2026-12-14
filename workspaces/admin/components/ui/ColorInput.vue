@@ -40,11 +40,14 @@
 <script setup lang="ts">
 const EMPTY_PICKER_COLOR = '9e9e9e'
 
-const props = withDefaults(defineProps<{ modelValue?: string | null; inputId?: string; placeholder?: string; disabled?: boolean; invalid?: boolean }>(), {
-  modelValue: null,
-  inputId: undefined,
-  placeholder: '',
-})
+const props = withDefaults(
+  defineProps<{ modelValue?: string | null; inputId?: string; placeholder?: string; disabled?: boolean; invalid?: boolean }>(),
+  {
+    modelValue: null,
+    inputId: undefined,
+    placeholder: '',
+  },
+)
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
 

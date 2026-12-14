@@ -5,7 +5,6 @@ import { COMPONENT_PARTS, EXTENSION_STEPS, type ComponentPart } from '~/constant
 import type { CatalogEntry, ExtensionInstallResult, ExtensionSource, LocalizedText, ModuleItem, ThemeItem } from '~/types/extensions'
 import type { Translate } from '~/types/i18n'
 
-
 interface Searchable {
   id: string
   name: LocalizedText

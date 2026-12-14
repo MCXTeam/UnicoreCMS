@@ -16,7 +16,6 @@ const load = createLoader()
 const entity = load('utils/entity.ts')
 const utils = load('utils/donate.ts')
 
-
 function listFactory(api, notices) {
   const { useDonateList } = createLoader({
     globals: {
@@ -274,7 +273,10 @@ test('donate editor: server choices respect the scope but keep servers already a
   const { useDonateEditor } = editorFactory(respond({ '/donates/groups/1': { id: 1, servers: [{ id: 'c' }] } }), [], {
     scopes: { 'create.perm': ['a'], 'update.perm': ['b'] },
   })
-  const editor = useDonateEditor({ ...baseOptions([]), serverScope: { create: 'create.perm', update: 'update.perm', attached: (form) => form.servers.map((server) => server.id) } })
+  const editor = useDonateEditor({
+    ...baseOptions([]),
+    serverScope: { create: 'create.perm', update: 'update.perm', attached: (form) => form.servers.map((server) => server.id) },
+  })
   await editor.open(null)
   assert.deepEqual(
     editor.serverChoices(servers).map((server) => server.id),

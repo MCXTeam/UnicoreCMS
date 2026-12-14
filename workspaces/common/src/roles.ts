@@ -109,7 +109,7 @@ export function staffGroupAppearance(
 
 export function roleBadgeStyle(
   role?: RoleAppearance | null,
-  imageBaseUrl = "",
+  _imageBaseUrl = "",
 ): Record<string, string> {
   if (!role) return {};
 

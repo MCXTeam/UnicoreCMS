@@ -34,7 +34,16 @@ const props = withDefaults(
     id?: string
     modelValue?: T
   }>(),
-  { rules: undefined, label: undefined, hint: undefined, required: undefined, field: undefined, perm: undefined, id: undefined, modelValue: undefined },
+  {
+    rules: undefined,
+    label: undefined,
+    hint: undefined,
+    required: undefined,
+    field: undefined,
+    perm: undefined,
+    id: undefined,
+    modelValue: undefined,
+  },
 )
 
 const isRequired = computed(() => typeof props.rules === 'string' && props.rules.split('|').includes('required'))

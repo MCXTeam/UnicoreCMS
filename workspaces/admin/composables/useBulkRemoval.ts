@@ -43,7 +43,10 @@ export function useBulkRemoval<T>(options: BulkRemovalOptions<T>) {
     confirm.remove({
       header: t('admin.delete_many', { count: rows.length }),
       accept: () =>
-        mutate(() => $api.delete(`${options.url}/bulk`, { data: { items: rows.map(keyOf) } }), options.removedManyKey ?? options.removedKey),
+        mutate(
+          () => $api.delete(`${options.url}/bulk`, { data: { items: rows.map(keyOf) } }),
+          options.removedManyKey ?? options.removedKey,
+        ),
     })
   }
 

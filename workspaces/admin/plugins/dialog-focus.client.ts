@@ -1,6 +1,7 @@
 import Dialog from 'primevue/dialog'
 
-const FIRST_FIELD = 'input:not([type=hidden]):not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly]), [contenteditable="true"]'
+const FIRST_FIELD =
+  'input:not([type=hidden]):not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly]), [contenteditable="true"]'
 
 interface DialogInstance {
   content?: HTMLElement
@@ -10,7 +11,9 @@ interface DialogInstance {
 const OPENS_ON_FOCUS = '.p-datepicker'
 
 function firstVisibleField(root: HTMLElement) {
-  return [...root.querySelectorAll<HTMLElement>(FIRST_FIELD)].find((field) => field.getClientRects().length > 0 && !field.closest(OPENS_ON_FOCUS))
+  return [...root.querySelectorAll<HTMLElement>(FIRST_FIELD)].find(
+    (field) => field.getClientRects().length > 0 && !field.closest(OPENS_ON_FOCUS),
+  )
 }
 
 export default defineNuxtPlugin(() => {

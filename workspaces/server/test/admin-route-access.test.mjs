@@ -9,14 +9,18 @@ const { ADMIN_ROUTE_ACCESS, PERMISSIONS, routeAccessPermissions } = require('uni
 describe('Доступ к страницам админки', () => {
   it('каждое право маршрута есть в каталоге ядра', () => {
     const unknown = Object.entries(ADMIN_ROUTE_ACCESS).flatMap(([route, access]) =>
-      routeAccessPermissions(access).filter((key) => !(key in PERMISSIONS)).map((key) => `${route}: ${key}`),
+      routeAccessPermissions(access)
+        .filter((key) => !(key in PERMISSIONS))
+        .map((key) => `${route}: ${key}`),
     );
 
     assert.deepEqual(unknown, []);
   });
 
   it('у каждого маршрута есть хотя бы одно право', () => {
-    const empty = Object.entries(ADMIN_ROUTE_ACCESS).filter(([, access]) => !routeAccessPermissions(access).length).map(([route]) => route);
+    const empty = Object.entries(ADMIN_ROUTE_ACCESS)
+      .filter(([, access]) => !routeAccessPermissions(access).length)
+      .map(([route]) => route);
 
     assert.deepEqual(empty, []);
   });

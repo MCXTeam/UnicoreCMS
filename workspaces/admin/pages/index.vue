@@ -3,9 +3,25 @@
     <UPageHeader :subtitle="today">
       <template #actions>
         <Transition name="u-fade">
-          <SelectButton v-if="metrics.length" v-model="period" :options="periodOptions" optionLabel="label" optionValue="value" :allowEmpty="false" />
+          <SelectButton
+            v-if="metrics.length"
+            v-model="period"
+            :options="periodOptions"
+            optionLabel="label"
+            optionValue="value"
+            :allowEmpty="false"
+          />
         </Transition>
-        <Button as="a" href="https://docs.unicorecms.ru/" target="_blank" rel="noopener noreferrer" text :label="t('admin.docs')" icon="pi pi-external-link" iconPos="right" />
+        <Button
+          as="a"
+          href="https://docs.unicorecms.ru/"
+          target="_blank"
+          rel="noopener noreferrer"
+          text
+          :label="t('admin.docs')"
+          icon="pi pi-external-link"
+          iconPos="right"
+        />
       </template>
     </UPageHeader>
 
@@ -26,7 +42,13 @@
       </UMetricBand>
       <div class="dashboard__chart">
         <Transition name="u-fade" mode="out-in">
-          <UBarChart v-if="chart.values.some(Boolean)" :labels="chart.labels" :values="chart.values" :format="chart.format" :label="chart.label" />
+          <UBarChart
+            v-if="chart.values.some(Boolean)"
+            :labels="chart.labels"
+            :values="chart.values"
+            :format="chart.format"
+            :label="chart.label"
+          />
           <UEmpty v-else icon="pi pi-chart-bar" :title="t('admin.chart_empty')" />
         </Transition>
       </div>
@@ -41,7 +63,16 @@
           <span v-if="totalOnline !== null" class="u-muted u-num">{{ t('admin.players_online', { count: totalOnline }) }}</span>
         </template>
         <template #actions>
-          <Button v-if="canOpen('/servers')" as="router-link" to="/servers" text size="small" :label="t('admin.manage')" icon="pi pi-arrow-right" iconPos="right" />
+          <Button
+            v-if="canOpen('/servers')"
+            as="router-link"
+            to="/servers"
+            text
+            size="small"
+            :label="t('admin.manage')"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+          />
         </template>
         <TransitionGroup v-if="servers.length" name="u-list" tag="div" class="dashboard__servers">
           <DashboardServerRow v-for="entry in servers" :key="entry.server.id" :entry="entry" />
@@ -54,8 +85,17 @@
         <UPanel v-if="attentionItems.length" :title="t('admin.attention_title')" flush>
           <template #header-meta><UPill :tone="attentionItems[0].tone" :label="String(attentionItems.length)" /></template>
           <TransitionGroup name="u-list" tag="div" class="dashboard__attention">
-            <UAttentionItem v-for="item in attentionItems" :key="item.key" :tone="item.tone" :icon="item.icon" :title="item.title" :meta="item.meta">
-              <template v-if="canOpen(item.path)" #action><Button as="router-link" :to="item.to" size="small" severity="secondary" :label="t('admin.open')" /></template>
+            <UAttentionItem
+              v-for="item in attentionItems"
+              :key="item.key"
+              :tone="item.tone"
+              :icon="item.icon"
+              :title="item.title"
+              :meta="item.meta"
+            >
+              <template v-if="canOpen(item.path)" #action
+                ><Button as="router-link" :to="item.to" size="small" severity="secondary" :label="t('admin.open')"
+              /></template>
             </UAttentionItem>
           </TransitionGroup>
         </UPanel>
