@@ -58,8 +58,8 @@ jobs:
 
       - name: Settings tests
         run: node --test workspaces/server/test/settings.test.mjs workspaces/admin/test/settings-components.test.mjs
-      - name: Admin request error tests
-        run: node --test workspaces/admin/test/request-errors.test.mjs
+      - name: Admin tests
+        run: node --test workspaces/admin/test/*.test.mjs
 
       - name: Typecheck
         run: |
